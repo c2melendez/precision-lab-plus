@@ -257,6 +257,43 @@ def _sine_out_of_range_contradiction(
         return None
 
 
+def _cosine_reciprocal_range_contradiction(
+    eq: sympy.Eq, var: sympy.Symbol, angle_unit: str, warnings: List[str]
+) -> Optional[SolveResult]:
+    """Real x contract: direct cosine/secant/cosecant outside their ranges.
+
+    As with the existing sine-range guard, preserve complex z solves and
+    unrelated expressions. Use exact sign predicates, not a float tolerance.
+    """
+    if angle_unit != "rad" or var.name != "x":
+        return None
+    for lhs, rhs in ((eq.lhs, eq.rhs), (eq.rhs, eq.lhs)):
+        if not rhs.is_number or rhs.is_real is not True or rhs.is_finite is not True:
+            continue
+        for fn in (sympy.cos, sympy.sec, sympy.csc):
+            reciprocal = fn in (sympy.sec, sympy.csc)
+            direct = lhs == fn(var)
+            if reciprocal:
+                denominator = sympy.cos(var) if fn == sympy.sec else sympy.sin(var)
+                direct = direct or lhs == 1 / denominator
+            if not direct:
+                continue
+            delta = sympy.simplify(rhs**2 - 1)
+            outside = delta.is_negative if reciprocal else delta.is_positive
+            if outside is not True:
+                continue
+            step = Step(
+                index=0,
+                title="Valor fuera del rango trigonométrico real",
+                description="El valor solicitado no pertenece al rango real de la función; no existe solución real.",
+                rule="DirectTrigRangeContradiction",
+                latex_before=sympy.latex(eq),
+                latex_after=r"\varnothing",
+            )
+            return SolveResult(eq, var, ResultType.CONTRADICTION, [], [step], True, warnings)
+    return None
+
+
 def _cotangent_equals_one_interval_result(
     eq: sympy.Eq, var: sympy.Symbol, angle_unit: str, warnings: List[str]
 ) -> Optional[SolveResult]:
@@ -2006,6 +2043,10 @@ def solve_equation(
     quadratic_sine_result = _quadratic_sine_interval_result(eq, var, angle_unit, warnings)
     if quadratic_sine_result is not None:
         return quadratic_sine_result
+
+    direct_range_result = _cosine_reciprocal_range_contradiction(eq, var, angle_unit, warnings)
+    if direct_range_result is not None:
+        return direct_range_result
 
     sine_range_result = _sine_out_of_range_contradiction(eq, var, angle_unit, warnings)
     if sine_range_result is not None:

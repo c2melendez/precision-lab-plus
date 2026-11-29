@@ -69,3 +69,14 @@ def test_tangent_regular_interval_control():
     body = request("integral", {"expression":"tan(x)", "variable":"x", "lower_bound":"0", "upper_bound":"pi/4"})
     assert body["success"] is True, body
     assert float(sp.N(sp.sympify(body["result_text"], locals={"ln":sp.log}))) == pytest.approx(math.log(2)/2, abs=1e-10)
+
+@pytest.mark.parametrize("equation", ["3/2=cos(x)", "sec(x)=-1/2", "csc(x)=0"])
+def test_direct_real_range_controls(equation):
+    body = request("solve", {"equation": equation, "variable": "x", "angle_unit": "rad"})
+    assert body["success"] is True and body["result_type"] == "contradiction", body
+    assert not body["result_data"], body
+
+def test_cosine_complex_variable_not_reclassified():
+    body = request("solve", {"equation": "cos(z)=3/2", "variable": "z", "angle_unit": "rad"})
+    assert body["success"] is True and body["result_type"] == "equation_solutions", body
+    assert body["result_data"], body
