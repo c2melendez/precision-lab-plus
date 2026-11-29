@@ -263,6 +263,8 @@ jobs:
           if-no-files-found: warn
 
   plus-backend-mutmut-preflight:
+    outputs:
+      matrix: ${{ steps.plan.outputs.matrix }}
     needs: [validate-request, change-scope]
     if: needs.change-scope.outputs.scope == 'full' && (github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch' || inputs.run_backend)
     runs-on: ubuntu-latest
@@ -285,6 +287,9 @@ jobs:
         run: pip install -r requirements.txt -r requirements-qa.txt mutmut==3.8.0
       - name: Execute one real mutant and verify complete export
         run: python ../qa/s19/shard_mutmut.py preflight ../reports/s19/preflight
+      - name: Publish exact partition matrix
+        id: plan
+        run: echo "matrix=$(cat ../reports/s19/preflight/matrix.json)" >> "$GITHUB_OUTPUT"
       - name: Upload preflight evidence
         if: always()
         uses: actions/upload-artifact@v4
@@ -301,8 +306,7 @@ jobs:
     strategy:
       fail-fast: false
       max-parallel: 2
-      matrix:
-        shard: [parsing, ast-responses, evaluate, solve-a-g, solve-h, solve-other-private, solve-public]
+      matrix: ${{ fromJSON(needs.plus-backend-mutmut-preflight.outputs.matrix) }}
     defaults:
       run:
         working-directory: backend
@@ -321,8 +325,15 @@ jobs:
         run: pip install -r requirements.txt -r requirements-qa.txt mutmut==3.8.0
       - name: Verify mutation-specific backend tests
         run: pytest -q --disable-warnings tests/test_parsing.py tests/test_evaluate.py tests/test_solve.py tests/test_exhaustive_module13_security.py
+      - name: Download exact preflight inventory
+        uses: actions/download-artifact@v4
+        with:
+          name: s19-backend-preflight
+          path: reports/s19/preflight
       - name: Run bounded mutation shard and preserve full status inventory
-        run: python ../qa/s19/shard_mutmut.py run ${{ matrix.shard }} ../reports/s19/${{ matrix.shard }}
+        env:
+          SHARD: ${{ matrix.shard }}
+        run: python ../qa/s19/shard_mutmut.py run "$SHARD" "../reports/s19/$SHARD" ../reports/s19/preflight
       - name: Upload shard even on incomplete execution
         if: always()
         uses: actions/upload-artifact@v4
@@ -360,9 +371,15 @@ jobs:
         with:
           pattern: s19-backend-shard-*
           path: reports/s19/shards
+      - name: Download exact preflight for aggregate
+        if: needs.change-scope.outputs.scope == 'full'
+        uses: actions/download-artifact@v4
+        with:
+          name: s19-backend-preflight
+          path: reports/s19/preflight
       - name: Prove exact coverage and aggregate distinct mutant results
         if: needs.change-scope.outputs.scope == 'full'
-        run: python qa/s19/shard_mutmut.py aggregate reports/s19/shards reports/s19/aggregate.json
+        run: python qa/s19/shard_mutmut.py aggregate reports/s19/shards reports/s19/aggregate.json reports/s19/preflight
       - name: Upload complete backend evidence
         if: needs.change-scope.outputs.scope == 'full'
         uses: actions/upload-artifact@v4

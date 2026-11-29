@@ -53,6 +53,58 @@ def parse_results(text):
     require(bool(out), "No mutant inventory")
     return out
 
+
+# Keep the original scope patterns as the authoritative partition. Only split
+# parsing into exact-name chunks derived from the freshly executed preflight.
+PARSING_LIMIT = 400
+
+def inventory_hash(names):
+    return hashlib.sha256("\n".join(sorted(names)).encode()).hexdigest()
+
+def plan_partitions(inventory):
+    require(bool(inventory), "Empty mutation universe")
+    require(all(len(owners(k)) == 1 and any(fnmatch.fnmatchcase(k,p+"*") for p in MODULES) for k in inventory), "Partition not exact")
+    parsing = sorted(k for k in inventory if selected("parsing",k))
+    require(bool(parsing) and all(not any(c in k for c in "*?[]") for k in parsing), "Invalid exact parsing names")
+    result = {f"parsing-{i//PARSING_LIMIT+1:02d}": parsing[i:i+PARSING_LIMIT]
+              for i in range(0,len(parsing),PARSING_LIMIT)}
+    for name,patterns in SHARDS.items():
+        if name != "parsing":
+            require(any(selected(name,k) for k in inventory), "Empty original shard: "+name)
+            result[name] = list(patterns)
+    require(len(result)<=256,"Matrix exceeds provider limit")
+    partition_members(result,inventory)
+    return result
+
+def partition_members(plan,inventory):
+    combined=set(); memberships={}
+    for name,patterns in plan.items():
+        if name.startswith("parsing-"):
+            require(0<len(patterns)<=PARSING_LIMIT and len(set(patterns))==len(patterns),"Invalid parsing chunk")
+            require(all(k in inventory and selected("parsing",k) for k in patterns),"Wrong parsing IDs")
+            mine=set(patterns)
+        else:
+            require(name in SHARDS and name!="parsing" and patterns==list(SHARDS[name]),"Wrong original shard filters")
+            mine={k for k in inventory if selected(name,k)}
+        require(mine and not combined&mine,"Empty or overlapping partition")
+        combined.update(mine);memberships[name]=mine
+    require(combined==set(inventory),"Partition coverage gap")
+    return memberships
+
+def load_preflight(directory,expected_identity=None):
+    report=json.loads((directory/"preflight.json").read_text())
+    inventory=parse_results((directory/"mutmut-results-all.txt").read_text())
+    require(report.get("acceptance")=="PREFLIGHT_ONLY" and report["identity"]["mutmut"]=="3.8.0","Wrong preflight authority/tool")
+    if expected_identity is not None:
+        require(report["identity"]==expected_identity,"Preflight identity drift")
+    require(report["total"]==len(inventory) and report["inventory_sha256"]==inventory_hash(inventory),"Preflight inventory drift")
+    witness=report["witness"]
+    require(inventory.get(witness)==report["status"] and report["status"] in TERMINAL,"Wrong witness")
+    require(all(v=="not checked" for k,v in inventory.items() if k!=witness),"Unexpected preflight execution")
+    plan=plan_partitions(inventory)
+    require(report["partitions"]==plan,"Preflight partition drift")
+    return report,inventory,plan
+
 def sha(path):
     return hashlib.sha256(Path(path).read_bytes()).hexdigest()
 
@@ -86,16 +138,20 @@ def preflight(output):
     require(all(v == "not checked" for k, v in inventory.items() if k != witness), "Unexpected execution outside witness")
     report = {"identity": provenance, "witness": witness, "status": inventory[witness],
               "total": len(inventory), "inventory_sha256": hashlib.sha256("\n".join(sorted(inventory)).encode()).hexdigest(),
-              "acceptance": "PREFLIGHT_ONLY"}
+              "acceptance": "PREFLIGHT_ONLY", "partitions": plan_partitions(inventory)}
     (output / "preflight.json").write_text(json.dumps(report, indent=2) + "\n")
-    print("S19_PREFLIGHT " + json.dumps(report))
+    (output / "matrix.json").write_text(json.dumps({"shard":list(report["partitions"])}) + "\n")
+    print("S19_PREFLIGHT " + json.dumps({k:v for k,v in report.items() if k!="partitions"}))
 
-def run_shard(shard, output):
+def run_shard(shard, output, preflight_dir):
     output.mkdir(parents=True, exist_ok=True)
     require(not Path("mutants").exists(), "Fresh checkout required; no stale mutmut state")
     provenance = identity()
     require(provenance["mutmut"] == "3.8.0", "Tool version drift")
-    patterns = SHARDS[shard]
+    preflight,expected,plan = load_preflight(preflight_dir,provenance)
+    require(shard in plan,"Unknown preflight shard")
+    patterns = plan[shard]
+    members = partition_members(plan,expected)[shard]
     # Inner deadline reserves time for results and artifact upload even when interrupted.
     rc = subprocess.call(["timeout", "--signal=INT", "--kill-after=30s", "150m",
                           "mutmut", "run", *patterns])
@@ -103,9 +159,11 @@ def run_shard(shard, output):
     raw = export_results()
     (output / "mutmut-results-all.txt").write_text(raw + "\n")
     inventory = parse_results(raw)
-    mine = {k: v for k, v in inventory.items() if selected(shard, k)}
+    require(set(inventory)==set(expected),"Native inventory differs from preflight")
+    mine = {k: inventory[k] for k in members}
     require(bool(mine), "Empty shard")
-    status = {"schema": 1, "shard": shard, "identity": provenance, "exit_code": rc,
+    status = {"schema": 2, "shard": shard, "identity": provenance, "exit_code": rc,
+              "preflight_inventory_sha256": preflight["inventory_sha256"],
               "inventory": inventory, "patterns": list(patterns)}
     (output / "shard.json").write_text(json.dumps(status, indent=2, sort_keys=True) + "\n")
     print("S19_SHARD " + json.dumps({"shard": shard, "selected": len(mine), "exit_code": rc,
@@ -115,31 +173,31 @@ def run_shard(shard, output):
     # Preserve the historical non-killed listing. Full per-mutant data is above.
     (output / "mutmut-results.txt").write_text("".join(f"{k}: {v}\n" for k, v in sorted(mine.items()) if v != "killed"))
 
-def aggregate(records, checkout):
-    require(len(records) == len(SHARDS), "Missing or extra shards")
-    by_shard = {r["shard"]: r for r in records}
-    require(set(by_shard) == set(SHARDS), "Duplicate or missing shard")
-    first = records[0]
-    identity = first["identity"]
-    require(identity["checkout"] == checkout and identity["mutmut"] == "3.8.0", "Wrong checkout/tool")
-    universe = set(first["inventory"])
-    require(bool(universe), "Empty mutation universe")
-    combined = {}
-    for name, row in by_shard.items():
-        require(row["schema"] == 1 and row["identity"] == identity and row["exit_code"] == 0, "Stale/incomplete shard: " + name)
-        require(row["patterns"] == list(SHARDS[name]), "Wrong shard filters")
-        inventory = row["inventory"]
-        require(set(inventory) == universe, "Inventory drift between shards")
-        require(all(v in STATUSES for v in inventory.values()), "Unknown status")
-        own = {k: v for k, v in inventory.items() if selected(name, k)}
-        require(bool(own) and set(own.values()) <= TERMINAL, "Empty or incomplete selected shard")
-        require(all(v == "not checked" for k, v in inventory.items() if k not in own), "Out-of-shard execution")
-        require(not set(combined).intersection(own), "Overlapping selected mutant")
+def aggregate(records, checkout, preflight_dir):
+    preflight,expected,plan=load_preflight(preflight_dir)
+    identity=preflight["identity"]
+    require(identity["checkout"]==checkout,"Wrong checkout")
+    memberships=partition_members(plan,expected)
+    require(len(records)==len(plan),"Missing or extra shards")
+    by_shard={r["shard"]:r for r in records}
+    require(set(by_shard)==set(plan),"Duplicate or missing shard")
+    combined={}
+    for name,row in by_shard.items():
+        require(row["schema"]==2 and row["identity"]==identity and row["exit_code"]==0,"Stale/incomplete shard: "+name)
+        require(row["preflight_inventory_sha256"]==preflight["inventory_sha256"],"Wrong preflight digest")
+        require(row["patterns"]==plan[name],"Wrong shard filters")
+        inventory=row["inventory"]
+        require(set(inventory)==set(expected),"Inventory drift between shards")
+        require(all(v in STATUSES for v in inventory.values()),"Unknown status")
+        own={k:inventory[k] for k in memberships[name]}
+        require(own and set(own.values())<=TERMINAL,"Empty or incomplete selected shard")
+        require(all(v=="not checked" for k,v in inventory.items() if k not in own),"Out-of-shard execution")
+        require(not set(combined)&set(own),"Overlapping selected mutant")
         combined.update(own)
-    require(set(combined) == universe, "Coverage gap")
-    require(all(len(owners(k)) == 1 and any(fnmatch.fnmatchcase(k, p+"*") for p in MODULES) for k in universe), "Partition not exact")
+    require(set(combined)==set(expected),"Coverage gap")
     counts = {s: list(combined.values()).count(s) for s in sorted(STATUSES)}
-    return {"schema": 1, "status": "EXECUTION_COMPLETE_NOT_ACCEPTANCE", "identity": identity,
+    return {"schema": 2, "status": "EXECUTION_COMPLETE_NOT_ACCEPTANCE", "identity": identity,
+            "preflight_inventory_sha256":preflight["inventory_sha256"],"partitions":list(plan),
             "total": len(combined), "counts": counts, "score_killed_percent": 100 * counts["killed"] / len(combined),
             "mutants": combined, "acceptance": "REVIEW_REQUIRED", "baseline_comparable": None}
 
@@ -147,21 +205,23 @@ def main():
     p = argparse.ArgumentParser()
     sub = p.add_subparsers(dest="action", required=True)
     a = sub.add_parser("run")
-    a.add_argument("shard", choices=SHARDS)
+    a.add_argument("shard")
     a.add_argument("output", type=Path)
+    a.add_argument("preflight_dir", type=Path)
     c = sub.add_parser("preflight")
     c.add_argument("output", type=Path)
     b = sub.add_parser("aggregate")
     b.add_argument("directory", type=Path)
     b.add_argument("output", type=Path)
+    b.add_argument("preflight_dir", type=Path)
     args = p.parse_args()
     if args.action == "run":
-        run_shard(args.shard, args.output)
+        run_shard(args.shard, args.output, args.preflight_dir)
     elif args.action == "preflight":
         preflight(args.output)
     else:
         rows = [json.loads(f.read_text()) for f in sorted(args.directory.rglob("shard.json"))]
-        report = aggregate(rows, command("git", "rev-parse", "HEAD"))
+        report = aggregate(rows, command("git", "rev-parse", "HEAD"), args.preflight_dir)
         args.output.parent.mkdir(parents=True, exist_ok=True)
         args.output.write_text(json.dumps(report, indent=2, sort_keys=True) + "\n")
         print("S19_AGGREGATE " + json.dumps({k: v for k, v in report.items() if k != "mutants"}))

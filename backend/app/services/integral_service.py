@@ -275,6 +275,23 @@ def integrate_expression(
         sympy.pi/2 - sympy.atan(var_symbol)
         if input_expr == sympy.acot(var_symbol) else input_expr
     )
+    # A direct tangent has simple poles at pi/2 + k*pi. Detect them
+    # analytically before SymPy's definite integration: evaluating a primitive
+    # across the pole (or an exception in symbolic set intersection) cannot
+    # establish a finite improper integral. Only decided real, finite bounds.
+    if input_expr == sympy.tan(var_symbol):
+        lo, hi = sympy.simplify(lower_expr), sympy.simplify(upper_expr)
+        if all(v.is_real is True and v.is_finite is True for v in (lo, hi)):
+            order = (hi-lo).is_nonnegative
+            if order is not None:
+                if not order:
+                    lo, hi = hi, lo
+                first = sympy.ceiling(lo/sympy.pi-sympy.Rational(1, 2))
+                last = sympy.floor(hi/sympy.pi-sympy.Rational(1, 2))
+                if (last-first).is_nonnegative is True:
+                    return IntegralResult(input_expr, antiderivative, [], False,
+                                          ["La integral cruza o alcanza un polo de la tangente."],
+                                          True, sympy.nan)
     reference = sympy.integrate(reference_input, (var_symbol, lower_expr, upper_expr))
     # Scoped fallback for known real integrands that the definite CAS leaves
     # unevaluated. No extrapolation across a non-real interval or pole.
