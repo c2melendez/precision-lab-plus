@@ -1,3 +1,8 @@
+## 2026-11-29 — verificación correctiva CL/GR polos
+
+- Lite 46235492767 / artefacto 15299816149: CL-01 y tres controles agrupados correctos; 7/11 IDs del lote correctos, 4 FAIL_OBSERVED (CL-07, GR-05..07). Plus 46235364358 / artefacto 15299244790: CL-02 y CL-03 recuperados, cuatro controles correctos; 4/11 IDs del lote correctos, 7 FAIL_OBSERVED (CL-06..09, GR-05..07). SHA-256 ZIP y JUnit comprobados; ambos runs failure por los fallos restantes. GR-07 Lite alias corregido; ambos motores dan 3π/4 en canal numérico, no 135 grados. No declarar PASS integral ni revocar sin alcance/fingerprint. Gates globales no aceptados.
+- Siguiente objetivo elegible: agrupar contradicciones reales CL-06/07 y separar solución compleja de real en Plus; validar dominio CL-08/09 Plus según modo y contrato; resolver GR-05..07 en capa contractual sin romper cálculos anidados; completar CL-04/05/10/11/12 y GR-08 y mapear GR-01..04 con evidencia ya ejecutada. 7 recuperaciones matemáticas observadas (4 ID previas + 3 CL), 22 nuevos ID-canales examinados, 11 correctos/11 fallidos del lote al cierre; 0 PASS integrales. Una corrida de Lite inválida por error de edición corregido y nueva evidencia matemática disponible. Prohibido volver a ejecutar SHA idéntico para buscar verde; preservar historial, bloqueos y baseline.
+
 ## 2026-11-29 — CL/GR diagnóstico verificado y reparación de polos pendiente de verificar
 
 - Primer lote: Lite 46235041619, ZIP 15299875354: 6/11 correctos, 5 FAIL_OBSERVED (CL-01,07, GR-05,06,07). Plus 46235044823, ZIP 15299289059: 2/11 correctos, 9 FAIL_OBSERVED (CL-02,03,06,07,08,09, GR-05,06,07). ZIP SHA-256 y JUnit verificados. 22 IDs/canales nativos observados, 14 fallos de prueba, no equivalen a 14 causas ni a PASS integral.
