@@ -57,3 +57,15 @@ def test_degree_numeric_channel(row):
         rad = request("evaluate", {"expression": expression, "angle_unit": "rad"})
         assert rad["success"] is True
         assert rad["result_approx"] == pytest.approx(value, abs=1e-9, rel=0)
+
+@pytest.mark.parametrize("lower,upper", [("pi/2","0"),("pi/3","2*pi/3"),("0","pi/2")])
+def test_tangent_pole_controls(lower, upper):
+    body = request("integral", {"expression":"tan(x)", "variable":"x", "lower_bound":lower, "upper_bound":upper})
+    assert body["success"] is False and body["error_code"] == "DOMAIN_ERROR", body
+
+def test_tangent_regular_interval_control():
+    import math
+    import sympy as sp
+    body = request("integral", {"expression":"tan(x)", "variable":"x", "lower_bound":"0", "upper_bound":"pi/4"})
+    assert body["success"] is True, body
+    assert float(sp.N(sp.sympify(body["result_text"], locals={"ln":sp.log}))) == pytest.approx(math.log(2)/2, abs=1e-10)
