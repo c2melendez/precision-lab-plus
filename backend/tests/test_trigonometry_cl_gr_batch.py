@@ -161,12 +161,18 @@ def test_accumulation_overestimate_is_not_a_nonexistence_proof():
 
 def test_cl10_evaluated_arcsec_derivative_real_domain():
     anchor("CL-10", r"\frac{d}{dx}\operatorname{arcsec} x", "fuera del dominio")
-    slope = request("derivative", {"expression": "asec(x)", "variable": "x", "order": 1})
-    assert slope["success"], slope
-    regular = request("evaluate", {"expression": slope["result_text"], "substitutions": {"x": "2"}})
+    import sympy as sp
+    payload = {"expression": "asec(x)", "variable": "x", "order": 1}
+    regular = request("derivative", {**payload, "real_point": "2"})
     assert regular["success"], regular
-    assert regular["result_approx"] == pytest.approx(1/(2*math.sqrt(3)), abs=1e-9)
-    outside = request("evaluate", {"expression": slope["result_text"], "substitutions": {"x": "1/2"}})
-    # Preserve the frozen real-domain expectation; a complex result is not
-    # acceptable for this specific real-channel case.
-    assert outside["success"] is False and outside["error_code"] == "DOMAIN_ERROR", outside
+    assert sp.simplify(sp.sympify(regular["result_text"]) - 1/(2*sp.sqrt(3))) == 0
+    for point in ("1/2", "-1/2", "0", "1", "-1"):
+        outside = request("derivative", {**payload, "real_point": point})
+        assert outside["success"] is False and outside["error_code"] == "DOMAIN_ERROR", outside
+    symbolic = request("derivative", payload)
+    assert symbolic["success"], symbolic
+    # Existing unrestricted evaluation remains available for complex work.
+    complex_value = request("evaluate", {"expression": symbolic["result_text"], "substitutions": {"x": "1/2"}})
+    assert complex_value["success"], complex_value
+    polynomial = request("derivative", {"expression": "x^2", "variable": "x", "order": 1, "real_point": "3"})
+    assert polynomial["success"] and polynomial["result_text"] == "6", polynomial
