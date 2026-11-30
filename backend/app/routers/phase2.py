@@ -79,6 +79,20 @@ async def limit(payload: LimitRequest, request: Request) -> MathResponse:
     except ComplexityLimitError as exc:
         return _error(request, OperationType.LIMIT, ErrorCode.COMPLEXITY_LIMIT, str(exc))
 
+    if result.dne and result.oscillation_bounds is not None:
+        return MathResponse(
+            success=True,
+            operation=OperationType.LIMIT,
+            request_id=request.state.request_id,
+            result_type=ResultType.SCALAR,
+            input_text=payload.expression,
+            result_text="DNE",
+            result_latex=r"\text{No existe (oscilación persistente)}",
+            warnings=["El resultado no converge a un valor único; cotas de acumulación: " + str(result.oscillation_bounds)],
+            has_detailed_steps=False,
+            duration_ms=_duration_ms(request),
+        )
+
     if result.dne:
         return MathResponse(
             success=True,

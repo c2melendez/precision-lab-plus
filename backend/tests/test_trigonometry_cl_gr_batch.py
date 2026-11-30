@@ -124,3 +124,28 @@ def test_gr08_degree_equation():
     roots = [sp.sympify(item["text"]) for item in body["result_data"]]
     assert len(roots) == 2 and set(roots) == {sp.Integer(30),sp.Integer(150)}, body
     assert all(sp.sin(root*sp.pi/180) == sp.Rational(1,2) for root in roots)
+
+
+@pytest.mark.parametrize("expression,point,direction", [
+    ("sin(1/x)","0","left"), ("sin(1/x)","0","right"), ("cos(x)","-oo","both")
+])
+def test_oscillation_dne_does_not_claim_different_lateral_limits(expression, point, direction):
+    body = request("limit", {"expression": expression, "variable": "x", "point": point, "direction": direction})
+    assert body["success"] and body["result_text"] == "DNE", body
+    assert "oscilación" in body["result_latex"], body
+    assert "neq" not in body["result_latex"], body
+
+def test_oscillation_damped_control():
+    body = request("limit", {"expression": "sin(x)/x", "variable": "x", "point": "oo", "direction": "both"})
+    assert body["success"] and body["result_text"] == "0", body
+
+def test_cl11_cl12_reversed_relations():
+    import sympy as sp
+    from app.services.parsing import parse_inequality_tree
+    from app.services.phase2_service import compute_inequality
+    expected = sp.Union(sp.Interval.open(sp.pi/4,sp.pi/2),sp.Interval.open(5*sp.pi/4,3*sp.pi/2))
+    result = compute_inequality(parse_inequality_tree("1<tan(x)"),"x")
+    assert result.solution_set == expected, result
+    body = request("solve", {"equation":"0=cot(x)", "variable":"x", "angle_unit":"rad"})
+    assert body["success"], body
+    assert {sp.sympify(item["text"]) for item in body["result_data"]} == {sp.pi/2,3*sp.pi/2}, body
