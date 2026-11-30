@@ -88,10 +88,20 @@ def compute_limit(expression: str, variable: str, point: str, direction: str) ->
 
     try:
         value = sympy.limit(input_expr, var_symbol, point_expr, dir=_DIRECTION_MAP[direction])
-        # A non-singleton accumulation interval is not a scalar limit.
-        # Keep its bounds as explanatory evidence, not as a false limit value.
-        if isinstance(value, sympy.AccumBounds) and value.min != value.max:
-            return LimitResult(input_expr, sympy.nan, dne=True, oscillation_bounds=value)
+        # AccumBounds can overestimate a range (e.g. sin(x)^2+cos(x)^2).
+        # Prove nonexistence only for a direct sine/cosine with unbounded
+        # phase x at infinity or 1/x at zero, where subsequences yield ±1.
+        if isinstance(value, sympy.AccumBounds) and input_expr.func in (sympy.sin, sympy.cos):
+            phase = input_expr.args[0]
+            direct_unbounded = point_expr in (sympy.oo, -sympy.oo) and phase == var_symbol
+            reciprocal_unbounded = (
+                point_expr == 0
+                and phase.free_symbols == {var_symbol}
+                and phase.count_ops() <= 3
+                and sympy.simplify(phase) == 1 / var_symbol
+            )
+            if direct_unbounded or reciprocal_unbounded:
+                return LimitResult(input_expr, sympy.nan, dne=True, oscillation_bounds=value)
         if direction == "both" and value.has(sympy.zoo):
             left = sympy.limit(input_expr, var_symbol, point_expr, dir="-")
             right = sympy.limit(input_expr, var_symbol, point_expr, dir="+")

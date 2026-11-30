@@ -149,3 +149,11 @@ def test_cl11_cl12_reversed_relations():
     body = request("solve", {"equation":"0=cot(x)", "variable":"x", "angle_unit":"rad"})
     assert body["success"], body
     assert {sp.sympify(item["text"]) for item in body["result_data"]} == {sp.pi/2,3*sp.pi/2}, body
+
+
+def test_accumulation_overestimate_is_not_a_nonexistence_proof():
+    from app.services.phase2_service import compute_limit
+    # sin²(x)+cos²(x)=1; some CAS versions return overestimated [0,2].
+    # This negative control forbids interpreting arbitrary bounds as DNE.
+    result = compute_limit("sin(x)^2+cos(x)^2","x","oo","both")
+    assert not result.dne
