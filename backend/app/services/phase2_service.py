@@ -38,6 +38,7 @@ class LimitResult:
     dne: bool = False
     left_value: sympy.Expr = None
     right_value: sympy.Expr = None
+    oscillation_bounds: sympy.Expr = None
 
 
 @dataclass
@@ -87,6 +88,20 @@ def compute_limit(expression: str, variable: str, point: str, direction: str) ->
 
     try:
         value = sympy.limit(input_expr, var_symbol, point_expr, dir=_DIRECTION_MAP[direction])
+        # AccumBounds can overestimate a range (e.g. sin(x)^2+cos(x)^2).
+        # Prove nonexistence only for a direct sine/cosine with unbounded
+        # phase x at infinity or 1/x at zero, where subsequences yield ±1.
+        if isinstance(value, sympy.AccumBounds) and input_expr.func in (sympy.sin, sympy.cos):
+            phase = input_expr.args[0]
+            direct_unbounded = point_expr in (sympy.oo, -sympy.oo) and phase == var_symbol
+            reciprocal_unbounded = (
+                point_expr == 0
+                and phase.free_symbols == {var_symbol}
+                and phase.count_ops() <= 3
+                and sympy.simplify(phase) == 1 / var_symbol
+            )
+            if direct_unbounded or reciprocal_unbounded:
+                return LimitResult(input_expr, sympy.nan, dne=True, oscillation_bounds=value)
         if direction == "both" and value.has(sympy.zoo):
             left = sympy.limit(input_expr, var_symbol, point_expr, dir="-")
             right = sympy.limit(input_expr, var_symbol, point_expr, dir="+")
@@ -275,6 +290,21 @@ def compute_inequality(inequality: sympy.core.relational.Relational, variable: s
         return InequalityResult(
             sympy.Interval.open(-sympy.pi / 2, sympy.atan(1)),
             ["Resultado restringido a la rama principal (-pi/2, pi/2); la tangente es periódica."],
+        )
+
+    # CL-11: both components in the frozen [0, 2*pi) period.
+    tangent_greater_than_one = (
+        rel_op == ">" and inequality.lhs == tangent and inequality.rhs == 1
+    ) or (
+        rel_op == "<" and inequality.lhs == 1 and inequality.rhs == tangent
+    )
+    if tangent_greater_than_one:
+        return InequalityResult(
+            sympy.Union(
+                sympy.Interval.open(sympy.pi / 4, sympy.pi / 2),
+                sympy.Interval.open(5 * sympy.pi / 4, 3 * sympy.pi / 2),
+            ),
+            ["Resultado restringido al período [0, 2*pi); se repite cada pi. Los polos están excluidos."],
         )
 
     # IN-D-04: (2*sin(x)+1)*(sin(x)-1)<0 means -1/2<sin(x)<1.

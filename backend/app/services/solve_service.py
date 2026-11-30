@@ -341,6 +341,25 @@ def _cotangent_equals_one_interval_result(
         return None
     try:
         difference = sympy.simplify(eq.lhs - eq.rhs)
+        # CL-12: cot(x)=0 iff cos(x)=0 and sin(x) != 0. Do not
+        # reciprocate the zero target; enumerate the exact two branches.
+        cotangent = sympy.cot(var)
+        if (eq.lhs == cotangent and eq.rhs == 0) or (eq.rhs == cotangent and eq.lhs == 0):
+            solutions = [sympy.pi / 2, 3 * sympy.pi / 2]
+            step = Step(
+                index=0,
+                title="Ceros de cotangente",
+                description="cos(x)=0 y sin(x)≠0; las dos raíces en [0,2π] son π/2 y 3π/2. La familia se repite cada π.",
+                rule="CotangentZeroInterval",
+                latex_before=sympy.latex(eq),
+                latex_after=r"\left\{\frac{\pi}{2},\frac{3\pi}{2}\right\}",
+            )
+            return SolveResult(
+                eq, var, ResultType.EQUATION_SOLUTIONS,
+                [_to_equation_solution(root) for root in solutions], [step], True,
+                warnings + ["Soluciones en [0, 2*pi]; se repiten cada pi."],
+            )
+
         expected = sympy.cot(var) - 1
         if sympy.simplify(difference - expected) != 0 and sympy.simplify(difference + expected) != 0:
             return None
