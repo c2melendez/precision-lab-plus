@@ -157,3 +157,16 @@ def test_accumulation_overestimate_is_not_a_nonexistence_proof():
     # This negative control forbids interpreting arbitrary bounds as DNE.
     result = compute_limit("sin(x)^2+cos(x)^2","x","oo","both")
     assert not result.dne
+
+
+def test_cl10_evaluated_arcsec_derivative_real_domain():
+    anchor("CL-10", r"\frac{d}{dx}\operatorname{arcsec} x", "fuera del dominio")
+    slope = request("derivative", {"expression": "asec(x)", "variable": "x", "order": 1})
+    assert slope["success"], slope
+    regular = request("evaluate", {"expression": slope["result_text"], "substitutions": {"x": "2"}})
+    assert regular["success"], regular
+    assert regular["result_approx"] == pytest.approx(1/(2*math.sqrt(3)), abs=1e-9)
+    outside = request("evaluate", {"expression": slope["result_text"], "substitutions": {"x": "1/2"}})
+    # Preserve the frozen real-domain expectation; a complex result is not
+    # acceptable for this specific real-channel case.
+    assert outside["success"] is False and outside["error_code"] == "DOMAIN_ERROR", outside
