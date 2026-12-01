@@ -1415,3 +1415,54 @@ def test_r544_ambiguous_variable_without_hint_raises_with_every_free_symbol():
     message = str(info.value)
     assert "más de una variable libre" in message
     assert "a, b, x" in message
+
+
+# S19: explicit frozen inverse-trig branch witnesses in the suite actually
+# selected by Mutmut. The separate HTTP suites remain unchanged.
+@pytest.mark.parametrize(
+    "helper,lhs,rhs,expected,rule",
+    [
+        (solve_service._arctan_sum_quarter_pi_result,
+         lambda x: sympy.atan(x) + sympy.atan(2*x), sympy.pi/4,
+         (sympy.sqrt(17)-3)/4, "ArctanSumQuarterPiBranch"),
+        (solve_service._arccot_two_pi_thirds_result,
+         lambda x: sympy.acot(x), 2*sympy.pi/3,
+         -sympy.sqrt(3)/3, "ArccotTwoPiThirdsPrincipalBranch"),
+    ],
+    ids=["EC-I-05", "EC-I-06"],
+)
+def test_s19_inverse_trig_helper_exact_branch_contract(helper, lhs, rhs, expected, rule):
+    x = sympy.Symbol("x")
+    warnings = ["test warning"]
+    equation = sympy.Eq(lhs(x), rhs, evaluate=False)
+    for eq in (equation, sympy.Eq(rhs, lhs(x), evaluate=False)):
+        result = helper(eq, x, "rad", warnings)
+        assert result is not None
+        assert result.input_eq == eq
+        assert result.variable == x
+        assert result.result_type.value == "equation_solutions"
+        assert result.has_detailed_steps is True
+        assert result.warnings == warnings
+        assert len(result.solutions) == 1
+        solution = result.solutions[0]
+        root = sympy.sympify(solution.text)
+        assert sympy.simplify(root-expected) == 0
+        assert solution.is_complex is False
+        assert solution.latex == sympy.latex(expected)
+        assert len(result.steps) == 1
+        step = result.steps[0]
+        assert step.index == 0
+        assert step.rule == rule
+        assert step.latex_before == sympy.latex(eq)
+        assert step.latex_after == sympy.latex(sympy.Eq(x, expected))
+        residual = (sympy.atan(root) + sympy.atan(2*root)-rhs
+                    if rule == "ArctanSumQuarterPiBranch"
+                    else sympy.pi/2-sympy.atan(root)-rhs)
+        assert abs(sympy.N(residual, 30)) < 1e-12
+
+    # Do not intercept nearby equations, alternate symbols, or degree mode.
+    assert helper(equation, x, "deg", warnings) is None
+    assert helper(sympy.Eq(lhs(x), rhs+1, evaluate=False), x, "rad", warnings) is None
+    y = sympy.Symbol("y")
+    assert helper(sympy.Eq(lhs(y), rhs, evaluate=False), y, "rad", warnings) is None
+    assert helper(sympy.Eq(x, 1, evaluate=False), x, "rad", warnings) is None
