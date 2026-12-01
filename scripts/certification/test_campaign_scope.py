@@ -48,7 +48,7 @@ class RoutingTests(unittest.TestCase):
     def test_actual_job_contract_preserves_all_evidence_commands_and_pinned_source(self):
         for profile, (workflow, job, _, steps) in scope.PROFILES.items():
             current = (ROOT / ".github/workflows" / workflow).read_text()
-            old = subprocess.check_output(["git", "show", f"HEAD:.github/workflows/{workflow}"], cwd=ROOT, text=True)
+            old = subprocess.check_output(["git", "show", f"HEAD^:.github/workflows/{workflow}"], cwd=ROOT, text=True)
             if profile == "mutation_backend":
                 legacy = scope.job_contract(old, "plus-backend-mutmut")
                 focused = scope.job_contract(current, "plus-backend-mutmut-focused")
