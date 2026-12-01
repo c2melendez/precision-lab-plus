@@ -48,6 +48,7 @@ import { validateExponentSource } from "./exponentSourceValidation";
 import { useKeyboardPanelStore } from "../store/useKeyboardPanelStore";
 import { useLayoutModeStore } from "../store/useLayoutModeStore";
 import { CalculatorScreen } from "./CalculatorScreen";
+import { withDegreePresentation } from "./degreePresentation";
 import { detectCalculusIntent, type CalculusIntent } from "./calculusIntent";
 import { latexToBackendSyntax } from "./NaturalMathField";
 import { NaturalMathKeyboard } from "./NaturalMathKeyboard";
@@ -630,7 +631,7 @@ export function BasicMode() {
               { signal: controller.signal },
             );
       if (submissionId !== latestSubmissionRef.current) return;
-      setLastResult(result);
+      setLastResult(withDegreePresentation(result,trimmed,angleUnit==="deg" && !substitutionsPayload && !isEquation && !isInequality && !partialFractionsMode));
       if (!result.success) {
         setErrorMessage(result.error_message ?? "Ocurrió un error.");
       }
