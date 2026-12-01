@@ -1,0 +1,58 @@
+name: SCI S19 exact parsing-01 recovery
+on:
+  push:
+    branches: [sci/s19-recover-parsing01-50-20261201]
+    paths: ['.github/workflows/s19-parsing01-recovery.yml', 'qa/s19/recover_parsing01.py']
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: sci-s19-parsing01-recovery-46608638195
+  cancel-in-progress: false
+jobs:
+  recover:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        index: [0, 1, 2, 3, 4, 5, 6, 7]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: harness
+      - uses: actions/checkout@v4
+        with:
+          ref: 1bd4b924ce6ea1e8d62455cf589771de951c715f
+          path: target
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12.16'
+      - name: Restore original mutation environment
+        working-directory: target/backend
+        run: pip install -r requirements.txt -r requirements-qa.txt mutmut==3.8.0
+      - name: Verify original selected tests
+        working-directory: target/backend
+        env:
+          CORS_ORIGINS: http://localhost:5173
+        run: pytest -q --disable-warnings tests/test_parsing.py tests/test_evaluate.py tests/test_solve.py tests/test_exhaustive_module13_security.py
+      - uses: actions/download-artifact@v4
+        with:
+          name: s19-backend-preflight
+          run-id: 46608638195
+          github-token: ${{ github.token }}
+          path: preflight
+      - name: Execute exactly fifty missing names
+        working-directory: target/backend
+        env:
+          CORS_ORIGINS: http://localhost:5173
+          INDEX: ${{ matrix.index }}
+        run: python ../../harness/qa/s19/recover_parsing01.py "$INDEX" "../../recovery/$INDEX" ../../preflight
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: s19-parsing01-recovery-${{ matrix.index }}
+          path: recovery/${{ matrix.index }}
+          if-no-files-found: error
+          retention-days: 14
