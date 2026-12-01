@@ -58,3 +58,13 @@ def test_native_real_root_contract(case,latex,expression,exact,refs,residual):
             assert sp.simplify(a-b)==0,body
     if case=="EC-E-14":
         assert actual[1:]==[sp.Integer(2),sp.Integer(4)],body
+
+
+def test_real_exponential_structural_guard_preserves_complex_polynomial_and_reversed_equation():
+    from app.services.solve_service import _real_exponential_affine_result
+    x=sp.Symbol("x")
+    result=_real_exponential_affine_result(sp.Eq(27,3**(2*x-1),evaluate=False),x,[])
+    assert result is not None and [s.text for s in result.solutions]==["2"]
+    assert _real_exponential_affine_result(sp.Eq(x**2,-1,evaluate=False),x,[]) is None
+    assert _real_exponential_affine_result(sp.Eq(sp.exp(x**2),1,evaluate=False),x,[]) is None
+    assert _real_exponential_affine_result(sp.Eq(sp.exp(x),3*x,evaluate=False),x,[]) is None

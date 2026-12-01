@@ -1880,6 +1880,61 @@ def _real_log_power_identity(
     return None
 
 
+def _real_exponential_affine_result(
+    eq: sympy.Eq, var: sympy.Symbol, warnings: List[str]
+) -> Optional[SolveResult]:
+    """Real exponential families with complete proofs, not a global complex-domain override."""
+    if eq.free_symbols != {var}:
+        return None
+    for lhs, rhs in ((eq.lhs, eq.rhs), (eq.rhs, eq.lhs)):
+        if lhs.func == sympy.exp:
+            base, exponent = sympy.E, lhs.args[0]
+        elif lhs.is_Pow and (lhs.base == sympy.E or
+                (lhs.base.is_Integer and 2 <= lhs.base <= 99)):
+            base, exponent = lhs.base, lhs.exp
+        else:
+            continue
+        try:
+            poly = sympy.Poly(exponent, var)
+        except sympy.PolynomialError:
+            continue
+        if poly.degree() != 1:
+            continue
+        slope, offset = poly.all_coeffs()
+        if not (slope.is_Rational and offset.is_Rational and
+                0 < abs(slope) <= 100 and abs(offset) <= 100):
+            continue
+        contradiction = False
+        solution = None
+        if rhs.is_Integer and abs(rhs) <= 1000000:
+            if rhs <= 0:
+                contradiction = True
+                reason = "Una potencia con base mayor que uno siempre es positiva para exponentes reales."
+            else:
+                solution = sympy.simplify((sympy.log(rhs)/sympy.log(base)-offset)/slope)
+                reason = "El logaritmo invierte la potencia positiva y produce una ecuación afín con pendiente distinta de cero; existe exactamente una raíz real."
+        elif base == sympy.E and exponent == var and rhs in (var, 2*var):
+            contradiction = True
+            reason = "Para x no positivo el lado lineal no es positivo. Para x positivo, exp(x)/x alcanza su mínimo e en x=1, y e es mayor que el coeficiente lineal."
+        else:
+            continue
+        if contradiction:
+            step = Step(index=0, title="Dominio real y contradicción",
+                        description=reason, rule="RealExponentialRange",
+                        latex_before=sympy.latex(eq), latex_after=r"\varnothing")
+            return SolveResult(eq, var, ResultType.CONTRADICTION, [], [step], True, warnings,
+                               result_latex=r"\varnothing", result_text="Sin solución real")
+        if solution is None or solution.is_real is not True:
+            continue
+        step = Step(index=0, title="Inversión logarítmica",
+                    description=reason, rule="RealExponentialInversion",
+                    latex_before=sympy.latex(eq),
+                    latex_after=sympy.latex(sympy.Eq(var, solution, evaluate=False)))
+        return SolveResult(eq, var, ResultType.EQUATION_SOLUTIONS,
+                           [_to_equation_solution(solution)], [step], True, warnings)
+    return None
+
+
 def solve_equation(
     equation_text: str, variable_name: Optional[str], angle_unit: str = "rad"
 ) -> SolveResult:
@@ -1950,6 +2005,10 @@ def solve_equation(
             )
         var = free_symbols[0]
         warnings.append(f"Variable inferida automáticamente: '{var}'.")
+
+    exponential = _real_exponential_affine_result(eq, var, warnings)
+    if exponential is not None:
+        return exponential
 
     log_identity = _real_log_power_identity(eq, var, warnings)
     if log_identity is not None:
