@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": 657,
+  "revision": 658,
   "repository": "c2melendez/precision-lab-plus",
   "canonical_branch": "qa/syntax-audit-in625-a1",
   "technical_baseline_sha": "fe90cd2729a09fabfe7a2d5a22223902b20cd496",
@@ -32,9 +32,9 @@
     }
   },
   "next_action": {
-    "id": "S19-150-REMAINING-PLUS-EC-L",
+    "id": "S19-140-REMAINING-PLUS-EC-E",
     "status": "IN_PROGRESS",
-    "action": "Recuperar solo sublotes 0/1/2 parsing-01, 0 volvió a cancelarse; verificar hashes. Integrar S25 y candidato EC-L12 HTTP después de gates pertinentes, reconciliar pila #58/#62; abrir EC-E bilateral. No promover PASS."
+    "action": "Recuperar solo 140 nombres restantes en run 46766007374; comprobar artefactos y reintentar solo fallidos tras diagnóstico. Validar candidato EC-L/EC-E con gates acumulativos y consolidar reparación S25, no repetir campaña histórica ni promover PASS. Abrir EC-M bilateral."
   },
   "blockers": [
     {
@@ -77,7 +77,7 @@
     "qa/certification/GLOBAL_CERTIFICATION_DASHBOARD.md",
     "qa/certification/BATCH_80_01.md"
   ],
-  "updated_utc": "2026-12-01T22:04:35Z",
+  "updated_utc": "2026-12-01T23:07:41Z",
   "evidence": {
     "cumulative": {
       "gate": "cumulative",
@@ -1568,10 +1568,10 @@
         15494200209,
         15494210236
       ],
-      "reviewed_assigned": 6216,
+      "reviewed_assigned": 6226,
       "partial_counts": {
-        "killed": 3508,
-        "survived": 2690,
+        "killed": 3512,
+        "survived": 2696,
         "no tests": 13,
         "timeout": 5
       },
@@ -1621,7 +1621,7 @@
           "original_checkout": "1bd4b924ce6ea1e8d62455cf589771de951c715f",
           "subpartitions": 8,
           "per_partition": 50,
-          "status": "PARTIAL_REVIEW_250",
+          "status": "PARTIAL_REVIEW_260",
           "reviewed_subpartitions": [
             3,
             4,
@@ -1641,7 +1641,29 @@
             1,
             2
           ],
-          "retry_attempt": 2
+          "retry_attempt": 2,
+          "micro_recovery": {
+            "sha": "22c028419556308f0d1fa036e4cd15d8b2c3b005",
+            "run_id": 46766007374,
+            "chunk_size": 10,
+            "subpartitions": 15,
+            "reviewed_indices": [
+              0
+            ],
+            "reviewed_artifacts": [
+              {
+                "id": 15550945326,
+                "sha256": "a68d82f664637b476c7cc6f87e21c920f4a467c12c430e2d1343a091745d0df9",
+                "count": 10,
+                "killed": 4,
+                "survived": 6
+              }
+            ],
+            "failed_indices": [
+              1
+            ],
+            "remaining": 140
+          }
         }
       },
       "ec_l_native_candidate": {
@@ -1652,6 +1674,19 @@
         "artifact_sha256": "e1630f168441a7841cf671cb24837562659f4257bd1cacfc0797a374de0ba052",
         "junit_sha256": "97ef2922a07faebbb9abef2925bfeccb95f1fb6677bda6d4c5fcd224882e7480",
         "http_tests_passed": 12,
+        "status": "REVIEW_NATIVE_HTTP_SUCCESS_NOT_INTEGRATED",
+        "certification_pass_count": 0
+      },
+      "ec_e_native_candidate": {
+        "sha": "7625d19fdd4141e6e6c723dc977be5eb85ed54fb",
+        "branch": "sci/ler-ec-e-native-20261201",
+        "run_id": 46766282467,
+        "artifact_id": 15550456411,
+        "artifact_sha256": "864ec27dbea03e5af29cc3dfd4ed698924bec663e39ab6bb6db19e9ec71081bf",
+        "junit_sha256": "34226733c2e763e6a6fa90fb0c9d07e3f286f320beb199bf23560a813a38cb2c",
+        "http_tests_passed": 28,
+        "ec_l": 12,
+        "ec_e": 15,
         "status": "REVIEW_NATIVE_HTTP_SUCCESS_NOT_INTEGRATED",
         "certification_pass_count": 0
       }
