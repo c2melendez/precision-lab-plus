@@ -20,7 +20,7 @@ PROFILES = {
     "security_frontend": ("s25-security.yml", "frontend-audit", ["frontend/package*.json", "frontend/.npmrc"], ["Block high/critical npm vulnerabilities"]),
     "security_backend": ("s25-security.yml", "backend-security", ["backend/*"], ["pip-audit runtime dependencies", "Bandit medium/high gate", "Security and CORS regressions"]),
     "mutation_frontend": ("s19-mutation.yml", "plus-frontend-stryker", ["frontend/*", "qa/certification/*.jsonl"], ["Run Plus frontend mutation baseline"]),
-    "mutation_backend": ("s19-mutation.yml", "plus-backend-mutmut", ["backend/*", "qa/certification/*.jsonl"], ["Verify mutation-specific backend tests", "Run mutation baseline on critical backend surfaces"]),
+    "mutation_backend": ("s19-mutation.yml", "plus-backend-mutmut", ["backend/*", "qa/certification/*.jsonl", "qa/s19/shard_mutmut.py", "qa/s19/test_shard_mutmut.py"], ["Verify required backend execution", "Prove exact coverage and aggregate distinct mutant results", "Upload complete backend evidence"]),
     # The job contract contains the immutable external repo/ref and pinned tools.
     # Local Lite HEAD and Plus backend files are not inputs to that reference job.
     "mutation_lite": ("s19-mutation.yml", "lite-frontend-stryker", ["qa/s19/stryker-lite.config.json"], ["Run Lite frontend mutation baseline"]),
@@ -45,9 +45,22 @@ def job_contract(workflow, job):
                      if not line.startswith(("    if:", "    needs:"))) .strip()
 
 
+def profile_contract(workflow, profile):
+    """Full backend evidence depends on every partition and the scope router."""
+    if profile == "mutation_backend":
+        # Include routing and all dependent jobs, not just the aggregate.
+        # Focused-only success has neither aggregate nor complete upload.
+        for job in ("change-scope", "plus-backend-mutmut-focused",
+                    "plus-backend-mutmut-preflight", "plus-backend-mutmut-shard",
+                    "plus-backend-mutmut"):
+            job_contract(workflow, job)
+        return workflow
+    return job_contract(workflow, PROFILES[profile][1])
+
+
 def fingerprint(sha, profile):
     workflow, job, patterns, steps = PROFILES[profile]
-    contract = job_contract(git("show", f"{sha}:.github/workflows/{workflow}"), job)
+    contract = profile_contract(git("show", f"{sha}:.github/workflows/{workflow}"), profile)
     entries = []
     for entry in subprocess.check_output(["git", "ls-tree", "-rz", sha], text=True).split("\0"):
         if entry:
@@ -146,8 +159,8 @@ def main():
             path = ".github/workflows/" + workflow
             if path in paths:
                 try:
-                    previous = job_contract(git("show", f"{before}:{path}"), job)
-                    current = job_contract(Path(path).read_text(), job)
+                    previous = profile_contract(git("show", f"{before}:{path}"), profile)
+                    current = profile_contract(Path(path).read_text(), profile)
                     if previous != current:
                         decisions[profile] = "CHECK"
                 except Exception:
@@ -169,7 +182,12 @@ def main():
                         runs = history(api, os.environ.get("GITHUB_RUN_ID"))
                     candidates = []
                     for run in runs:
-                        if fingerprint(run["head_sha"], profile) == item["input_fingerprint"]:
+                        try:
+                            historical_fp = fingerprint(run["head_sha"], profile)
+                        except ValueError:
+                            # Older monolithic workflows cannot be reused.
+                            continue
+                        if historical_fp == item["input_fingerprint"]:
                             candidates.append({**run, "jobs": api.jobs(run["id"], run["run_attempt"])})
                     status, origin, job = mutation_decision(candidates, reviews, profile, item["input_fingerprint"])
                     item.update(decision=status, run=status == "RUN", evidence_run_id=origin, evidence_job_id=job)
