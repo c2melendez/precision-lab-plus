@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": 654,
+  "revision": 655,
   "repository": "c2melendez/precision-lab-plus",
   "canonical_branch": "qa/syntax-audit-in625-a1",
   "technical_baseline_sha": "fe90cd2729a09fabfe7a2d5a22223902b20cd496",
@@ -32,9 +32,9 @@
     }
   },
   "next_action": {
-    "id": "S19-PARTITION-REVIEW-AND-TARGETED-WITNESSES",
+    "id": "S19-RECOVER-PARSING01-S25-CROSS-SPAWN",
     "status": "IN_PROGRESS",
-    "action": "Completar auditoría S19 46608638195 sin reiniciar; recuperar parsing-01 selectivamente al concluir. Verificar candidato focal c79581eb, reconciliar pila #53/#54/#56/#57/#58/#59 y continuar por causas raíz. No promover PASS."
+    "action": "Recuperar parsing-01 attempt 2; revisar identidad exacta y agregado sin combinar huellas. Validar candidato cross-spawn 7.1.0 y PR #62, no relanzar full mientras attempt 2 activo. Reconciliar pila TR324 y continuar LER bilateral."
   },
   "blockers": [
     {
@@ -77,7 +77,7 @@
     "qa/certification/GLOBAL_CERTIFICATION_DASHBOARD.md",
     "qa/certification/BATCH_80_01.md"
   ],
-  "updated_utc": "2026-12-01T10:40:48Z",
+  "updated_utc": "2026-12-01T20:09:01Z",
   "evidence": {
     "cumulative": {
       "gate": "cumulative",
@@ -1554,23 +1554,54 @@
         15469208210,
         15468974629,
         15473372635,
-        15477465885
+        15477465885,
+        15477018330,
+        15478823899,
+        15482382045,
+        15484329359,
+        15485369130,
+        15486427789,
+        15487319958,
+        15488089456,
+        15488264371,
+        15492259057,
+        15494200209,
+        15494210236
       ],
-      "reviewed_assigned": 2964,
+      "reviewed_assigned": 5966,
       "partial_counts": {
-        "killed": 2006,
-        "survived": 948,
+        "killed": 3328,
+        "survived": 2625,
         "no tests": 8,
-        "timeout": 2
+        "timeout": 5
       },
       "failed_job_id": 142510632073,
       "classification": "INFRA_SHUTDOWN_NO_FINAL_REPORT",
       "concurrent_pr": 59,
       "prior_baseline_retained": true,
       "targeted_witness_candidate": {
-        "sha": "c79581eb7be0cc249b1d2578bc8a2c0574b30a56",
-        "branch": "sci/s19-inverse-trig-targeted-witnesses-20261201",
-        "status": "PUBLISHED_BRANCH_NOT_EXECUTED"
+        "pr": 62,
+        "sha": "bbb9d7c5f782495a28fef38572a9e58e19fc2327",
+        "status": "REVIEW_SECURITY_BLOCKED",
+        "s19_run_id": 46727107139,
+        "artifact_id": 15534106809,
+        "artifact_sha256": "28746dd8909d1130e9c683a4a85740c33ecdfd90ef713c453bd162693b242076",
+        "cumulative_run_id": 46727107043,
+        "focused_tests": 488,
+        "survived": 342,
+        "timeout": 2,
+        "not_checked": 4184,
+        "s25_run_id": 46727106803,
+        "security_candidate": {
+          "sha": "4739e29b8d8e17f354dd1f33eb07fa0047feb8fa",
+          "branch": "sci/s25-cross-spawn-710-20261201",
+          "status": "PUBLISHED_BRANCH_NOT_EXECUTED"
+        }
+      },
+      "retry": {
+        "attempt": 2,
+        "job_id": 142928531810,
+        "status": "IN_PROGRESS"
       }
     }
   }
