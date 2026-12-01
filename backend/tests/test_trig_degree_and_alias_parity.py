@@ -35,7 +35,7 @@ def test_deg_csc_30_is_two():
     assert sp.simplify(sp.sympify(payload["result_text"].replace("^", "**")) - 2) == 0
 
 
-def test_deg_sec_60_is_two():
+def test_gr_04_deg_sec_60_is_two():
     with TestClient(app) as client:
         payload = _evaluate(client, "sec(60)", "deg")
     assert payload["success"] is True, payload
