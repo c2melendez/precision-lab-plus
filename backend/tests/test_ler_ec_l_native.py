@@ -57,6 +57,13 @@ def test_ec_l_10_restricted_identity():
     domain = " ".join(str(c.get("text",""))+" "+str(c.get("latex","")) for c in body["domain_conditions"])
     domain += " "+str(body.get("result_latex",""))+" "+str(body.get("result_text",""))
     assert any(marker in domain.replace(" ","") for marker in ("x>0",r"x\in(0,\infty)","x∈(0,∞)")), body
+    assert body["result_data"] is None
+    assert body["domain_conditions"] == [{"text":"x>0","latex":"x>0","variable":"x","kind":"domain"}]
+    with TestClient(app) as client:
+        reverse=client.post("/api/v1/solve",json={"equation":"2*ln(y)=ln(y^2)","variable":"y"}).json()
+        nearby=client.post("/api/v1/solve",json={"equation":"ln(x^2)=3*ln(x)","variable":"x"}).json()
+    assert reverse["result_type"]=="identity" and reverse["domain_conditions"][0]["text"]=="y>0", reverse
+    assert nearby["result_type"]!="identity", nearby
 
 @pytest.mark.parametrize("case,latex,expr,expected,residual", [
     ("EC-L-11",r"\ln x=-x","ln(x)=-x",[0.567143290],lambda x: math.log(x)+x),

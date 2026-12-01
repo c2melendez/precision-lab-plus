@@ -22,7 +22,7 @@ from typing import List, Optional, Tuple
 import sympy
 from sympy import cos, cot, csc, sec, sin, tan
 
-from app.schemas.responses import EquationSolution, ResultType, Step
+from app.schemas.responses import DomainCondition, EquationSolution, ResultType, Step
 from app.services import parsing
 from app.services.step_verification import verify_equation_step_equivalence
 
@@ -42,6 +42,9 @@ class SolveResult:
     steps: List[Step]
     has_detailed_steps: bool
     warnings: List[str]
+    domain_conditions: Optional[List[DomainCondition]] = None
+    result_latex: Optional[str] = None
+    result_text: Optional[str] = None
 
 
 def _equation_has_direct_trig_of_variable(eq: sympy.Eq, var: sympy.Symbol) -> bool:
@@ -1853,6 +1856,30 @@ def _hyperbolic_tangent_half_real_result(
         return None
 
 
+def _real_log_power_identity(
+    eq: sympy.Eq, var: sympy.Symbol, warnings: List[str]
+) -> Optional[SolveResult]:
+    """EC-L-10: preserve the real domain of log(x**2)=2*log(x).
+    Structural matching is intentional: force-expanding logarithms outside
+    their domain would incorrectly classify other equations as identities.
+    """
+    if eq.free_symbols != {var}:
+        return None
+    for lhs, rhs in ((eq.lhs, eq.rhs), (eq.rhs, eq.lhs)):
+        if lhs.func != sympy.log or lhs.args != (var**2,) or rhs != 2*sympy.log(var):
+            continue
+        display = sympy.latex(var) + r"\in(0,\infty)"
+        step = Step(index=0, title="Identidad logarítmica en su dominio",
+                    description="El argumento del logaritmo natural del lado derecho exige que la variable sea estrictamente positiva. Solo en ese dominio se aplica la regla de la potencia.",
+                    rule="LogPowerIdentityDomain", latex_before=sympy.latex(eq),
+                    latex_after=display)
+        domain = DomainCondition(text=f"{var}>0", latex=sympy.latex(var)+">0", variable=str(var))
+        return SolveResult(eq, var, ResultType.IDENTITY, [], [step], True, warnings,
+                           domain_conditions=[domain], result_latex=display,
+                           result_text=f"{var} ∈ (0, ∞)")
+    return None
+
+
 def solve_equation(
     equation_text: str, variable_name: Optional[str], angle_unit: str = "rad"
 ) -> SolveResult:
@@ -1923,6 +1950,10 @@ def solve_equation(
             )
         var = free_symbols[0]
         warnings.append(f"Variable inferida automáticamente: '{var}'.")
+
+    log_identity = _real_log_power_identity(eq, var, warnings)
+    if log_identity is not None:
+        return log_identity
 
     parameters = [str(symbol) for symbol in free_symbols if symbol != var]
     if var in free_symbols and parameters:
