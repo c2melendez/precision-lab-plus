@@ -20,7 +20,7 @@ PROFILES = {
     "security_frontend": ("s25-security.yml", "frontend-audit", ["frontend/package*.json", "frontend/.npmrc"], ["Block high/critical npm vulnerabilities"]),
     "security_backend": ("s25-security.yml", "backend-security", ["backend/*"], ["pip-audit runtime dependencies", "Bandit medium/high gate", "Security and CORS regressions"]),
     "mutation_frontend": ("s19-mutation.yml", "plus-frontend-stryker", ["frontend/*", "qa/certification/*.jsonl"], ["Run Plus frontend mutation baseline"]),
-    "mutation_backend": ("s19-mutation.yml", "plus-backend-mutmut", ["backend/*", "qa/certification/*.jsonl"], ["Verify mutation-specific backend tests", "Run mutation baseline on critical backend surfaces"]),
+    "mutation_backend": ("s19-mutation.yml", "plus-backend-mutmut", ["backend/*", "qa/certification/*.jsonl", "qa/s19/shard_mutmut.py", "qa/s19/test_shard_mutmut.py"], ["Validate partition logic", "Verify required backend execution", "Download all full-scope shard reports", "Download exact preflight for aggregate", "Prove exact coverage and aggregate distinct mutant results", "Upload complete backend evidence"]),
     # The job contract contains the immutable external repo/ref and pinned tools.
     # Local Lite HEAD and Plus backend files are not inputs to that reference job.
     "mutation_lite": ("s19-mutation.yml", "lite-frontend-stryker", ["qa/s19/stryker-lite.config.json"], ["Run Lite frontend mutation baseline"]),
@@ -35,19 +35,44 @@ def matches(path, patterns):
     return any(fnmatch.fnmatchcase(path, pattern) for pattern in patterns)
 
 
-def job_contract(workflow, job):
+def job_contract(workflow, job, *, keep_routing=False):
     match = re.search(r"^  " + re.escape(job) + r":\n(.*?)(?=^  [A-Za-z0-9_-]+:|\Z)", workflow, re.M | re.S)
     if not match:
         raise ValueError("Missing job contract: " + job)
     # Ignore only the top-level routing/needs added by this change. Every step,
     # tool version, checkout ref, command, environment and timeout stays hashed.
     return "\n".join(line for line in match[0].splitlines()
-                     if not line.startswith(("    if:", "    needs:"))) .strip()
+                     if keep_routing or not line.startswith(("    if:", "    needs:"))) .strip()
+
+
+BACKEND_PARTITION_JOBS = ("validate-request", "change-scope",
+                          "plus-backend-mutmut-focused",
+                          "plus-backend-mutmut-preflight",
+                          "plus-backend-mutmut-shard",
+                          "plus-backend-mutmut")
+
+
+def campaign_contract(workflow, profile):
+    """Hash the full partition graph, not just the aggregate job.
+
+    Legacy monolithic jobs remain distinguishable, but cannot satisfy the
+    full-scope aggregate receipt required by the current backend profile.
+    Missing jobs in a partially migrated graph fail closed.
+    """
+    _, job, _, _ = PROFILES[profile]
+    if profile != "mutation_backend":
+        return job_contract(workflow, job)
+    partitioned = any(re.search(r"^  " + re.escape(name) + r":$", workflow, re.M)
+                      for name in BACKEND_PARTITION_JOBS[2:5])
+    if not partitioned:
+        return job_contract(workflow, job, keep_routing=True)
+    return "\n\n".join(job_contract(workflow, name, keep_routing=True)
+                       for name in BACKEND_PARTITION_JOBS)
 
 
 def fingerprint(sha, profile):
     workflow, job, patterns, steps = PROFILES[profile]
-    contract = job_contract(git("show", f"{sha}:.github/workflows/{workflow}"), job)
+    contract = campaign_contract(git("show", f"{sha}:.github/workflows/{workflow}"), profile)
     entries = []
     for entry in subprocess.check_output(["git", "ls-tree", "-rz", sha], text=True).split("\0"):
         if entry:
@@ -146,8 +171,8 @@ def main():
             path = ".github/workflows/" + workflow
             if path in paths:
                 try:
-                    previous = job_contract(git("show", f"{before}:{path}"), job)
-                    current = job_contract(Path(path).read_text(), job)
+                    previous = campaign_contract(git("show", f"{before}:{path}"), profile)
+                    current = campaign_contract(Path(path).read_text(), profile)
                     if previous != current:
                         decisions[profile] = "CHECK"
                 except Exception:
