@@ -48,7 +48,20 @@ class RoutingTests(unittest.TestCase):
     def test_actual_job_contract_preserves_all_evidence_commands_and_pinned_source(self):
         for profile, (workflow, job, _, steps) in scope.PROFILES.items():
             current = (ROOT / ".github/workflows" / workflow).read_text()
-            old = subprocess.check_output(["git", "show", f"HEAD:.github/workflows/{workflow}"], cwd=ROOT, text=True)
+            old = subprocess.check_output(["git", "show", f"HEAD^:.github/workflows/{workflow}"], cwd=ROOT, text=True)
+            if profile == "mutation_backend":
+                legacy = scope.job_contract(old, "plus-backend-mutmut")
+                focused = scope.job_contract(current, "plus-backend-mutmut-focused")
+                sharded = scope.job_contract(current, "plus-backend-mutmut-full")
+                for selector in ("app.services.parsing*", "app.services.ast_validator*", "app.services.solve_service*", "app.routers.evaluate*", "app.schemas.responses*"):
+                    self.assertIn(selector, legacy)
+                    self.assertIn(selector, focused + sharded)
+                self.assertIn("mutmut==3.8.0", focused + sharded)
+                self.assertIn("timeout-minutes: 340", focused + sharded)
+                self.assertNotIn("timeout-minutes: 340\n    strategy", focused)
+                for step in steps:
+                    self.assertIn(step, sharded)
+                continue
             self.assertEqual(scope.job_contract(current, job), scope.job_contract(old, job), profile)
             for step in steps:
                 self.assertIn(step, scope.job_contract(current, job))

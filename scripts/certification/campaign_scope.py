@@ -20,7 +20,7 @@ PROFILES = {
     "security_frontend": ("s25-security.yml", "frontend-audit", ["frontend/package*.json", "frontend/.npmrc"], ["Block high/critical npm vulnerabilities"]),
     "security_backend": ("s25-security.yml", "backend-security", ["backend/*"], ["pip-audit runtime dependencies", "Bandit medium/high gate", "Security and CORS regressions"]),
     "mutation_frontend": ("s19-mutation.yml", "plus-frontend-stryker", ["frontend/*", "qa/certification/*.jsonl"], ["Run Plus frontend mutation baseline"]),
-    "mutation_backend": ("s19-mutation.yml", "plus-backend-mutmut", ["backend/*", "qa/certification/*.jsonl"], ["Verify mutation-specific backend tests", "Run mutation baseline on critical backend surfaces"]),
+    "mutation_backend": ("s19-mutation.yml", "plus-backend-mutmut-full", ["backend/*", "qa/certification/*.jsonl"], ["Verify mutation-specific backend tests", "Run full mutation shard"]),
     # The job contract contains the immutable external repo/ref and pinned tools.
     # Local Lite HEAD and Plus backend files are not inputs to that reference job.
     "mutation_lite": ("s19-mutation.yml", "lite-frontend-stryker", ["qa/s19/stryker-lite.config.json"], ["Run Lite frontend mutation baseline"]),
