@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": 656,
+  "revision": 657,
   "repository": "c2melendez/precision-lab-plus",
   "canonical_branch": "qa/syntax-audit-in625-a1",
   "technical_baseline_sha": "fe90cd2729a09fabfe7a2d5a22223902b20cd496",
@@ -32,9 +32,9 @@
     }
   },
   "next_action": {
-    "id": "S19-PARSING01-EXACT-RECOVERY-S25-WS",
+    "id": "S19-150-REMAINING-PLUS-EC-L",
     "status": "IN_PROGRESS",
-    "action": "Auditar 8 sublotes de run 46742512136, identidad preflight exacta; conservar 21 shards y no relanzar campaña completa. Validar S25 candidato 20234ec2 y reconciliar #62/#58 después. No promover PASS."
+    "action": "Recuperar solo sublotes 0/1/2 parsing-01, 0 volvió a cancelarse; verificar hashes. Integrar S25 y candidato EC-L12 HTTP después de gates pertinentes, reconciliar pila #58/#62; abrir EC-E bilateral. No promover PASS."
   },
   "blockers": [
     {
@@ -77,7 +77,7 @@
     "qa/certification/GLOBAL_CERTIFICATION_DASHBOARD.md",
     "qa/certification/BATCH_80_01.md"
   ],
-  "updated_utc": "2026-12-01T20:56:28Z",
+  "updated_utc": "2026-12-01T22:04:35Z",
   "evidence": {
     "cumulative": {
       "gate": "cumulative",
@@ -1568,11 +1568,11 @@
         15494200209,
         15494210236
       ],
-      "reviewed_assigned": 5966,
+      "reviewed_assigned": 6216,
       "partial_counts": {
-        "killed": 3328,
-        "survived": 2625,
-        "no tests": 8,
+        "killed": 3508,
+        "survived": 2690,
+        "no tests": 13,
         "timeout": 5
       },
       "failed_job_id": 142510632073,
@@ -1595,7 +1595,7 @@
         "security_candidate": {
           "sha": "20234ec2ba78557a5f9cefd85f3d14e64d59c097",
           "branch": "sci/s25-cross-spawn-710-20261201",
-          "status": "VERIFYING_S25",
+          "status": "S25_SUCCESS_NOT_INTEGRATED",
           "run_id": 46743337220,
           "prior_run_id": 46742567127,
           "prior_artifact_id": 15539700718,
@@ -1603,6 +1603,11 @@
             "critical": 0,
             "high": 1,
             "moderate": 12
+          },
+          "counts": {
+            "critical": 0,
+            "high": 0,
+            "moderate": 9
           }
         }
       },
@@ -1616,8 +1621,39 @@
           "original_checkout": "1bd4b924ce6ea1e8d62455cf589771de951c715f",
           "subpartitions": 8,
           "per_partition": 50,
-          "status": "IN_PROGRESS"
+          "status": "PARTIAL_REVIEW_250",
+          "reviewed_subpartitions": [
+            3,
+            4,
+            5,
+            6,
+            7
+          ],
+          "reviewed_artifact_ids": [
+            15540155303,
+            15537394955,
+            15540635025,
+            15538654737,
+            15540071694
+          ],
+          "remaining_subpartitions": [
+            0,
+            1,
+            2
+          ],
+          "retry_attempt": 2
         }
+      },
+      "ec_l_native_candidate": {
+        "sha": "a8c2f33194fd1acc2f5cc3c53208aa546e0cdeeb",
+        "branch": "sci/ler-ec-l-native-witnesses-20261201",
+        "run_id": 46755670083,
+        "artifact_id": 15545580576,
+        "artifact_sha256": "e1630f168441a7841cf671cb24837562659f4257bd1cacfc0797a374de0ba052",
+        "junit_sha256": "97ef2922a07faebbb9abef2925bfeccb95f1fb6677bda6d4c5fcd224882e7480",
+        "http_tests_passed": 12,
+        "status": "REVIEW_NATIVE_HTTP_SUCCESS_NOT_INTEGRATED",
+        "certification_pass_count": 0
       }
     }
   }
