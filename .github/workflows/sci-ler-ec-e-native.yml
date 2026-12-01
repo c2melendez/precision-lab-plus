@@ -1,0 +1,35 @@
+name: SCI LER native Plus EC-E
+on:
+  push:
+    branches: [sci/ler-ec-e-native-20261201]
+    paths:
+      - 'backend/tests/test_ler_ec_e_native.py'
+      - 'backend/app/**'
+      - '.github/workflows/sci-ler-ec-e-native.yml'
+      - 'frontend/package*.json'
+permissions:
+  contents: read
+jobs:
+  observe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: backend
+    env:
+      CORS_ORIGINS: http://localhost:5173
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: backend/requirements.txt
+      - run: pip install -r requirements.txt -r requirements-qa.txt
+      - run: pytest -q tests/test_ler_ec_l_native.py tests/test_ler_ec_e_native.py --junitxml=../ler-plus-ec-le.xml
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ler-plus-ec-le-native
+          path: ler-plus-ec-le.xml
+          if-no-files-found: error
