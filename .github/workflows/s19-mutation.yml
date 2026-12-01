@@ -183,13 +183,10 @@ jobs:
           path: lite/reports/mutation
           if-no-files-found: warn
 
-  plus-backend-mutmut:
+  plus-backend-mutmut-focused:
     needs: [validate-request, change-scope]
-    if: (needs.change-scope.outputs.scope == 'focused' && github.event_name == 'pull_request') || (needs.change-scope.outputs.scope == 'full' && (github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch' || inputs.run_backend))
+    if: needs.change-scope.outputs.scope == 'focused' && github.event_name == 'pull_request'
     runs-on: ubuntu-latest
-    # The 2026-11-12 run reached the 40-minute hard limit at 2,970/5,049 mutants
-    # without producing reports. Extend only the execution ceiling; keep scope,
-    # tool pin, mutation set and all acceptance thresholds unchanged.
     timeout-minutes: 340
     defaults:
       run:
@@ -207,54 +204,102 @@ jobs:
         run: pip install -r requirements.txt -r requirements-qa.txt mutmut==3.8.0
       - name: Verify mutation-specific backend tests
         run: pytest -q --disable-warnings tests/test_parsing.py tests/test_evaluate.py tests/test_solve.py tests/test_exhaustive_module13_security.py
-      - name: Run mutation baseline on critical backend surfaces
-        env:
-          SCOPE: ${{ needs.change-scope.outputs.scope }}
+      - name: Run focused mutation baseline
         run: |
           mkdir -p ../reports/s19
           set +e
-          if [ "$SCOPE" = "focused" ]; then
-            # Keep this test-only commit targeted; SG28 runtime stays outside this scope.
-            mutmut run \
-              "app.services.solve_service.x__absolute_value_cases_result__mutmut_*" \
-              "app.services.solve_service.x__radical_cases_result__mutmut_*" \
-              "app.services.solve_service.x__rational_domain_result__mutmut_*" \
-              "app.services.solve_service.x__absolute_value_steps__mutmut_*" \
-              "app.services.solve_service.x__absolute_value_equidistance_steps__mutmut_*" \
-              "app.services.solve_service.x__domain_step__mutmut_*" \
-              "app.services.solve_service.x__real_radical_value__mutmut_*" \
-              "app.services.parsing.x_validate_g3_structure__mutmut_*" \
-              "app.services.parsing.x_parse_inequality_tree__mutmut_*" \
-              "app.services.parsing.x_parse_chained_inequalities__mutmut_*" \
-              "app.services.parsing.x_permutation_alias_args__mutmut_*" \
-              "app.services.parsing.x_symbolic_pair_binomial_variable__mutmut_*" \
-              "app.services.parsing.x_symbolic_identity_sum_bound__mutmut_*" \
-              "app.routers.evaluate.x__evaluate_impl__mutmut_*" \
-              "app.routers.evaluate.x__render_evaluate_presentation__mutmut_*"
-          else
-            mutmut run \
-              "app.services.parsing*" \
-              "app.services.ast_validator*" \
-              "app.services.solve_service*" \
-              "app.routers.evaluate*" \
-              "app.schemas.responses*"
-          fi
+          mutmut run \
+            "app.services.solve_service.x__absolute_value_cases_result__mutmut_*" \
+            "app.services.solve_service.x__radical_cases_result__mutmut_*" \
+            "app.services.solve_service.x__rational_domain_result__mutmut_*" \
+            "app.services.solve_service.x__absolute_value_steps__mutmut_*" \
+            "app.services.solve_service.x__absolute_value_equidistance_steps__mutmut_*" \
+            "app.services.solve_service.x__domain_step__mutmut_*" \
+            "app.services.solve_service.x__real_radical_value__mutmut_*" \
+            "app.services.parsing.x_validate_g3_structure__mutmut_*" \
+            "app.services.parsing.x_parse_inequality_tree__mutmut_*" \
+            "app.services.parsing.x_parse_chained_inequalities__mutmut_*" \
+            "app.services.parsing.x_permutation_alias_args__mutmut_*" \
+            "app.services.parsing.x_symbolic_pair_binomial_variable__mutmut_*" \
+            "app.services.parsing.x_symbolic_identity_sum_bound__mutmut_*" \
+            "app.routers.evaluate.x__evaluate_impl__mutmut_*" \
+            "app.routers.evaluate.x__render_evaluate_presentation__mutmut_*"
           rc=$?
           mutmut results > ../reports/s19/mutmut-results.txt 2>&1
+          echo "$rc" > ../reports/s19/mutmut-exit-code.txt
+          exit "$rc"
+      - name: Upload focused backend mutation report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: s19-plus-backend-mutmut-focused
+          path: reports/s19
+          if-no-files-found: warn
+
+  plus-backend-mutmut-full:
+    needs: [validate-request, change-scope]
+    if: needs.change-scope.outputs.scope == 'full' && (github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch' || inputs.run_backend)
+    runs-on: ubuntu-latest
+    # Shards preserve the full mutation universe while making each receipt
+    # independently observable within the existing 340-minute ceiling.
+    timeout-minutes: 340
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [parsing, solve, presentation]
+    defaults:
+      run:
+        working-directory: backend
+    env:
+      CORS_ORIGINS: http://localhost:5173
+      SHARD: ${{ matrix.shard }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: backend/requirements.txt
+      - name: Install backend QA stack and pinned mutmut
+        run: pip install -r requirements.txt -r requirements-qa.txt mutmut==3.8.0
+      - name: Verify mutation-specific backend tests
+        run: pytest -q --disable-warnings tests/test_parsing.py tests/test_evaluate.py tests/test_solve.py tests/test_exhaustive_module13_security.py
+      - name: Run full mutation shard
+        run: |
+          mkdir -p ../reports/s19
+          case "$SHARD" in
+            parsing)
+              selectors=("app.services.parsing*" "app.services.ast_validator*")
+              ;;
+            solve)
+              selectors=("app.services.solve_service*")
+              ;;
+            presentation)
+              selectors=("app.routers.evaluate*" "app.schemas.responses*")
+              ;;
+            *)
+              echo "Unknown S19 shard: $SHARD" >&2
+              exit 2
+              ;;
+          esac
+          set +e
+          mutmut run "${selectors[@]}"
+          rc=$?
+          mutmut results > "../reports/s19/mutmut-results-$SHARD.txt" 2>&1
           for status in survived timeout; do
-            report="../reports/s19/mutmut-${status}.txt"
+            report="../reports/s19/mutmut-$SHARD-$status.txt"
             : > "$report"
             while read -r mutant; do
               mutmut show "$mutant" >> "$report" 2>&1 || true
             done < <(mutmut results | awk -v wanted="$status" '$2 == wanted { sub(/:$/, "", $1); print $1 }')
           done
-          echo "$rc" > ../reports/s19/mutmut-exit-code.txt
-          echo "S19 mutation scope: $SCOPE"
+          echo "$rc" > "../reports/s19/mutmut-exit-code-$SHARD.txt"
+          printf 'S19 full mutation shard: %s\n' "$SHARD"
           exit "$rc"
-      - name: Upload backend mutation report
+      - name: Upload full backend mutation shard
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: s19-plus-backend-mutmut
+          name: s19-plus-backend-mutmut-${{ matrix.shard }}
           path: reports/s19
           if-no-files-found: warn
