@@ -1535,6 +1535,11 @@ def test_s19_inverse_trig_exact_principal_branch(kind, reverse):
         # Conventional principal arccot is atan2(1,x), NOT tan(2*pi/3).
         assert value < 0
         assert math.isclose(math.atan2(1.0, value), 2*math.pi/3, abs_tol=1e-12)
+        assert math.isclose(value, math.cos(2*math.pi/3)/math.sin(2*math.pi/3), abs_tol=1e-12)
+        step = helper(eq, x, "rad", warnings).steps[0]
+        assert step.title == "Arcocotangente igual a 2π/3"
+        assert "x=cot(2π/3)=-√3/3" in step.description
+        assert "x=tan(" not in step.description
     else:
         assert 0 < value < 1
         assert math.isclose(math.asin(value), math.acos(value), abs_tol=1e-12)

@@ -1304,7 +1304,7 @@ def _arccot_two_pi_thirds_result(
 
     SymPy's generic solver returns no solutions for this inverse-cotangent
     equation. On the principal branch (0, pi), acot(x)=2*pi/3 is equivalent to
-    tan(2*pi/3)=x, so the unique real root is -sqrt(3)/3. No other form is
+    cot(2*pi/3)=x, so the unique real root is -sqrt(3)/3. No other form is
     intercepted; this is not a general inverse-cotangent solver.
     """
     if angle_unit != "rad" or var.name != "x":
@@ -1329,10 +1329,10 @@ def _arccot_two_pi_thirds_result(
 
         step = Step(
             index=0,
-            title="Arcotangente igual a 2π/3",
+            title="Arcocotangente igual a 2π/3",
             description=(
                 "En la rama principal (0, π) de arccot, la ecuación equivale a "
-                "x=tan(2π/3)=-√3/3. La raíz se verifica en la ecuación original."
+                "x=cot(2π/3)=-√3/3. La raíz se verifica en la ecuación original."
             ),
             rule="ArccotTwoPiThirdsPrincipalBranch",
             latex_before=sympy.latex(eq),
