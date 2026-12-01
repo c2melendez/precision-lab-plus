@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": 652,
+  "revision": 653,
   "repository": "c2melendez/precision-lab-plus",
   "canonical_branch": "qa/syntax-audit-in625-a1",
   "technical_baseline_sha": "fe90cd2729a09fabfe7a2d5a22223902b20cd496",
@@ -32,9 +32,9 @@
     }
   },
   "next_action": {
-    "id": "TR324-V2-CL-GR-REAL-SOLUTIONS-AND-DOMAIN",
+    "id": "S19-PARTITION-REVIEW-TR324-STACK",
     "status": "IN_PROGRESS",
-    "action": "Reparar CL-06/07 contradicción real por familia, CL-08/09 Plus dominio vs complejo, GR-05..07 capa DEG; completar CL-04/05/10/11/12 y GR-08, mapear GR-01..04 sin duplicar. Verificar gates y huellas vigentes; preservar bloqueos y baseline."
+    "action": "Revisar evidencia S19 restante del run 46608638195 y recuperar parsing-01 selectivamente después de concluir; diagnosticar supervivientes por función, reconciliar #59 concurrente sin duplicar, integrar pila TR324 solo con controles; coordinar LER de Lite."
   },
   "blockers": [
     {
@@ -77,7 +77,7 @@
     "qa/certification/GLOBAL_CERTIFICATION_DASHBOARD.md",
     "qa/certification/BATCH_80_01.md"
   ],
-  "updated_utc": "2026-11-29T06:55:29.734Z",
+  "updated_utc": "2026-12-01T10:13:46Z",
   "evidence": {
     "cumulative": {
       "gate": "cumulative",
@@ -1535,6 +1535,37 @@
         "GR-07"
       ],
       "certification_pass_count": 0
+    },
+    "candidate_review": {
+      "status": "REVIEW",
+      "pr": 58,
+      "sha": "0accff443ccc43e5fc45456c1324a95003531038",
+      "cumulative_run_id": 46608638675,
+      "s19_run_id": 46608638195,
+      "preflight_artifact_id": 15466839189,
+      "mutant_inventory": 6366,
+      "partitions": 22,
+      "reviewed_artifact_ids": [
+        15472025703,
+        15471971397,
+        15471761125,
+        15470547053,
+        15470033579,
+        15469208210,
+        15468974629,
+        15473372635
+      ],
+      "reviewed_assigned": 2575,
+      "partial_counts": {
+        "killed": 1760,
+        "survived": 805,
+        "no tests": 8,
+        "timeout": 2
+      },
+      "failed_job_id": 142510632073,
+      "classification": "INFRA_SHUTDOWN_NO_FINAL_REPORT",
+      "concurrent_pr": 59,
+      "prior_baseline_retained": true
     }
   }
 }
