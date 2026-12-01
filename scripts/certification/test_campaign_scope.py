@@ -56,6 +56,39 @@ class RoutingTests(unittest.TestCase):
         self.assertIn("6cbec7645b73ad18875d4472182c704eb35228b0", lite)
         self.assertIn("@stryker-mutator/core@10.0.0", lite)
 
+    def test_partitioned_backend_preserves_mutation_obligations(self):
+        workflow = (ROOT / ".github/workflows/s19-mutation.yml").read_text()
+        focused = scope.job_contract(workflow, "plus-backend-mutmut-focused")
+        shard = scope.job_contract(workflow, "plus-backend-mutmut-shard")
+        for job in (focused, shard):
+            for command in ("mutmut==3.8.0", "Verify mutation-specific backend tests",
+                            "tests/test_parsing.py tests/test_evaluate.py tests/test_solve.py tests/test_exhaustive_module13_security.py"):
+                self.assertIn(command, job)
+        self.assertIn("Run mutation baseline on critical backend surfaces", focused)
+        self.assertIn("Run bounded mutation shard and preserve full status inventory", shard)
+        preflight = scope.job_contract(workflow, "plus-backend-mutmut-preflight")
+        self.assertIn("Execute one real mutant and verify complete export", preflight)
+        self.assertIn("mutmut==3.8.0", preflight)
+        aggregate = scope.job_contract(workflow, "plus-backend-mutmut", keep_routing=True)
+        self.assertIn('test "$PREFLIGHT_RESULT" = "success" && test "$SHARD_RESULT" = "success"', aggregate)
+        self.assertIn('test "$FOCUSED_RESULT" = "success"', aggregate)
+        self.assertIn("shard_mutmut.py aggregate", aggregate)
+        self.assertIn("if-no-files-found: error", aggregate)
+
+    def test_partition_fingerprint_covers_child_commands_and_routing(self):
+        workflow = (ROOT / ".github/workflows/s19-mutation.yml").read_text()
+        original = scope.campaign_contract(workflow, "mutation_backend")
+        for old, new in (("mutmut==3.8.0", "mutmut==3.9.0"),
+                         ("max-parallel: 2", "max-parallel: 3"),
+                         ("inputs.run_backend", "false"),
+                         ("shard_mutmut.py run", "shard_mutmut.py fake")):
+            self.assertNotEqual(original, scope.campaign_contract(workflow.replace(old, new), "mutation_backend"))
+        with self.assertRaises(ValueError):
+            scope.campaign_contract(workflow.replace("  plus-backend-mutmut-preflight:", "  missing-preflight:"), "mutation_backend")
+        self.assertTrue(scope.affected(["qa/s19/shard_mutmut.py"], "mutation_backend"))
+        self.assertTrue(scope.affected(["qa/s19/test_shard_mutmut.py"], "mutation_backend"))
+        self.assertFalse(scope.affected(["qa/s19/shard_mutmut.py"], "mutation_lite"))
+
     def test_source_ref_or_command_change_is_not_discarded_as_routing(self):
         value = "jobs:\n  sample:\n    if: inputs.run\n    needs: validate-request\n    steps:\n      - run: original\n"
         self.assertNotEqual(scope.job_contract(value, "sample"), scope.job_contract(value.replace("original", "changed"), "sample"))
@@ -131,6 +164,26 @@ class EvidenceTests(unittest.TestCase):
     def test_duplicate_jobs_are_review_not_pass(self):
         self.run["jobs"] *= 2
         self.assertEqual(self.decide()[0], "REVIEW")
+
+    def test_backend_full_aggregate_receipt_not_focused_or_incomplete(self):
+        profile = "mutation_backend"
+        self.job["name"] = "mutation / plus-backend-mutmut"
+        required = scope.PROFILES[profile][3]
+        steps = [{"name": name, "status": "completed", "conclusion": "success"} for name in required]
+        self.job["steps"] = steps
+        review = {**self.review, "profile": profile}
+        def decision():
+            return scope.mutation_decision([self.run], [review], profile, self.fp)[0]
+        self.assertEqual(decision(), "REUSE")
+        for index in range(len(steps)):
+            with self.subTest(step=steps[index]["name"]):
+                self.job["steps"] = [step for i, step in enumerate(steps) if i != index]
+                self.assertEqual(decision(), "RUN")
+                self.job["steps"] = [dict(step, conclusion="skipped") if i == index else step
+                                     for i, step in enumerate(steps)]
+                self.assertEqual(decision(), "RUN")
+        self.job["steps"] = steps + [steps[-1]]
+        self.assertEqual(decision(), "RUN")
 
     def test_duplicate_required_steps_are_not_evidence(self):
         self.job["steps"] *= 2
