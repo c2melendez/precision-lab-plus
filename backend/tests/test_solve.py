@@ -1415,3 +1415,147 @@ def test_r544_ambiguous_variable_without_hint_raises_with_every_free_symbol():
     message = str(info.value)
     assert "más de una variable libre" in message
     assert "a, b, x" in message
+
+
+# S19: independent branch/range oracles for helpers absent from the four-file
+# mutation selection. These are QA regressions, not new matrix acceptances.
+
+
+def _s19_assert_trig_contract(result, eq, var, rule, expected, warnings):
+    assert result is not None
+    assert result.input_eq == eq
+    assert result.variable == var
+    assert result.warnings == warnings
+    assert result.has_detailed_steps is True
+    assert result.result_type == (
+        solve_service.ResultType.CONTRADICTION if expected is None
+        else solve_service.ResultType.EQUATION_SOLUTIONS
+    )
+    assert len(result.steps) == 1
+    step = result.steps[0]
+    assert step.index == 0
+    assert step.rule == rule
+    assert step.title and step.description
+    assert step.latex_before == sympy.latex(eq)
+    if expected is None:
+        assert result.solutions == []
+        assert r"\varnothing" in step.latex_after
+        return None
+    assert len(result.solutions) == 1
+    solution = result.solutions[0]
+    assert solution.is_complex is False
+    root = sympy.sympify(solution.text)
+    assert sympy.simplify(root - expected) == 0
+    assert solution.latex == sympy.latex(root)
+    assert step.latex_after == sympy.latex(sympy.Eq(var, root))
+    return root
+
+
+@pytest.mark.parametrize("inverse", [False, True], ids=["sin", "asin"])
+@pytest.mark.parametrize("sign", [-1, 1])
+@pytest.mark.parametrize("offset", [sympy.Rational(1, 1000), sympy.Integer(2)])
+@pytest.mark.parametrize("reverse", [False, True])
+def test_s19_trig_range_outside_scaled_and_reversed(inverse, sign, offset, reverse):
+    x = sympy.Symbol("x")
+    fn = sympy.asin if inverse else sympy.sin
+    bound = sympy.pi / 2 if inverse else sympy.Integer(1)
+    target = sign * (bound + offset)
+    lhs, rhs = 3 * fn(x) + 5, 3 * target + 5
+    eq = sympy.Eq(rhs, lhs, evaluate=False) if reverse else sympy.Eq(lhs, rhs, evaluate=False)
+    helper = (solve_service._inverse_sine_out_of_range_contradiction if inverse
+              else solve_service._sine_out_of_range_contradiction)
+    rule = "InverseSineRangeContradiction" if inverse else "SineRangeContradiction"
+    # Principal asin range and global real sin range, not the solver's output.
+    assert abs(target) > bound
+    warnings = ["S19: preserve caller warning"]
+    _s19_assert_trig_contract(helper(eq, x, "rad", warnings), eq, x, rule, None, warnings)
+
+
+@pytest.mark.parametrize("inverse", [False, True], ids=["sin", "asin"])
+@pytest.mark.parametrize("fraction", [-1, sympy.Rational(-999, 1000), 0, sympy.Rational(999, 1000), 1])
+def test_s19_trig_range_inside_and_closed_boundaries_are_not_contradictions(inverse, fraction):
+    x = sympy.Symbol("x")
+    fn = sympy.asin if inverse else sympy.sin
+    bound = sympy.pi / 2 if inverse else sympy.Integer(1)
+    target = fraction * bound
+    helper = (solve_service._inverse_sine_out_of_range_contradiction if inverse
+              else solve_service._sine_out_of_range_contradiction)
+    eq = sympy.Eq(fn(x), target, evaluate=False)
+    assert -bound <= target <= bound
+    assert helper(eq, x, "rad", []) is None
+
+
+@pytest.mark.parametrize("inverse", [False, True], ids=["sin", "asin"])
+@pytest.mark.parametrize("kind", ["degree", "uppercase", "foreign-variable", "shifted-argument",
+                                  "nonlinear", "symbolic", "mixed-function", "nonreal"])
+def test_s19_trig_range_rejects_out_of_scope_forms(inverse, kind):
+    x, z, a = sympy.symbols("x z a")
+    fn = sympy.asin if inverse else sympy.sin
+    helper = (solve_service._inverse_sine_out_of_range_contradiction if inverse
+              else solve_service._sine_out_of_range_contradiction)
+    eq, var, unit = {
+        "degree": (sympy.Eq(fn(x), 3, evaluate=False), x, "deg"),
+        "uppercase": (sympy.Eq(fn(x), 3, evaluate=False), x, "RAD"),
+        "foreign-variable": (sympy.Eq(fn(z), 3, evaluate=False), z, "rad"),
+        "shifted-argument": (sympy.Eq(fn(2*x), 3, evaluate=False), x, "rad"),
+        "nonlinear": (sympy.Eq(fn(x)**2, 9, evaluate=False), x, "rad"),
+        "symbolic": (sympy.Eq(fn(x), a, evaluate=False), x, "rad"),
+        "mixed-function": (sympy.Eq(fn(x) + sympy.cos(x), 3, evaluate=False), x, "rad"),
+        "nonreal": (sympy.Eq(fn(x), sympy.I, evaluate=False), x, "rad"),
+    }[kind]
+    assert helper(eq, var, unit, []) is None
+
+
+@pytest.mark.parametrize("kind", ["atan-sum", "acot", "asin-acos"])
+@pytest.mark.parametrize("reverse", [False, True])
+def test_s19_inverse_trig_exact_principal_branch(kind, reverse):
+    import math
+
+    x = sympy.Symbol("x")
+    lhs, rhs, helper, rule, expected = {
+        "atan-sum": (sympy.atan(x) + sympy.atan(2*x), sympy.pi/4,
+                     solve_service._arctan_sum_quarter_pi_result,
+                     "ArctanSumQuarterPiBranch", (sympy.sqrt(17)-3)/4),
+        "acot": (sympy.acot(x), 2*sympy.pi/3, solve_service._arccot_two_pi_thirds_result,
+                 "ArccotTwoPiThirdsPrincipalBranch", -sympy.sqrt(3)/3),
+        "asin-acos": (sympy.asin(x), sympy.acos(x), solve_service._inverse_sine_equals_cosine_result,
+                      "InverseSineCosineEqualBranch", sympy.sqrt(2)/2),
+    }[kind]
+    eq = sympy.Eq(rhs, lhs, evaluate=False) if reverse else sympy.Eq(lhs, rhs, evaluate=False)
+    warnings = ["S19: preserve caller warning"]
+    root = _s19_assert_trig_contract(helper(eq, x, "rad", warnings), eq, x, rule, expected, warnings)
+    value = float(root)
+    if kind == "atan-sum":
+        # Independent real arithmetic: the other quadratic root is extraneous.
+        other = (-3-math.sqrt(17))/4
+        assert math.isclose(math.atan(value)+math.atan(2*value), math.pi/4, abs_tol=1e-12)
+        assert math.isclose(math.atan(other)+math.atan(2*other), -3*math.pi/4, abs_tol=1e-12)
+        assert value > 0 > other
+    elif kind == "acot":
+        # Conventional principal arccot is atan2(1,x), NOT tan(2*pi/3).
+        assert value < 0
+        assert math.isclose(math.atan2(1.0, value), 2*math.pi/3, abs_tol=1e-12)
+    else:
+        assert 0 < value < 1
+        assert math.isclose(math.asin(value), math.acos(value), abs_tol=1e-12)
+
+
+@pytest.mark.parametrize("kind", ["atan-sum", "acot", "asin-acos"])
+@pytest.mark.parametrize("case", ["degree", "wrong-target", "wrong-form", "unrelated"])
+def test_s19_inverse_trig_specialized_helpers_do_not_capture_other_forms(kind, case):
+    x = sympy.Symbol("x")
+    helper, lhs, rhs, other_lhs, other_rhs = {
+        "atan-sum": (solve_service._arctan_sum_quarter_pi_result, sympy.atan(x)+sympy.atan(2*x),
+                     sympy.pi/4, sympy.atan(x)+sympy.atan(3*x), sympy.pi/3),
+        "acot": (solve_service._arccot_two_pi_thirds_result, sympy.acot(x), 2*sympy.pi/3,
+                 sympy.acot(2*x), sympy.pi/3),
+        "asin-acos": (solve_service._inverse_sine_equals_cosine_result, sympy.asin(x), sympy.acos(x),
+                      sympy.asin(2*x), sympy.acos(x)+sympy.pi/6),
+    }[kind]
+    eq, unit = {
+        "degree": (sympy.Eq(lhs, rhs, evaluate=False), "deg"),
+        "wrong-target": (sympy.Eq(lhs, other_rhs, evaluate=False), "rad"),
+        "wrong-form": (sympy.Eq(other_lhs, rhs, evaluate=False), "rad"),
+        "unrelated": (sympy.Eq(x+2, 3, evaluate=False), "rad"),
+    }[case]
+    assert helper(eq, x, unit, []) is None
