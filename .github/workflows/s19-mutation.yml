@@ -220,6 +220,8 @@ jobs:
             # Keep this test-only commit targeted; SG28 runtime stays outside this scope.
             mutmut run \
               "app.services.solve_service.x__absolute_value_cases_result__mutmut_*" \
+              "app.services.solve_service.x__arctan_sum_quarter_pi_result__mutmut_*" \
+              "app.services.solve_service.x__arccot_two_pi_thirds_result__mutmut_*" \
               "app.services.solve_service.x__radical_cases_result__mutmut_*" \
               "app.services.solve_service.x__rational_domain_result__mutmut_*" \
               "app.services.solve_service.x__absolute_value_steps__mutmut_*" \
