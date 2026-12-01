@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": 655,
+  "revision": 656,
   "repository": "c2melendez/precision-lab-plus",
   "canonical_branch": "qa/syntax-audit-in625-a1",
   "technical_baseline_sha": "fe90cd2729a09fabfe7a2d5a22223902b20cd496",
@@ -32,9 +32,9 @@
     }
   },
   "next_action": {
-    "id": "S19-RECOVER-PARSING01-S25-CROSS-SPAWN",
+    "id": "S19-PARSING01-EXACT-RECOVERY-S25-WS",
     "status": "IN_PROGRESS",
-    "action": "Recuperar parsing-01 attempt 2; revisar identidad exacta y agregado sin combinar huellas. Validar candidato cross-spawn 7.1.0 y PR #62, no relanzar full mientras attempt 2 activo. Reconciliar pila TR324 y continuar LER bilateral."
+    "action": "Auditar 8 sublotes de run 46742512136, identidad preflight exacta; conservar 21 shards y no relanzar campaña completa. Validar S25 candidato 20234ec2 y reconciliar #62/#58 después. No promover PASS."
   },
   "blockers": [
     {
@@ -77,7 +77,7 @@
     "qa/certification/GLOBAL_CERTIFICATION_DASHBOARD.md",
     "qa/certification/BATCH_80_01.md"
   ],
-  "updated_utc": "2026-12-01T20:09:01Z",
+  "updated_utc": "2026-12-01T20:56:28Z",
   "evidence": {
     "cumulative": {
       "gate": "cumulative",
@@ -1593,15 +1593,31 @@
         "not_checked": 4184,
         "s25_run_id": 46727106803,
         "security_candidate": {
-          "sha": "4739e29b8d8e17f354dd1f33eb07fa0047feb8fa",
+          "sha": "20234ec2ba78557a5f9cefd85f3d14e64d59c097",
           "branch": "sci/s25-cross-spawn-710-20261201",
-          "status": "PUBLISHED_BRANCH_NOT_EXECUTED"
+          "status": "VERIFYING_S25",
+          "run_id": 46743337220,
+          "prior_run_id": 46742567127,
+          "prior_artifact_id": 15539700718,
+          "prior_counts": {
+            "critical": 0,
+            "high": 1,
+            "moderate": 12
+          }
         }
       },
       "retry": {
         "attempt": 2,
         "job_id": 142928531810,
-        "status": "IN_PROGRESS"
+        "status": "FAILURE_NO_ARTIFACT",
+        "recovery": {
+          "sha": "7f92c41fdea84fb2ec16419daedb413a164df5b8",
+          "run_id": 46742512136,
+          "original_checkout": "1bd4b924ce6ea1e8d62455cf589771de951c715f",
+          "subpartitions": 8,
+          "per_partition": 50,
+          "status": "IN_PROGRESS"
+        }
       }
     }
   }
