@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": 653,
+  "revision": 654,
   "repository": "c2melendez/precision-lab-plus",
   "canonical_branch": "qa/syntax-audit-in625-a1",
   "technical_baseline_sha": "fe90cd2729a09fabfe7a2d5a22223902b20cd496",
@@ -32,9 +32,9 @@
     }
   },
   "next_action": {
-    "id": "S19-PARTITION-REVIEW-TR324-STACK",
+    "id": "S19-PARTITION-REVIEW-AND-TARGETED-WITNESSES",
     "status": "IN_PROGRESS",
-    "action": "Revisar evidencia S19 restante del run 46608638195 y recuperar parsing-01 selectivamente después de concluir; diagnosticar supervivientes por función, reconciliar #59 concurrente sin duplicar, integrar pila TR324 solo con controles; coordinar LER de Lite."
+    "action": "Completar auditoría S19 46608638195 sin reiniciar; recuperar parsing-01 selectivamente al concluir. Verificar candidato focal c79581eb, reconciliar pila #53/#54/#56/#57/#58/#59 y continuar por causas raíz. No promover PASS."
   },
   "blockers": [
     {
@@ -77,7 +77,7 @@
     "qa/certification/GLOBAL_CERTIFICATION_DASHBOARD.md",
     "qa/certification/BATCH_80_01.md"
   ],
-  "updated_utc": "2026-12-01T10:13:46Z",
+  "updated_utc": "2026-12-01T10:40:48Z",
   "evidence": {
     "cumulative": {
       "gate": "cumulative",
@@ -1553,19 +1553,25 @@
         15470033579,
         15469208210,
         15468974629,
-        15473372635
+        15473372635,
+        15477465885
       ],
-      "reviewed_assigned": 2575,
+      "reviewed_assigned": 2964,
       "partial_counts": {
-        "killed": 1760,
-        "survived": 805,
+        "killed": 2006,
+        "survived": 948,
         "no tests": 8,
         "timeout": 2
       },
       "failed_job_id": 142510632073,
       "classification": "INFRA_SHUTDOWN_NO_FINAL_REPORT",
       "concurrent_pr": 59,
-      "prior_baseline_retained": true
+      "prior_baseline_retained": true,
+      "targeted_witness_candidate": {
+        "sha": "c79581eb7be0cc249b1d2578bc8a2c0574b30a56",
+        "branch": "sci/s19-inverse-trig-targeted-witnesses-20261201",
+        "status": "PUBLISHED_BRANCH_NOT_EXECUTED"
+      }
     }
   }
 }
