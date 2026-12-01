@@ -1,0 +1,14 @@
+name: SCI S25 candidate validation
+on:
+  push:
+    branches: [sci/s25-cross-spawn-710-20261201]
+    paths: ['frontend/package.json', 'frontend/package-lock.json', '.github/workflows/s25-sci-candidate.yml']
+permissions:
+  contents: read
+jobs:
+  security:
+    uses: ./.github/workflows/s25-security.yml
+    with:
+      run_frontend: true
+      run_backend: true
+      reason: 'Fresh S25 validation of cross-spawn 7.1.0 candidate, without restarting S19'
