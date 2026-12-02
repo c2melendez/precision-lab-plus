@@ -183,3 +183,32 @@ def test_mixed_system_tangency_and_impossible_offset():
     assert len(compute_solve_system(["y=exp(x)","y=x+1"],["x","y"]).solutions)==1
     assert not compute_solve_system(["y=exp(x)","y=x"],["x","y"]).solutions
     assert len(compute_solve_system(["y=x+3","y=exp(x)"],["y","x"]).solutions)==2
+
+
+# EC-R: same frozen witnesses as Lite; use Plus HTTP grammar and real
+# rational-power convention, not a transfer of Lite's observations.
+RADICAL_EQUATIONS=[
+ ("EC-R-01",r"\sqrt{x}=3","sqrt(x)=3",[9],lambda x:math.sqrt(x)-3,lambda x:x>=0),
+ ("EC-R-02",r"\sqrt[3]{x+1}=2","cbrt(x+1)=2",[7],lambda x:math.copysign(abs(x+1)**(1/3),x+1)-2,lambda x:True),
+ ("EC-R-03",r"\sqrt{x+1}=x-1","sqrt(x+1)=x-1",[3],lambda x:math.sqrt(x+1)-x+1,lambda x:x>=1),
+ ("EC-R-04",r"\sqrt{x^{2}-4}=\sqrt{3x}","sqrt(x^2-4)=sqrt(3*x)",[4],lambda x:math.sqrt(x*x-4)-math.sqrt(3*x),lambda x:x>=2),
+ ("EC-R-05",r"\sqrt{x+5}-\sqrt{x}=1","sqrt(x+5)-sqrt(x)=1",[4],lambda x:math.sqrt(x+5)-math.sqrt(x)-1,lambda x:x>=0),
+ ("EC-R-06",r"\sqrt{2x+3}+\sqrt{x-2}=4","sqrt(2*x+3)+sqrt(x-2)=4",[3],lambda x:math.sqrt(2*x+3)+math.sqrt(x-2)-4,lambda x:x>=2),
+ ("EC-R-07",r"\sqrt[3]{x}=x","cbrt(x)=x",[-1,0,1],lambda x:math.copysign(abs(x)**(1/3),x)-x,lambda x:True),
+ ("EC-R-08",r"\sqrt{x}+\sqrt[3]{x}=2","sqrt(x)+cbrt(x)=2",[1],lambda x:math.sqrt(x)+x**(1/3)-2,lambda x:x>=0),
+ ("EC-R-09",r"x^{2/3}=4","x^(2/3)=4",[-8,8],lambda x:abs(x)**(2/3)-4,lambda x:True),
+ ("EC-R-10",r"\left\lvert\sqrt{x}-2\right\rvert=1","abs(sqrt(x)-2)=1",[1,9],lambda x:abs(math.sqrt(x)-2)-1,lambda x:x>=0),
+]
+@pytest.mark.parametrize("case,latex,expression,expected,residual,domain",RADICAL_EQUATIONS,ids=[c[0] for c in RADICAL_EQUATIONS])
+def test_radical_native_exact_roots(case,latex,expression,expected,residual,domain):
+    body=mixed_request(case,latex,expression)
+    actual=mixed_roots(body)
+    assert len(actual)==len(expected),body
+    for a,b in zip(actual,expected):
+        assert sp.simplify(a-b)==0,body
+        assert domain(float(a)),body
+        assert abs(residual(float(a)))<1e-9,body
+
+def test_ec_r_11_principal_range():
+    body=mixed_request("EC-R-11",r"\sqrt{x}=-2","sqrt(x)=-2")
+    assert body["result_type"]=="contradiction" and not body["result_data"],body
