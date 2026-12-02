@@ -166,3 +166,20 @@ def test_mixed_system_complete_real_tuples(case,fragments,equations,expected,res
             assert all(sp.simplify(a-b)==0 for a,b in zip(pair,reference)),body
         else:
             assert max(abs(a-b) for a,b in zip((x,y),reference))<1e-8,body
+
+
+def test_mixed_generalization_and_noninterference():
+    from app.services.solve_service import _real_mixed_result
+    x=sp.Symbol("x")
+    e=lambda lhs,rhs:sp.Eq(lhs,rhs,evaluate=False)
+    assert [v.text for v in _real_mixed_result(e(0,(x*x-9)*sp.log(x)),x,[]).solutions]==["1","3"]
+    assert [sp.sympify(v.text) for v in _real_mixed_result(e(sp.log(sp.Abs(x)),2),x,[]).solutions]==[-sp.exp(2),sp.exp(2)]
+    assert [sp.sympify(v.text) for v in _real_mixed_result(e(sp.exp(2*x)-3*sp.exp(x)+2,0),x,[]).solutions]==[0,sp.log(2)]
+    assert _real_mixed_result(e(x*x,-1),x,[]) is None
+    assert _real_mixed_result(e(sp.log(x)+x,0),x,[]) is None
+
+def test_mixed_system_tangency_and_impossible_offset():
+    from app.services.phase2_service import compute_solve_system
+    assert len(compute_solve_system(["y=exp(x)","y=x+1"],["x","y"]).solutions)==1
+    assert not compute_solve_system(["y=exp(x)","y=x"],["x","y"]).solutions
+    assert len(compute_solve_system(["y=x+3","y=exp(x)"],["y","x"]).solutions)==2

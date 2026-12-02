@@ -1935,6 +1935,76 @@ def _real_exponential_affine_result(
     return None
 
 
+def _real_mixed_result(
+    eq: sympy.Eq, var: sympy.Symbol, warnings: List[str]
+) -> Optional[SolveResult]:
+    """Bounded real mixed families. Do not globally replace complex solve."""
+    if eq.free_symbols != {var}:
+        return None
+
+    def done(roots, reason, domain=None):
+        conditions = []
+        if domain:
+            conditions = [DomainCondition(text=domain, latex=domain, variable=str(var))]
+        ordered = sorted(set(roots), key=lambda r: float(r))
+        display = (r"\varnothing" if not ordered else
+                   r",\quad ".join(sympy.latex(sympy.Eq(var, r, evaluate=False)) for r in ordered))
+        step = Step(index=0, title="Resolución en el dominio real", description=reason,
+                    rule="RealMixedEquation", latex_before=sympy.latex(eq), latex_after=display)
+        return SolveResult(eq, var, ResultType.EQUATION_SOLUTIONS if ordered else ResultType.CONTRADICTION,
+                           [_to_equation_solution(r) for r in ordered], [step], True, warnings,
+                           domain_conditions=conditions, result_latex=display,
+                           result_text=None if ordered else "Sin solución real")
+
+    for a, b in ((eq.lhs.doit(), eq.rhs.doit()), (eq.rhs.doit(), eq.lhs.doit())):
+        if b == 0:
+            factors = list(sympy.Mul.make_args(a))
+            if len(factors) > 1 and sympy.log(var) in factors:
+                factors.remove(sympy.log(var))
+                try:
+                    polynomial = sympy.Poly(sympy.Mul(*factors), var)
+                except sympy.PolynomialError:
+                    polynomial = None
+                if polynomial is not None and 1 <= polynomial.degree() <= 4 and all(
+                    c.is_Rational and abs(c) <= 1000000 for c in polynomial.all_coeffs()
+                ):
+                    roots = sympy.solveset(polynomial.as_expr(), var, domain=sympy.S.Reals)
+                    if isinstance(roots, sympy.FiniteSet):
+                        if all(r.is_positive is not None for r in roots):
+                            return done([sympy.Integer(1)] + [r for r in roots if r.is_positive],
+                                        "El producto nulo se resuelve exclusivamente en x>0; ln(x)=0 equivale a x=1 y las raíces no positivas del polinomio quedan excluidas.",
+                                        f"{var}>0")
+
+            u = sympy.Dummy("u", positive=True)
+            if a.has(sympy.exp(2*var), sympy.exp(var)) and a.has(sympy.exp(2*var)):
+                reduced = sympy.expand(a.xreplace({sympy.exp(2*var): u**2, sympy.exp(var): u}))
+                try:
+                    polynomial = sympy.Poly(reduced, u)
+                except sympy.PolynomialError:
+                    polynomial = None
+                if polynomial is not None and not reduced.has(var) and polynomial.degree() == 2 and all(
+                    c.is_Rational and abs(c) <= 1000000 for c in polynomial.all_coeffs()
+                ):
+                    positive = sympy.solveset(polynomial.as_expr(), u, domain=sympy.Interval.open(0, sympy.oo))
+                    if isinstance(positive, sympy.FiniteSet) or positive == sympy.S.EmptySet:
+                        return done([sympy.log(r) for r in positive],
+                                    "La sustitución u=exp(x)>0 reduce la ecuación a una cuadrática. Solo las raíces positivas admiten inversión logarítmica.")
+
+        if a == sympy.log(sympy.Abs(var)) and b.is_Integer and abs(b) <= 20:
+            radius = sympy.exp(b)
+            return done([-radius, radius], "El logaritmo exige |x|>0; al invertirlo se obtienen las dos raíces opuestas.",
+                        f"{var}!=0")
+        if a == sympy.sqrt(var) and b == sympy.log(var):
+            return done([], "En x>0, sqrt(x)-ln(x) alcanza su mínimo positivo 2-ln(4) en x=4.",
+                        f"{var}>0")
+        if a == var**2 and b == sympy.exp(var):
+            # The negative half-line is strictly decreasing; the positive
+            # half-line has x-2ln(x) >= 2-2ln(2)>0. Exactly one real root.
+            return done([-2*sympy.LambertW(sympy.Rational(1, 2))],
+                        "En x<=0, x²-exp(x) decrece estrictamente y cambia de signo. En x>0 el mínimo de x-2ln(x) es positivo. La única raíz real se expresa mediante Lambert W.")
+    return None
+
+
 def solve_equation(
     equation_text: str, variable_name: Optional[str], angle_unit: str = "rad"
 ) -> SolveResult:
@@ -1942,6 +2012,24 @@ def solve_equation(
                            if "=" not in parsing.normalize_unicode(equation_text) else [])
     eq = parsing.parse_expression_tree(equation_text, allow_equation=True)
     free_symbols = sorted(eq.free_symbols, key=lambda s: s.name)
+
+    # The parser may simplify exp(ln(x)) to x. Preserve the exact validated
+    # source restriction before classifying a zero difference as an identity.
+    if len(free_symbols) == 1 and (variable_name is None or variable_name == str(free_symbols[0])):
+        source_var = free_symbols[0]
+        v = str(source_var)
+        compact = "".join(parsing.normalize_unicode(equation_text).split())
+        forms = {f"exp(ln({v}))={v}", f"{v}=exp(ln({v}))",
+                 f"e^(ln({v}))={v}", f"{v}=e^(ln({v}))"}
+        if compact in forms:
+            domain = DomainCondition(text=f"{v}>0", latex=f"{v}>0", variable=v)
+            display = sympy.latex(source_var) + r"\in(0,\infty)"
+            step = Step(index=0, title="Identidad en el dominio original",
+                        description="La exponencial y el logaritmo se cancelan únicamente para argumento positivo.",
+                        rule="ExpLogIdentityDomain", latex_before=sympy.latex(eq), latex_after=display)
+            return SolveResult(eq, source_var, ResultType.IDENTITY, [], [step], True,
+                               convention_warnings, domain_conditions=[domain],
+                               result_latex=display, result_text=f"{v} ∈ (0, ∞)")
 
     if not free_symbols:
         if eq is sympy.true:
@@ -2005,6 +2093,10 @@ def solve_equation(
             )
         var = free_symbols[0]
         warnings.append(f"Variable inferida automáticamente: '{var}'.")
+
+    mixed = _real_mixed_result(eq, var, warnings)
+    if mixed is not None:
+        return mixed
 
     exponential = _real_exponential_affine_result(eq, var, warnings)
     if exponential is not None:

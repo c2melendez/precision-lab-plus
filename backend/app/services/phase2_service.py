@@ -519,6 +519,44 @@ def compute_improper_integral(
     return ImproperIntegralResult(value, warnings)
 
 
+def _real_exp_affine_system(parsed, variables):
+    """Two real intersections exp(t)=t+k, with complete branch count."""
+    if len(parsed) != 2 or len(variables) != 2:
+        return None
+    if set().union(*(eq.free_symbols for eq in parsed)) != set(variables):
+        return None
+    for independent, dependent in (variables, variables[::-1]):
+        for first, second in (parsed, parsed[::-1]):
+            for a, b in ((first.lhs.doit(), first.rhs.doit()), (first.rhs.doit(), first.lhs.doit())):
+                if a != dependent or b != sympy.exp(independent):
+                    continue
+                for c, d in ((second.lhs.doit(), second.rhs.doit()), (second.rhs.doit(), second.lhs.doit())):
+                    if c != dependent:
+                        continue
+                    offset = sympy.expand(d-independent)
+                    if not offset.is_Integer or abs(offset) > 10:
+                        continue
+                    if offset < 1:
+                        return SolveSystemResult([], False, ["exp(t)-t tiene mínimo 1; no hay intersecciones reales."])
+                    if offset == 1:
+                        roots = [sympy.Integer(0)]
+                    else:
+                        # Two monotone intervals, and precisely the two real
+                        # Lambert W branches on (-1/e,0).
+                        roots = [sympy.N(-offset-sympy.LambertW(-sympy.exp(-offset), k), 25)
+                                 for k in (0, -1)]
+                        if not all(r.is_real is True for r in roots):
+                            return None
+                    solutions = []
+                    for root in roots:
+                        assignment = {independent: root, dependent: root+offset}
+                        solutions.append(_format_solution_tuple(variables, tuple(assignment[v] for v in variables)))
+                    return SolveSystemResult(solutions, True,
+                        ["Dos ramas reales monótonas; aproximaciones numéricas de Lambert W." if offset > 1
+                         else "Única intersección en el mínimo."])
+    return None
+
+
 def compute_solve_system(equations: List[str], variables: List[str]) -> SolveSystemResult:
     """`/solve/system` (spec, `SolveSystemRequest`). Sistemas LINEALES ->
     `sympy.linsolve` (maneja de forma robusta sin solución / solución única /
@@ -536,6 +574,10 @@ def compute_solve_system(equations: List[str], variables: List[str]) -> SolveSys
         except sympy.PolynomialError:
             return False
         return poly is not None and poly.total_degree() <= 1
+
+    mixed = _real_exp_affine_system(parsed_equations, var_symbols)
+    if mixed is not None:
+        return mixed
 
     is_linear = all(_is_linear(eq) for eq in parsed_equations)
     external_symbols = set().union(*(eq.free_symbols for eq in parsed_equations)) - set(
