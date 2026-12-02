@@ -1,13 +1,13 @@
-name: SCI S19 exact parsing-01 recovery (10-name chunks)
+name: SCI S19 exact final 40 (2-name chunks)
 on:
   push:
-    branches: [sci/s19-recover-parsing01-10-20261201]
+    branches: [sci/s19-recover-parsing01-final40-20261202]
     paths: ['.github/workflows/s19-parsing01-recovery10.yml', 'qa/s19/recover_parsing01_10.py']
 permissions:
   contents: read
   actions: read
 concurrency:
-  group: sci-s19-parsing01-recovery10-46608638195
+  group: sci-s19-parsing01-final40-46608638195
   cancel-in-progress: false
 jobs:
   recover:
@@ -17,7 +17,7 @@ jobs:
       fail-fast: false
       max-parallel: 2
       matrix:
-        index: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]
+        index: [5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 40, 41, 42, 43, 44, 50, 51, 52, 53, 54]
     steps:
       - uses: actions/checkout@v4
         with:
@@ -43,7 +43,7 @@ jobs:
           run-id: 46608638195
           github-token: ${{ github.token }}
           path: preflight
-      - name: Execute exactly ten missing names
+      - name: Execute exactly two missing names
         working-directory: target/backend
         env:
           CORS_ORIGINS: http://localhost:5173
@@ -52,7 +52,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: s19-parsing01-recovery10-${{ matrix.index }}
+          name: s19-parsing01-final40-${{ matrix.index }}
           path: recovery/${{ matrix.index }}
           if-no-files-found: error
           retention-days: 14
