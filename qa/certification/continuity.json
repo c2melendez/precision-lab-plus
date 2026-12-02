@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": 652,
+  "revision": 661,
   "repository": "c2melendez/precision-lab-plus",
   "canonical_branch": "qa/syntax-audit-in625-a1",
   "technical_baseline_sha": "fe90cd2729a09fabfe7a2d5a22223902b20cd496",
@@ -32,9 +32,9 @@
     }
   },
   "next_action": {
-    "id": "TR324-V2-CL-GR-REAL-SOLUTIONS-AND-DOMAIN",
+    "id": "LER-EC-R-NATIVE-S19-FINAL6",
     "status": "IN_PROGRESS",
-    "action": "Reparar CL-06/07 contradicción real por familia, CL-08/09 Plus dominio vs complejo, GR-05..07 capa DEG; completar CL-04/05/10/11/12 y GR-08, mapear GR-01..04 sin duplicar. Verificar gates y huellas vigentes; preservar bloqueos y baseline."
+    "action": "Revisar JUnit EC-R run 46853988045 y reparar nativamente; consolidación 202/202 verificada en 02485007. S19 histórico 6360/6366: diagnosticar 7,42,53 y recuperar solo seis nombres pendientes; #64 S19 actual separado y OPEN."
   },
   "blockers": [
     {
@@ -77,7 +77,7 @@
     "qa/certification/GLOBAL_CERTIFICATION_DASHBOARD.md",
     "qa/certification/BATCH_80_01.md"
   ],
-  "updated_utc": "2026-11-29T06:55:29.734Z",
+  "updated_utc": "2026-12-02T09:44:10Z",
   "evidence": {
     "cumulative": {
       "gate": "cumulative",
@@ -1095,6 +1095,198 @@
       },
       "scope": "numeric observation only",
       "certification_pass_count": 0
+    },
+    "ler_ec_m_candidate": {
+      "product": "lite",
+      "pr": 93,
+      "head_sha": "79f4cfebd0b1908ae928c9fb150ba165ff4acc50",
+      "checkout_sha": "f8050596c88e45aa5f87b201a923b13846df352a",
+      "run_id": 46809419392,
+      "job_id": 143215562843,
+      "artifact_id": 15570640392,
+      "junit_sha256": "717b543f97c9f1430a6e36e269961c3019b5cb3252b6f8ac5334deaa0aaadf45",
+      "artifact_verified": true,
+      "counts": {
+        "REVIEW_TEST_OK": 108,
+        "REVIEW_NO_MAPPED_TEST": 432
+      },
+      "certification_pass_count": 0
+    },
+    "s19_recovery_historical": {
+      "product": "plus",
+      "source_run": 46608638195,
+      "checkout": "1bd4b924ce6ea1e8d62455cf589771de951c715f",
+      "preflight_artifact_id": 15466839189,
+      "run_id": 46766007374,
+      "verified_indices": [
+        0,
+        3,
+        4,
+        5,
+        6,
+        7,
+        9,
+        11,
+        12,
+        13,
+        14
+      ],
+      "artifact_ids": [
+        15550945326,
+        15549403166,
+        15549927918,
+        15550374254,
+        15551235756,
+        15551687943,
+        15552061508,
+        15552347481,
+        15552028304,
+        15551154247,
+        15553106971
+      ],
+      "pending_indices": [
+        1,
+        2,
+        8,
+        10
+      ],
+      "processed": 6326,
+      "universe": 6366,
+      "killed": 3575,
+      "survived": 2731,
+      "no_tests": 13,
+      "timeout": 7,
+      "certification_pass": false
+    },
+    "ler_ec_m_integrated_scalar": {
+      "product": "lite",
+      "pr": 93,
+      "sha": "9ef1efaa1217258d13af66e173421d4972d7f90a",
+      "review_test_ok": 108,
+      "certification_pass_count": 0
+    },
+    "ler_ec_m_systems_candidate": {
+      "product": "lite",
+      "pr": 94,
+      "head_sha": "d71d3a4cb79e0affdedf356f100bdf45dd080819",
+      "checkout_sha": "27107a0d6afd6a592e48b3639ea63ef70bdd35f4",
+      "run_id": 46812270233,
+      "artifact_id": 15571902640,
+      "junit_sha256": "ad8137864edc3a17fb2d641e6097f4c85050f712776a0cc1692735960e030e57",
+      "artifact_verified": true,
+      "counts": {
+        "REVIEW_TEST_OK": 112,
+        "REVIEW_NO_MAPPED_TEST": 428
+      },
+      "certification_pass_count": 0
+    },
+    "ler_ec_m_plus_native": {
+      "product": "plus",
+      "head_sha": "07432299a311ce130e3df5d8e919353b7bfb9e93",
+      "run_id": 46812584033,
+      "job_id": 143226253253,
+      "artifact_id": 15572126767,
+      "junit_sha256": "1964fb38d857060dc1981bf5f5c7b32688cf305e54cd9d965aa80dbf06d40c71",
+      "artifact_verified": true,
+      "tests": 48,
+      "ec_m_observed": 18,
+      "certification_pass_count": 0
+    },
+    "s19_recovery_final40": {
+      "product": "plus",
+      "source_run": 46608638195,
+      "checkout": "1bd4b924ce6ea1e8d62455cf589771de951c715f",
+      "run_id": 46812056055,
+      "verified_indices": [
+        5,
+        6,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        40,
+        41,
+        43,
+        44,
+        50,
+        51,
+        52,
+        54
+      ],
+      "artifact_ids": [
+        15571097628,
+        15571222507,
+        15571307759,
+        15571753523,
+        15571384000,
+        15571939286,
+        15572800832,
+        15571249892,
+        15573025371,
+        15572587653,
+        15573745028,
+        15572708458,
+        15572267898,
+        15573443365,
+        15573182907,
+        15572564734,
+        15574367537
+      ],
+      "processed": 6360,
+      "universe": 6366,
+      "killed": 3597,
+      "survived": 2741,
+      "no_tests": 14,
+      "timeout": 8,
+      "pending": 6,
+      "certification_pass": false
+    },
+    "stem08_latest": {
+      "decision": "MEASURE",
+      "pace_blob": "db64066301cec60c86ee3c2f7491994e821357d7",
+      "coordinator_sha": "abd9c8fd7a4c6133e97fd07df0f45ebee42d7e1b",
+      "windows": 0,
+      "result_sha256": "bb47a559aa0abca95a077677139d2ed89624e7471c26116ed5022ba939881b3f"
+    },
+    "ler_ec_m_integrated_systems": {
+      "product": "lite",
+      "pr": 94,
+      "sha": "8946a538d18d3802c4289ba01170ea8e58d64b76",
+      "review_test_ok": 112,
+      "certification_pass_count": 0
+    },
+    "ler_ec_r_lite_candidate": {
+      "product": "lite",
+      "pr": 95,
+      "head_sha": "5eadae86a51e1bc829bde17f91c9a3c1d6e832ca",
+      "checkout_sha": "1355238186cca916da4dfd0f4b52dc33172b21ad",
+      "run_id": 46853686880,
+      "job_id": 143364610735,
+      "artifact_id": 15590646925,
+      "junit_sha256": "830443b644c5a04f2def6d8df2170fc70e3f312222667b500ba58a69090e7bf8",
+      "artifact_verified": true,
+      "counts": {
+        "REVIEW_TEST_OK": 123,
+        "REVIEW_NO_MAPPED_TEST": 417
+      },
+      "certification_pass_count": 0
+    },
+    "ler_plus_consolidated": {
+      "product": "plus",
+      "head_sha": "02485007d3b65f9527a564562b15e20ddcdf3a7b",
+      "run_id": 46853169114,
+      "job_id": 143362841727,
+      "artifact_id": 15589998733,
+      "junit_sha256": "72711a7486aa9ad5e365096c2c333b975adb41d0404a3e6636cbe72157181cf2",
+      "artifact_verified": true,
+      "tests": 202,
+      "ec_l_e_m_observed": 45,
+      "next_head": "d8163c1c1b8c1e8eb40cce601e638fe66bfef259",
+      "next_run": 46853988045,
+      "certification_pass_count": 0
     }
   },
   "pending_tr324_v2": {
@@ -1535,6 +1727,161 @@
         "GR-07"
       ],
       "certification_pass_count": 0
+    },
+    "candidate_review": {
+      "status": "REVIEW",
+      "pr": 58,
+      "sha": "0accff443ccc43e5fc45456c1324a95003531038",
+      "cumulative_run_id": 46608638675,
+      "s19_run_id": 46608638195,
+      "preflight_artifact_id": 15466839189,
+      "mutant_inventory": 6366,
+      "partitions": 22,
+      "reviewed_artifact_ids": [
+        15472025703,
+        15471971397,
+        15471761125,
+        15470547053,
+        15470033579,
+        15469208210,
+        15468974629,
+        15473372635,
+        15477465885,
+        15477018330,
+        15478823899,
+        15482382045,
+        15484329359,
+        15485369130,
+        15486427789,
+        15487319958,
+        15488089456,
+        15488264371,
+        15492259057,
+        15494200209,
+        15494210236
+      ],
+      "reviewed_assigned": 6226,
+      "partial_counts": {
+        "killed": 3512,
+        "survived": 2696,
+        "no tests": 13,
+        "timeout": 5
+      },
+      "failed_job_id": 142510632073,
+      "classification": "INFRA_SHUTDOWN_NO_FINAL_REPORT",
+      "concurrent_pr": 59,
+      "prior_baseline_retained": true,
+      "targeted_witness_candidate": {
+        "pr": 62,
+        "sha": "bbb9d7c5f782495a28fef38572a9e58e19fc2327",
+        "status": "REVIEW_SECURITY_BLOCKED",
+        "s19_run_id": 46727107139,
+        "artifact_id": 15534106809,
+        "artifact_sha256": "28746dd8909d1130e9c683a4a85740c33ecdfd90ef713c453bd162693b242076",
+        "cumulative_run_id": 46727107043,
+        "focused_tests": 488,
+        "survived": 342,
+        "timeout": 2,
+        "not_checked": 4184,
+        "s25_run_id": 46727106803,
+        "security_candidate": {
+          "sha": "20234ec2ba78557a5f9cefd85f3d14e64d59c097",
+          "branch": "sci/s25-cross-spawn-710-20261201",
+          "status": "S25_SUCCESS_NOT_INTEGRATED",
+          "run_id": 46743337220,
+          "prior_run_id": 46742567127,
+          "prior_artifact_id": 15539700718,
+          "prior_counts": {
+            "critical": 0,
+            "high": 1,
+            "moderate": 12
+          },
+          "counts": {
+            "critical": 0,
+            "high": 0,
+            "moderate": 9
+          }
+        }
+      },
+      "retry": {
+        "attempt": 2,
+        "job_id": 142928531810,
+        "status": "FAILURE_NO_ARTIFACT",
+        "recovery": {
+          "sha": "7f92c41fdea84fb2ec16419daedb413a164df5b8",
+          "run_id": 46742512136,
+          "original_checkout": "1bd4b924ce6ea1e8d62455cf589771de951c715f",
+          "subpartitions": 8,
+          "per_partition": 50,
+          "status": "PARTIAL_REVIEW_260",
+          "reviewed_subpartitions": [
+            3,
+            4,
+            5,
+            6,
+            7
+          ],
+          "reviewed_artifact_ids": [
+            15540155303,
+            15537394955,
+            15540635025,
+            15538654737,
+            15540071694
+          ],
+          "remaining_subpartitions": [
+            0,
+            1,
+            2
+          ],
+          "retry_attempt": 2,
+          "micro_recovery": {
+            "sha": "22c028419556308f0d1fa036e4cd15d8b2c3b005",
+            "run_id": 46766007374,
+            "chunk_size": 10,
+            "subpartitions": 15,
+            "reviewed_indices": [
+              0
+            ],
+            "reviewed_artifacts": [
+              {
+                "id": 15550945326,
+                "sha256": "a68d82f664637b476c7cc6f87e21c920f4a467c12c430e2d1343a091745d0df9",
+                "count": 10,
+                "killed": 4,
+                "survived": 6
+              }
+            ],
+            "failed_indices": [
+              1
+            ],
+            "remaining": 140
+          }
+        }
+      },
+      "ec_l_native_candidate": {
+        "sha": "a8c2f33194fd1acc2f5cc3c53208aa546e0cdeeb",
+        "branch": "sci/ler-ec-l-native-witnesses-20261201",
+        "run_id": 46755670083,
+        "artifact_id": 15545580576,
+        "artifact_sha256": "e1630f168441a7841cf671cb24837562659f4257bd1cacfc0797a374de0ba052",
+        "junit_sha256": "97ef2922a07faebbb9abef2925bfeccb95f1fb6677bda6d4c5fcd224882e7480",
+        "http_tests_passed": 12,
+        "status": "REVIEW_NATIVE_HTTP_SUCCESS_NOT_INTEGRATED",
+        "certification_pass_count": 0
+      },
+      "ec_e_native_candidate": {
+        "sha": "7625d19fdd4141e6e6c723dc977be5eb85ed54fb",
+        "branch": "sci/ler-ec-e-native-20261201",
+        "run_id": 46766282467,
+        "artifact_id": 15550456411,
+        "artifact_sha256": "864ec27dbea03e5af29cc3dfd4ed698924bec663e39ab6bb6db19e9ec71081bf",
+        "junit_sha256": "34226733c2e763e6a6fa90fb0c9d07e3f286f320beb199bf23560a813a38cb2c",
+        "http_tests_passed": 28,
+        "ec_l": 12,
+        "ec_e": 15,
+        "status": "REVIEW_NATIVE_HTTP_SUCCESS_NOT_INTEGRATED",
+        "certification_pass_count": 0
+      }
     }
   }
 }
