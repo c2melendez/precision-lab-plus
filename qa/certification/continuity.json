@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": 663,
+  "revision": 664,
   "repository": "c2melendez/precision-lab-plus",
   "canonical_branch": "qa/syntax-audit-in625-a1",
   "technical_baseline_sha": "fe90cd2729a09fabfe7a2d5a22223902b20cd496",
@@ -32,9 +32,9 @@
     }
   },
   "next_action": {
-    "id": "LER-PLUS-REGRESSION-EC-T-S19",
+    "id": "LER-EC-T-UI-VERIFY-S19",
     "status": "IN_PROGRESS",
-    "action": "Verificar ejecución de reparación #65 46e20a8 (tres regresiones anteriores), EC-T rama e16d158; conservar #65 durante gates. S19 histórico 6363/6366, tres nombres 14/85/106 sin recibo por infraestructura; no repetir indiscriminadamente. Actual S19 separado."
+    "action": "Verificar HTTP/UI candidato c66ceba y S19 #65; resolver canal literal y continuar siguiente familia elegible sin fusionar prematuramente."
   },
   "blockers": [
     {
@@ -77,7 +77,7 @@
     "qa/certification/GLOBAL_CERTIFICATION_DASHBOARD.md",
     "qa/certification/BATCH_80_01.md"
   ],
-  "updated_utc": "2026-12-02T18:15:28Z",
+  "updated_utc": "2026-12-02T22:56:17Z",
   "evidence": {
     "cumulative": {
       "gate": "cumulative",
@@ -1409,6 +1409,50 @@
         "EC-T-11"
       ],
       "certification_pass_count": 0
+    },
+    "ler_ec_t_integrated_and_ui_candidate": {
+      "lite": {
+        "pr": 99,
+        "head_sha": "c84eb5ccc5d95308cb1f3640f1197353be69a123",
+        "checkout_sha": "318f1f3908641d59fe1db86f5faf4400ee731812",
+        "integrated_sha": "025ba678a2854f9d99e6c485312b40b8425fa09d",
+        "tree_identical": true,
+        "run_id": 46948172571,
+        "job_id": 143702052259,
+        "artifact_id": 15641603436,
+        "artifact_sha256": "7d8fe0570348b1dc80f6df1935d577b0ee6b963cecae23585877e11a710cae53",
+        "artifact_verified": false,
+        "counts": {
+          "REVIEW_TEST_OK": 135,
+          "REVIEW_NO_MAPPED_TEST": 405
+        },
+        "count_source": "provider job log; ZIP not inspected",
+        "cumulative_run_id": 46948172851,
+        "ci_run_id": 46948172223,
+        "s25_run_id": 46948172936,
+        "workflows_success": 16,
+        "tests_passed": 3301,
+        "expected_fail": 10,
+        "todo": 34,
+        "certification_pass_count": 0
+      },
+      "plus": {
+        "http_sha": "c7802e00b4f2dd3b8f064c87645cf1bfa879846b",
+        "run_id": 46949118650,
+        "job_id": 143705277977,
+        "artifact_id": 15642168121,
+        "artifact_sha256": "5ced445f723daafa94b4b181b029442489e679b15c8be9adffbf18d1e1f2e344",
+        "artifact_verified": false,
+        "tests_passed": 281,
+        "xfailed": 4,
+        "ui_sha": "030f78109a0ac9c85e9b196912d4dedf7a403854",
+        "candidate_sha": "c66ceba76623ab7b4d037d26675ee4cc1826836a",
+        "branch": "sci/ler-ec-t-interval-http-20261202",
+        "pr65_sha": "46e20a8ee00219e9b7ba67a467101f530442d39c",
+        "s19_run_id": 46940337143,
+        "s19_status": "queued",
+        "certification_pass_count": 0
+      }
     }
   },
   "pending_tr324_v2": {
