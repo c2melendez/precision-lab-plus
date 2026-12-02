@@ -211,7 +211,10 @@ def test_radical_native_exact_roots(case,latex,expression,expected,residual,doma
 
 def test_ec_r_11_principal_range():
     body=mixed_request("EC-R-11",r"\sqrt{x}=-2","sqrt(x)=-2")
-    assert body["result_type"]=="contradiction" and not body["result_data"],body
+    # Same equation as AS-RAD-01 / AS-PAR-06: the established HTTP
+    # representation is an empty equation_solutions list, not contradiction.
+    assert body["result_type"]=="equation_solutions" and body["result_data"]==[],body
+    assert any("se descarta" in step["description"] for step in body["steps"]),body
 
 
 def test_radical_native_neighbor_and_security():

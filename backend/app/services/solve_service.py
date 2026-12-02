@@ -2085,8 +2085,6 @@ def _real_mixed_result(
                 return done([], "El cuadrado de la raíz cúbica real es no negativo.")
             t = sympy.sqrt(b)
             return done([-t**3, t**3], "Con u=raíz cúbica real de x, u²=b; se conservan las dos ramas y se eleva al cubo.")
-        if a == sympy.sqrt(var) and b.is_Rational and b < 0:
-            return done([], "La raíz cuadrada principal es no negativa.", f"{var}>=0")
         if a.func == sympy.Abs and b.is_Rational and abs(b) <= 100:
             shift = sympy.expand(a.args[0]-sympy.sqrt(var))
             if shift.is_Rational and abs(shift) <= 100:
@@ -2237,15 +2235,17 @@ def solve_equation(
         var = free_symbols[0]
         warnings.append(f"Variable inferida automáticamente: '{var}'.")
 
-    mixed = _real_mixed_result(eq, var, warnings)
+    # The established complex-variable convention must take precedence over
+    # real-only LER inversions. Do not classify exp(z)=-1 as a real contradiction.
+    mixed = _real_mixed_result(eq, var, warnings) if var.name != "z" else None
     if mixed is not None:
         return mixed
 
-    exponential = _real_exponential_affine_result(eq, var, warnings)
+    exponential = _real_exponential_affine_result(eq, var, warnings) if var.name != "z" else None
     if exponential is not None:
         return exponential
 
-    log_identity = _real_log_power_identity(eq, var, warnings)
+    log_identity = _real_log_power_identity(eq, var, warnings) if var.name != "z" else None
     if log_identity is not None:
         return log_identity
 
