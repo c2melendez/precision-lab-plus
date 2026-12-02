@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": 658,
+  "revision": 659,
   "repository": "c2melendez/precision-lab-plus",
   "canonical_branch": "qa/syntax-audit-in625-a1",
   "technical_baseline_sha": "fe90cd2729a09fabfe7a2d5a22223902b20cd496",
@@ -32,9 +32,9 @@
     }
   },
   "next_action": {
-    "id": "S19-140-REMAINING-PLUS-EC-E",
+    "id": "S19-40-REMAINING-PLUS-EC-M",
     "status": "IN_PROGRESS",
-    "action": "Recuperar solo 140 nombres restantes en run 46766007374; comprobar artefactos y reintentar solo fallidos tras diagnóstico. Validar candidato EC-L/EC-E con gates acumulativos y consolidar reparación S25, no repetir campaña histórica ni promover PASS. Abrir EC-M bilateral."
+    "action": "Recuperar solo 40 nombres históricos S19 (índices 1,2,8,10 de 46766007374); verificar reintento índice 1. Validar #64 y candidato nativo EC-L/EC-E, abrir EC-M nativo; no repetir evidencia ni promover PASS."
   },
   "blockers": [
     {
@@ -77,7 +77,7 @@
     "qa/certification/GLOBAL_CERTIFICATION_DASHBOARD.md",
     "qa/certification/BATCH_80_01.md"
   ],
-  "updated_utc": "2026-12-01T23:07:41Z",
+  "updated_utc": "2026-12-02T04:24:00Z",
   "evidence": {
     "cumulative": {
       "gate": "cumulative",
@@ -1095,6 +1095,68 @@
       },
       "scope": "numeric observation only",
       "certification_pass_count": 0
+    },
+    "ler_ec_m_candidate": {
+      "product": "lite",
+      "pr": 93,
+      "head_sha": "79f4cfebd0b1908ae928c9fb150ba165ff4acc50",
+      "checkout_sha": "f8050596c88e45aa5f87b201a923b13846df352a",
+      "run_id": 46809419392,
+      "job_id": 143215562843,
+      "artifact_id": 15570640392,
+      "junit_sha256": "717b543f97c9f1430a6e36e269961c3019b5cb3252b6f8ac5334deaa0aaadf45",
+      "artifact_verified": true,
+      "counts": {
+        "REVIEW_TEST_OK": 108,
+        "REVIEW_NO_MAPPED_TEST": 432
+      },
+      "certification_pass_count": 0
+    },
+    "s19_recovery_historical": {
+      "product": "plus",
+      "source_run": 46608638195,
+      "checkout": "1bd4b924ce6ea1e8d62455cf589771de951c715f",
+      "preflight_artifact_id": 15466839189,
+      "run_id": 46766007374,
+      "verified_indices": [
+        0,
+        3,
+        4,
+        5,
+        6,
+        7,
+        9,
+        11,
+        12,
+        13,
+        14
+      ],
+      "artifact_ids": [
+        15550945326,
+        15549403166,
+        15549927918,
+        15550374254,
+        15551235756,
+        15551687943,
+        15552061508,
+        15552347481,
+        15552028304,
+        15551154247,
+        15553106971
+      ],
+      "pending_indices": [
+        1,
+        2,
+        8,
+        10
+      ],
+      "processed": 6326,
+      "universe": 6366,
+      "killed": 3575,
+      "survived": 2731,
+      "no_tests": 13,
+      "timeout": 7,
+      "certification_pass": false
     }
   },
   "pending_tr324_v2": {
