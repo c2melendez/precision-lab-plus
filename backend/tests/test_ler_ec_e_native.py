@@ -212,3 +212,13 @@ def test_radical_native_exact_roots(case,latex,expression,expected,residual,doma
 def test_ec_r_11_principal_range():
     body=mixed_request("EC-R-11",r"\sqrt{x}=-2","sqrt(x)=-2")
     assert body["result_type"]=="contradiction" and not body["result_data"],body
+
+
+def test_radical_native_neighbor_and_security():
+    from app.services.solve_service import solve_equation, _bounded_cbrt_solve_source
+    assert _bounded_cbrt_solve_source("cbrt(x.__class__)=2") is None
+    assert _bounded_cbrt_solve_source("cbrt(x)+evil(x)=2") is None
+    assert _bounded_cbrt_solve_source("cbrt(x)=y") is not None
+    assert [r.text for r in solve_equation("cbrt(x+2)=3","x").solutions]==["25"]
+    assert [r.text for r in solve_equation("x^(2/3)=9","x").solutions]==["-27","27"]
+    assert [r.text for r in solve_equation("abs(sqrt(x)-3)=2","x").solutions]==["1","25"]

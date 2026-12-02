@@ -2078,6 +2078,24 @@ def _real_mixed_result(
                         return done([sympy.log(r) for r in positive],
                                     "La sustitución u=exp(x)>0 reduce la ecuación a una cuadrática. Solo las raíces positivas admiten inversión logarítmica.")
 
+        # Real rational powers only on this bounded solve route. The
+        # principal complex convention for evaluation remains unchanged.
+        if a == var**sympy.Rational(2, 3) and b.is_Rational and abs(b) <= 100:
+            if b < 0:
+                return done([], "El cuadrado de la raíz cúbica real es no negativo.")
+            t = sympy.sqrt(b)
+            return done([-t**3, t**3], "Con u=raíz cúbica real de x, u²=b; se conservan las dos ramas y se eleva al cubo.")
+        if a == sympy.sqrt(var) and b.is_Rational and b < 0:
+            return done([], "La raíz cuadrada principal es no negativa.", f"{var}>=0")
+        if a.func == sympy.Abs and b.is_Rational and abs(b) <= 100:
+            shift = sympy.expand(a.args[0]-sympy.sqrt(var))
+            if shift.is_Rational and abs(shift) <= 100:
+                if b < 0:
+                    return done([], "El valor absoluto nunca es negativo.", f"{var}>=0")
+                targets = [-shift+b, -shift-b]
+                return done([t**2 for t in targets if t >= 0],
+                            "Se separan las ramas del valor absoluto y solo se invierten objetivos no negativos de la raíz principal.",
+                            f"{var}>=0")
         if a == sympy.log(sympy.Abs(var)) and b.is_Integer and abs(b) <= 20:
             radius = sympy.exp(b)
             return done([-radius, radius], "El logaritmo exige |x|>0; al invertirlo se obtienen las dos raíces opuestas.",
@@ -2093,12 +2111,49 @@ def _real_mixed_result(
     return None
 
 
+def _bounded_cbrt_solve_source(text: str) -> Optional[str]:
+    """Recognize ONLY the elementary real cbrt equations supported below.
+
+    The parser's cbrt implementation constructs Piecewise (blocked by AST
+    safety). Translate this closed grammar to rational powers for the
+    existing real radical eliminator, without accepting Piecewise or changing
+    the general parser / complex evaluation semantics.
+    """
+    import re
+    if len(text) > parsing.MAX_EXPRESSION_LENGTH:
+        return None
+    compact = "".join(text.split())
+    # One letter, small affine integer offsets; no nested calls, arbitrary
+    # identifiers, attributes, indexing, or unvalidated syntax.
+    atom = r"[A-Za-z](?:[+-][0-9]{1,2})?"
+    cube = rf"cbrt\({atom}\)"
+    radical = r"sqrt\([A-Za-z]\)"
+    integer = r"[+-]?[0-9]{1,2}"
+    side = rf"(?:{cube}(?:\+{radical})?|{radical}\+{cube})"
+    other = rf"(?:{integer}|[A-Za-z])"
+    if not (re.fullmatch(rf"{side}={other}", compact) or
+            re.fullmatch(rf"{other}={side}", compact)):
+        return None
+    parsing.validate_length(text)
+    parsing.validate_g3_structure(text)
+    return re.sub(rf"cbrt\(({atom})\)", r"(\1)^(1/3)", compact)
+
+
 def solve_equation(
     equation_text: str, variable_name: Optional[str], angle_unit: str = "rad"
 ) -> SolveResult:
     convention_warnings = (["Sin signo =: en Resolver se interpreta la expresión como una ecuación igual a 0."]
                            if "=" not in parsing.normalize_unicode(equation_text) else [])
-    eq = parsing.parse_expression_tree(equation_text, allow_equation=True)
+    real_cbrt_source = _bounded_cbrt_solve_source(equation_text)
+    eq = parsing.parse_expression_tree(real_cbrt_source or equation_text, allow_equation=True)
+    if real_cbrt_source is not None:
+        symbols = sorted(eq.free_symbols, key=lambda symbol: symbol.name)
+        if len(symbols) == 1 and (variable_name is None or variable_name == str(symbols[0])):
+            radical = _radical_cases_result(eq, symbols[0], convention_warnings)
+            if radical is not None:
+                return radical
+        # Fail closed rather than falling back to a complex principal power.
+        raise NotImplementedError("No se obtuvo un conjunto completo de raíces cúbicas reales.")
     free_symbols = sorted(eq.free_symbols, key=lambda s: s.name)
 
     # The parser may simplify exp(ln(x)) to x. Preserve the exact validated
