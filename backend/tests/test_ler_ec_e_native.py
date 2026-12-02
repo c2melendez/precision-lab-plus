@@ -254,3 +254,40 @@ def test_ec_t_09_hyperbolic_identity():
     body=mixed_request("EC-T-09",r"e^{x}=\cosh x+\sinh x","exp(x)=cosh(x)+sinh(x)")
     assert body["result_type"]=="identity" and not body["result_data"],body
     assert not body["domain_conditions"],body
+
+
+# Exact HTTP witnesses preserve the full frozen literal including its interval.
+@pytest.mark.parametrize("case,latex,expression,expected,residual",[
+ ("EC-T-01",r"\ln(\sin x)=0,\quad x\in(0,\pi)","ln(sin(x))=0, x in (0,pi)",[sp.pi/2],lambda x:math.log(math.sin(x))),
+ ("EC-T-02",r"e^{\sin x}=1,\quad x\in[0,2\pi]","exp(sin(x))=1, x in [0,2*pi]",[0,sp.pi,2*sp.pi],lambda x:math.exp(math.sin(x))-1),
+ ("EC-T-03",r"\sqrt{\sin x}=\frac{1}{2},\quad x\in[0,\pi]","sqrt(sin(x))=1/2, x in [0,pi]",[sp.asin(sp.Rational(1,4)),sp.pi-sp.asin(sp.Rational(1,4))],lambda x:math.sqrt(math.sin(x))-0.5),
+ ("EC-T-04",r"\ln(\tan x)=0,\quad x\in\left(0,\frac{\pi}{2}\right)","ln(tan(x))=0, x in (0,pi/2)",[sp.pi/4],lambda x:math.log(math.tan(x))),
+ ("EC-T-05",r"4^{\sin^{2}x}+4^{\cos^{2}x}=5,\quad x\in[0,2\pi)","4^(sin(x)^2)+4^(cos(x)^2)=5, x in [0,2*pi)",[0,sp.pi/2,sp.pi,3*sp.pi/2],lambda x:4**(math.sin(x)**2)+4**(math.cos(x)**2)-5),
+ ("EC-T-10",r"\sin\left(\ln x\right)=0,\quad x\in\left[1,e^{2\pi}\right]","sin(ln(x))=0, x in [1,exp(2*pi)]",[1,sp.exp(sp.pi),sp.exp(2*sp.pi)],lambda x:math.sin(math.log(x))),
+ ("EC-T-12",r"\sqrt{\cos x}=\cos x,\quad x\in[0,2\pi)","sqrt(cos(x))=cos(x), x in [0,2*pi)",[0,sp.pi/2,3*sp.pi/2],lambda x:math.cos(x)*(math.cos(x)-1)),
+],ids=["EC-T-01","EC-T-02","EC-T-03","EC-T-04","EC-T-05","EC-T-10","EC-T-12"])
+def test_ec_t_interval_http(case,latex,expression,expected,residual):
+    body=mixed_request(case,latex,expression)
+    actual=mixed_roots(body)
+    assert len(actual)==len(expected),body
+    assert body["domain_conditions"],body
+    for a,b in zip(actual,expected):
+        assert sp.simplify(a-b)==0,body
+        # At exact cosine zeros use the symbolic domain, not rounded sign.
+        assert abs(residual(float(a)))<1e-9,body
+
+def test_ec_t_interval_boundaries_and_fail_closed():
+    with TestClient(app) as client:
+        def call(expression,variable="x",angle="rad"):
+            return client.post("/api/v1/solve",json={"equation":expression,"variable":variable,"angle_unit":angle}).json()
+        assert mixed_roots(call("exp(sin(x))=1, x in (0,2*pi)"))==[sp.pi]
+        assert mixed_roots(call("exp(sin(x))=1, x in [-pi,0]"))==[-sp.pi,0]
+        for expr,var,angle in [
+            ("exp(sin(x))=1, x in [foo,2*pi]","x","rad"),
+            ("exp(sin(x))=1, x in [0,2*pi]","y","rad"),
+            ("exp(sin(x))=1, x in [0,2*pi]","x","deg"),
+            ("x^2=4, x in [0,2*pi]","x","rad"),
+            ("sin(ln(x))=0, x in [0,1]","x","rad"),
+            ("exp(sin(x))=1, x in [0,99*pi]","x","rad"),
+        ]:
+            assert call(expr,var,angle)["success"] is False
