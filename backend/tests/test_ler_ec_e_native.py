@@ -68,3 +68,101 @@ def test_real_exponential_structural_guard_preserves_complex_polynomial_and_reve
     assert _real_exponential_affine_result(sp.Eq(x**2,-1,evaluate=False),x,[]) is None
     assert _real_exponential_affine_result(sp.Eq(sp.exp(x**2),1,evaluate=False),x,[]) is None
     assert _real_exponential_affine_result(sp.Eq(sp.exp(x),3*x,evaluate=False),x,[]) is None
+
+
+# EC-M frozen-source scalar and system witnesses. Real-root cardinality and
+# residuals are separate from symbolic exactness and from integration status.
+MIXED_SCALAR = [
+    ("EC-M-01",r"\left(x^{2}-4\right)\ln x=0","(x^2-4)*ln(x)=0",[1,2],lambda x:(x*x-4)*math.log(x),lambda x:x>0),
+    ("EC-M-02",r"x\sqrt{x-1}=0","x*sqrt(x-1)=0",[1],lambda x:x*math.sqrt(x-1),lambda x:x>=1),
+    ("EC-M-03",r"e^{x}\left(x^{2}-3x+2\right)=0","exp(x)*(x^2-3*x+2)=0",[1,2],lambda x:math.exp(x)*(x*x-3*x+2),lambda x:True),
+    ("EC-M-04",r"\left(x^{2}-1\right)\ln x=0","(x^2-1)*ln(x)=0",[1],lambda x:(x*x-1)*math.log(x),lambda x:x>0),
+    ("EC-M-05",r"\sqrt{x}\,(x-4)\ln x=0","sqrt(x)*(x-4)*ln(x)=0",[1,4],lambda x:math.sqrt(x)*(x-4)*math.log(x),lambda x:x>0),
+    ("EC-M-06",r"\ln\left(x^{4}-5x^{2}+5\right)=0","ln(x^4-5*x^2+5)=0",[-2,-1,1,2],lambda x:math.log(x**4-5*x*x+5),lambda x:x**4-5*x*x+5>0),
+    ("EC-M-07",r"\ln\left(x^{2}-1\right)=\ln 3","ln(x^2-1)=ln(3)",[-2,2],lambda x:math.log(x*x-1)-math.log(3),lambda x:x*x-1>0),
+    ("EC-M-08",r"\ln\lvert x\rvert=1","ln(abs(x))=1",[-sp.E,sp.E],lambda x:math.log(abs(x))-1,lambda x:x!=0),
+    ("EC-M-09",r"e^{2x}-e^{x}-2=0","exp(2*x)-exp(x)-2=0",[sp.log(2)],lambda x:math.exp(2*x)-math.exp(x)-2,lambda x:True),
+    ("EC-M-10",r"2^{\sqrt{x}}=16","2^sqrt(x)=16",[16],lambda x:2**math.sqrt(x)-16,lambda x:x>=0),
+    ("EC-M-11",r"\sqrt{e^{x}-1}=1","sqrt(exp(x)-1)=1",[sp.log(2)],lambda x:math.sqrt(math.exp(x)-1)-1,lambda x:x>=0),
+]
+def mixed_request(case, latex, expression):
+    assert latex in next(row for row in rows if f"| {case} |" in row)
+    with TestClient(app) as client:
+        response = client.post("/api/v1/solve",json={"equation":expression,"variable":"x","angle_unit":"rad"})
+    assert response.status_code==200,response.text
+    body=response.json()
+    assert body["success"] is True,body
+    return body
+
+def mixed_roots(body):
+    assert body["result_type"]=="equation_solutions",body
+    actual=[]
+    for item in body["result_data"]:
+        assert item["is_complex"] is False,body
+        root=sp.sympify(item["text"].replace("^","**"))
+        assert root.is_real is True and math.isfinite(float(root)),body
+        actual.append(root)
+    return sorted(actual,key=float)
+
+@pytest.mark.parametrize("case,latex,expression,expected,residual,domain",MIXED_SCALAR,ids=[c[0] for c in MIXED_SCALAR])
+def test_mixed_exact_real_roots(case,latex,expression,expected,residual,domain):
+    body=mixed_request(case,latex,expression)
+    actual=mixed_roots(body)
+    assert len(actual)==len(expected),body
+    for a,b in zip(actual,expected):
+        assert sp.simplify(a-b)==0,body
+        assert domain(float(a)),body
+        assert abs(residual(float(a)))<1e-9,body
+
+def test_ec_m_12_restricted_inverse_identity():
+    body=mixed_request("EC-M-12",r"e^{\ln x}=x","exp(ln(x))=x")
+    assert body["result_type"]=="identity" and body["result_data"] is None,body
+    assert any(d["text"].replace(" ","")=="x>0" for d in body["domain_conditions"]),body
+
+def test_ec_m_13_positive_minimum():
+    assert 2-math.log(4)>0
+    body=mixed_request("EC-M-13",r"\sqrt{x}=\ln x","sqrt(x)=ln(x)")
+    assert body["result_type"]=="contradiction" and not body["result_data"],body
+
+def test_ec_m_14_unique_negative_root():
+    body=mixed_request("EC-M-14",r"x^{2}=e^{x}","x^2=exp(x)")
+    actual=mixed_roots(body)
+    assert len(actual)==1,body
+    x=float(actual[0])
+    assert -1<x<0 and abs(x+0.703467422)<1e-8,body
+    assert abs(x*x-math.exp(x))<1e-9,body
+
+MIXED_SYSTEMS=[
+    ("EC-M-15",(r"\ln x+\ln y=\ln 6","x+y=5"),["ln(x)+ln(y)=ln(6)","x+y=5"],[(2,3),(3,2)],lambda x,y:(math.log(x)+math.log(y)-math.log(6),x+y-5),lambda x,y:x>0 and y>0),
+    ("EC-M-16",(r"e^{x}e^{y}=e^{5}","x-y=1"),["exp(x)*exp(y)=exp(5)","x-y=1"],[(3,2)],lambda x,y:(x+y-5,x-y-1),lambda x,y:True),
+    ("EC-M-17",(r"\sqrt{x}+\sqrt{y}=5","x-y=5"),["sqrt(x)+sqrt(y)=5","x-y=5"],[(9,4)],lambda x,y:(math.sqrt(x)+math.sqrt(y)-5,x-y-5),lambda x,y:x>=0 and y>=0),
+    ("EC-M-18",(r"y=e^{x}","y=x+2"),["y=exp(x)","y=x+2"],[(-1.84140566043696,0.15859433956304),(1.14619322062058,3.14619322062058)],lambda x,y:(y-math.exp(x),y-x-2),lambda x,y:y>0),
+]
+@pytest.mark.parametrize("case,fragments,equations,expected,residual,domain",MIXED_SYSTEMS,ids=[c[0] for c in MIXED_SYSTEMS])
+def test_mixed_system_complete_real_tuples(case,fragments,equations,expected,residual,domain):
+    row=next(row for row in rows if f"| {case} |" in row)
+    assert all(fragment in row for fragment in fragments),row
+    with TestClient(app) as client:
+        response=client.post("/api/v1/solve/system",json={"equations":equations,"variables":["x","y"]})
+    assert response.status_code==200,response.text
+    body=response.json()
+    assert body["success"] is True and body["result_type"]=="equation_solutions",body
+    actual=[]
+    for item in body["result_data"]:
+        assert item["is_complex"] is False,body
+        # Each native response is an assignment tuple, not a flat root list.
+        assignments=dict(part.strip().split("=",1) for part in item["text"].split(", "))
+        assert set(assignments)=={"x","y"},body
+        pair=tuple(sp.sympify(assignments[v].replace("^","**")) for v in ("x","y"))
+        assert all(z.is_real is True and math.isfinite(float(z)) for z in pair),body
+        actual.append(pair)
+    actual.sort(key=lambda pair:float(pair[0]))
+    assert len(actual)==len(expected),body
+    for pair,reference in zip(actual,expected):
+        x,y=map(float,pair)
+        assert domain(x,y),body
+        assert max(map(abs,residual(x,y)))<1e-9,body
+        if case!="EC-M-18":
+            assert all(sp.simplify(a-b)==0 for a,b in zip(pair,reference)),body
+        else:
+            assert max(abs(a-b) for a,b in zip((x,y),reference))<1e-8,body
