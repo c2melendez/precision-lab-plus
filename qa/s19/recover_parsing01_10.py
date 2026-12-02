@@ -10,7 +10,7 @@ from shard_mutmut import (identity, load_preflight, partition_members, require,
                           parse_results, export_results, TERMINAL)
 
 def run(index, output, preflight_dir):
-    require(index in (5,6,7,8,9,10,11,12,13,14,40,41,42,43,44,50,51,52,53,54), "Only the 40 unadjudicated historical names")
+    require(index in (14,15,84,85,106,107), "Only six unadjudicated historical names")
     require(not Path("mutants").exists(), "Fresh target checkout required")
     provenance = identity()
     require(provenance["checkout"] == "1bd4b924ce6ea1e8d62455cf589771de951c715f", "Wrong historical checkout")
@@ -19,8 +19,8 @@ def run(index, output, preflight_dir):
     partition_members(plan, expected)
     original = plan["parsing-01"]
     require(len(original) == 400, "Wrong missing partition size")
-    names = original[index*2:(index+1)*2]
-    require(len(set(names)) == 2, "Invalid exact subpartition")
+    names = original[index:index+1]
+    require(len(set(names)) == 1, "Invalid exact subpartition")
     output.mkdir(parents=True, exist_ok=True)
     rc = subprocess.call(["timeout", "--signal=INT", "--kill-after=30s", "15m", "mutmut", "run", *names])
     (output/"mutmut-exit-code.txt").write_text(str(rc)+"\n")
@@ -30,7 +30,7 @@ def run(index, output, preflight_dir):
     require(set(inventory)==set(expected), "Native inventory drift")
     own={k:inventory[k] for k in names}
     record={"schema":1,"authority":"RECOVERY_ONLY_NO_PASS","source_run":46608638195,
-            "parent_shard":"parsing-01","index":index,"chunk_size":2,"identity":provenance,
+            "parent_shard":"parsing-01","index":index,"chunk_size":1,"identity":provenance,
             "preflight_inventory_sha256":preflight["inventory_sha256"],
             "patterns":names,"exit_code":rc,"inventory":inventory}
     (output/"recovery.json").write_text(json.dumps(record,sort_keys=True,indent=2)+"\n")
