@@ -7,6 +7,10 @@ on:
       - 'backend/app/**'
       - '.github/workflows/sci-ler-ec-e-native.yml'
       - 'frontend/package*.json'
+      - 'frontend/src/components/BasicMode.tsx'
+      - 'frontend/src/components/constrainedEquationIntent.ts'
+      - 'frontend/src/__tests__/BasicMode.test.tsx'
+      - 'frontend/src/__tests__/NaturalMathField.test.ts'
 permissions:
   contents: read
 jobs:
@@ -32,4 +36,27 @@ jobs:
         with:
           name: ler-plus-ec-le-native
           path: ler-plus-ec-le.xml
+          if-no-files-found: error
+
+  frontend-interval:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: bash ../scripts/certification/frontend-runner.sh install
+      - run: bash ../scripts/certification/frontend-runner.sh typecheck
+      - run: npx vitest run src/__tests__/BasicMode.test.tsx src/__tests__/NaturalMathField.test.ts --reporter=default --reporter=junit --outputFile.junit=../ler-plus-interval-ui.xml
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ler-plus-interval-ui
+          path: ler-plus-interval-ui.xml
           if-no-files-found: error
