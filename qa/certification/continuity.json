@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": 661,
+  "revision": 662,
   "repository": "c2melendez/precision-lab-plus",
   "canonical_branch": "qa/syntax-audit-in625-a1",
   "technical_baseline_sha": "fe90cd2729a09fabfe7a2d5a22223902b20cd496",
@@ -32,9 +32,9 @@
     }
   },
   "next_action": {
-    "id": "LER-EC-R-NATIVE-S19-FINAL6",
+    "id": "LER-PLUS-CONSOLIDATE-EC-T-S19",
     "status": "IN_PROGRESS",
-    "action": "Revisar JUnit EC-R run 46853988045 y reparar nativamente; consolidación 202/202 verificada en 02485007. S19 histórico 6360/6366: diagnosticar 7,42,53 y recuperar solo seis nombres pendientes; #64 S19 actual separado y OPEN."
+    "action": "Verificar #65 CI/acumulativo/S25/S19; mantener 56 casos nativos observados; EC-T nativo en candidato compatible sin invalidar #65; reconciliar únicamente seis nombres S19 históricos en run 46866414169."
   },
   "blockers": [
     {
@@ -77,7 +77,7 @@
     "qa/certification/GLOBAL_CERTIFICATION_DASHBOARD.md",
     "qa/certification/BATCH_80_01.md"
   ],
-  "updated_utc": "2026-12-02T09:44:10Z",
+  "updated_utc": "2026-12-02T11:00:49Z",
   "evidence": {
     "cumulative": {
       "gate": "cumulative",
@@ -1287,6 +1287,76 @@
       "next_head": "d8163c1c1b8c1e8eb40cce601e638fe66bfef259",
       "next_run": 46853988045,
       "certification_pass_count": 0
+    },
+    "ler_ec_r_lite_integrated": {
+      "product": "lite",
+      "pr": 95,
+      "sha": "7377935b99eb2a49d7d7991c3348e54491b144b0",
+      "review_test_ok": 123,
+      "certification_pass_count": 0
+    },
+    "ler_ec_r_plus_candidate": {
+      "product": "plus",
+      "pr": 65,
+      "head_sha": "1f39b26766e9bf06dc03597fb983c95a3dbfe370",
+      "tested_sha": "c722751acc47e3b11bf4ece23a87e9d2fcc5011a",
+      "run_id": 46866274315,
+      "job_id": 143408380292,
+      "artifact_id": 15596527176,
+      "junit_sha256": "c16f8b1ad27b2103bc74816c59593f95c1ac9a62a1b39bb87a332a761df99d0a",
+      "artifact_verified": true,
+      "tests": 214,
+      "ec_l_e_m_r_observed": 56,
+      "certification_pass_count": 0
+    },
+    "ler_ec_t_lite_candidate": {
+      "product": "lite",
+      "pr": 96,
+      "head_sha": "3b6724c6466217bff3c1f60d0e68f1f4802ce915",
+      "checkout_sha": "d7bd14ef4306ee9ecc45c7acf3ed9a870b0e07f6",
+      "run_id": 46866720900,
+      "job_id": 143409954688,
+      "artifact_id": 15596522614,
+      "junit_sha256": "fb20486276c72aa56e364c3399ed94630286d8414f505077e421bd425e8609ba",
+      "artifact_verified": true,
+      "counts": {
+        "REVIEW_TEST_OK": 128,
+        "REVIEW_NO_MAPPED_TEST": 412
+      },
+      "certification_pass_count": 0,
+      "pending_interval_ids": [
+        "EC-T-01",
+        "EC-T-02",
+        "EC-T-03",
+        "EC-T-04",
+        "EC-T-05",
+        "EC-T-10",
+        "EC-T-12"
+      ]
+    },
+    "s19_recovery_final6": {
+      "product": "plus",
+      "source_run": 46608638195,
+      "checkout": "1bd4b924ce6ea1e8d62455cf589771de951c715f",
+      "preflight_artifact_id": 15466839189,
+      "run_id": 46866414169,
+      "head_sha": "25999517b6eb28bed6715e57a520e57f329b6130",
+      "pending_indices": [
+        14,
+        15,
+        84,
+        85,
+        106,
+        107
+      ],
+      "processed": 6360,
+      "universe": 6366,
+      "killed": 3597,
+      "survived": 2741,
+      "no_tests": 14,
+      "timeout": 8,
+      "pending": 6,
+      "certification_pass": false
     }
   },
   "pending_tr324_v2": {
