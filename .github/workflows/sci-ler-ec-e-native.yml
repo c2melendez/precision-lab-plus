@@ -1,7 +1,7 @@
-name: SCI LER native Plus consolidated regression
+name: SCI LER native Plus EC-T regression
 on:
   push:
-    branches: [sci/ler-native-tr324-consolidated-20261202]
+    branches: [sci/ler-ec-t-native-20261202]
     paths:
       - 'backend/tests/test_ler_ec_e_native.py'
       - 'backend/app/**'

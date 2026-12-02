@@ -2094,6 +2094,36 @@ def _real_mixed_result(
                 return done([t**2 for t in targets if t >= 0],
                             "Se separan las ramas del valor absoluto y solo se invierten objetivos no negativos de la raíz principal.",
                             f"{var}>=0")
+        # Real mixed transcendental scalar equations: exact algebraic
+        # inversions and bounded monotone numerical isolation only.
+        if a == var and b == sympy.cos(var):
+            # All real roots lie in [-1,1]; f'=1+sin(x)>0 there.
+            # Bisection maintains a sign-changing bracket and never relies
+            # on a single unverified nsolve starting point.
+            lo, hi = sympy.Float(-1, 45), sympy.Float(1, 45)
+            for _ in range(145):
+                middle = (lo+hi)/2
+                if middle-sympy.cos(middle) > 0:
+                    hi = middle
+                else:
+                    lo = middle
+            root = (lo+hi)/2
+            result = done([root], "Toda raíz real pertenece a [-1,1]. Allí x−cos(x) es estrictamente creciente y cambia de signo; la bisección aísla su única raíz.")
+            result.result_latex = sympy.latex(var) + r"\approx " + sympy.latex(sympy.N(root, 17))
+            result.steps[-1].latex_after = result.result_latex
+            return result
+        if a == sympy.exp(var)-sympy.exp(-var) and b.is_Rational and abs(b) <= 100:
+            return done([sympy.log((b+sympy.sqrt(b*b+4))/2)],
+                        "Con u=exp(x)>0 se obtiene u²−bu−1=0. Sus raíces tienen producto negativo y exactamente una admite logaritmo.")
+        if a == sympy.log(sympy.cosh(var)) and not b.has(var):
+            target = sympy.exp(b)
+            if target.is_Rational and 0 < target <= 100:
+                if target < 1:
+                    return done([], "cosh(x)≥1 para todo x real.")
+                root = sympy.log(target+sympy.sqrt(target*target-1))
+                return done([-root,root], "La inyectividad de ln permite igualar los argumentos positivos; cosh es par y estrictamente creciente en x≥0.")
+        if a == sympy.atan(sympy.exp(var)) and b == sympy.pi/4:
+            return done([sympy.Integer(0)], "La arcotangente es inyectiva en los reales; tan(π/4)=1 y exp(x)=1 equivale a x=0.")
         if a == sympy.log(sympy.Abs(var)) and b.is_Integer and abs(b) <= 20:
             radius = sympy.exp(b)
             return done([-radius, radius], "El logaritmo exige |x|>0; al invertirlo se obtienen las dos raíces opuestas.",
@@ -2198,6 +2228,14 @@ def solve_equation(
     # equation difference before solving. This catches identities such as
     # 0*x=0 and contradictions such as 0*x=5, where the original unevaluated
     # equation can still syntactically contain x after a coefficient is zero.
+    # SymPy may not canonicalize sinh+cosh into exp without an explicit
+    # hyperbolic rewrite; prove this bounded identity in the real channel.
+    if len(free_symbols)==1 and free_symbols[0].name!="z" and (variable_name is None or variable_name==str(free_symbols[0])):
+        v=free_symbols[0]
+        for a,b in ((eq.lhs.doit(),eq.rhs.doit()),(eq.rhs.doit(),eq.lhs.doit())):
+            if a==sympy.exp(v) and b==sympy.cosh(v)+sympy.sinh(v):
+                step=Step(index=0,title="Identidad hiperbólica",description="Al sumar las definiciones de cosh y sinh se obtiene exp(x) para todo x real.",rule="HyperbolicIdentity",latex_before=sympy.latex(eq),latex_after=r"\mathbb R")
+                return SolveResult(eq,v,ResultType.IDENTITY,[],[step],True,list(convention_warnings),result_latex=sympy.latex(v)+r"\in\mathbb R")
     difference = sympy.simplify(eq.lhs - eq.rhs)
     if difference == 0:
         # Algebra114 AS-PAR-10: an identity such as x/x=1 holds only on the

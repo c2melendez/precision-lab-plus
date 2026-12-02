@@ -225,3 +225,32 @@ def test_radical_native_neighbor_and_security():
     assert [r.text for r in solve_equation("cbrt(x+2)=3","x").solutions]==["25"]
     assert [r.text for r in solve_equation("x^(2/3)=9","x").solutions]==["-27","27"]
     assert [r.text for r in solve_equation("abs(sqrt(x)-3)=2","x").solutions]==["1","25"]
+
+
+# EC-T scalar portion; explicit interval cases remain separate, with their
+# original interval contract, not unbounded root counts.
+@pytest.mark.parametrize("case,latex,expression,expected,residual",[
+ ("EC-T-07",r"e^{x}-e^{-x}=2","exp(x)-exp(-x)=2",[sp.log(1+sp.sqrt(2))],lambda x:math.exp(x)-math.exp(-x)-2),
+ ("EC-T-08",r"\ln(\cosh x)=\ln 2","ln(cosh(x))=ln(2)",[-sp.log(2+sp.sqrt(3)),sp.log(2+sp.sqrt(3))],lambda x:math.log(math.cosh(x))-math.log(2)),
+ ("EC-T-11",r"\arctan\left(e^{x}\right)=\frac{\pi}{4}","atan(exp(x))=pi/4",[0],lambda x:math.atan(math.exp(x))-math.pi/4),
+],ids=["EC-T-07","EC-T-08","EC-T-11"])
+def test_ec_t_scalar_exact(case,latex,expression,expected,residual):
+    body=mixed_request(case,latex,expression)
+    roots=mixed_roots(body)
+    assert len(roots)==len(expected),body
+    for a,b in zip(roots,expected):
+        assert sp.simplify(a-b)==0,body
+        assert abs(residual(float(a)))<1e-10,body
+
+def test_ec_t_06_cos_fixed_point():
+    body=mixed_request("EC-T-06",r"x=\cos x","x=cos(x)")
+    roots=mixed_roots(body)
+    assert len(roots)==1,body
+    x=float(roots[0])
+    assert abs(x-0.739085133)<1e-8 and abs(x-math.cos(x))<1e-10 and -1<=x<=1,body
+    assert r"\approx" in (body["result_latex"] or ""),body
+
+def test_ec_t_09_hyperbolic_identity():
+    body=mixed_request("EC-T-09",r"e^{x}=\cosh x+\sinh x","exp(x)=cosh(x)+sinh(x)")
+    assert body["result_type"]=="identity" and not body["result_data"],body
+    assert not body["domain_conditions"],body
