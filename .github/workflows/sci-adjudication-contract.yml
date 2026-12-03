@@ -1,7 +1,7 @@
 name: SCI adjudication contract regression
 on:
   push:
-    branches: [sci/dep-adjudication-20261203, sci/dep04-adjudication-scope-plus-20261203, sci/dep04-artifact-verification-20261203]
+    branches: [sci/dep-adjudication-20261203, sci/dep04-adjudication-scope-plus-20261203, sci/dep04-artifact-verification-20261203, sci/ler-lm-mt-plus-archive-20261203]
     paths:
       - 'scripts/certification/adjudicate.py'
       - 'scripts/certification/ler_archive_verify.py'
@@ -34,7 +34,7 @@ jobs:
       - run: python -m unittest discover -s scripts/certification -p 'test_core_receipt.py' -v
 
   ler-archive-integrity:
-    if: github.ref == 'refs/heads/sci/dep04-artifact-verification-20261203'
+    if: github.ref == 'refs/heads/sci/ler-lm-mt-plus-archive-20261203'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -44,7 +44,7 @@ jobs:
           persist-credentials: false
       - uses: actions/checkout@v4
         with:
-          ref: 16e0fa72c643bac6308fdd96138832ea6bbd2207
+          ref: 83e59854207aeb0cf699f200cd9af6a769077e29
           path: target
           persist-credentials: false
       - uses: actions/setup-python@v5
@@ -57,7 +57,7 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ github.token }}
         run: |
-          python harness/scripts/certification/ler_archive_verify.py --target target --product plus --run 47079436325 --job 144159157202 --artifact 15705821355 --head 16e0fa72c643bac6308fdd96138832ea6bbd2207 --checkout 16e0fa72c643bac6308fdd96138832ea6bbd2207 --event push --branch sci/dep09-ler-observer-h1c-20261203 --digest f7844a943f87654129b3fe8036bd11b7a1806fd2a4006cb0b0e0d99172354d8d --output ler-integrity.json
+          python harness/scripts/certification/ler_archive_verify.py --target target --product plus --run 47092617481 --job 144205229403 --artifact 15712700941 --head 83e59854207aeb0cf699f200cd9af6a769077e29 --checkout 83e59854207aeb0cf699f200cd9af6a769077e29 --event push --branch sci/ler-lm-mt-plus-20261203 --digest f74dc8ebefbf52d4acb5af5ea5dd66a3a719c2f12e8ba74bc1b172c7c7f78946 --output ler-integrity.json
       - uses: actions/upload-artifact@v4
         with:
           name: ler-plus-archive-integrity-not-pass
