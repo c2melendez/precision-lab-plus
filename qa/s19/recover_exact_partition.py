@@ -1,0 +1,124 @@
+"""SCI-DEP-06: recover only an absent S19 partition from immutable receipts.
+
+This harness does not change the historical target's mutation script, inventory,
+environment identity, or score policy. It never grants certification PASS.
+"""
+import argparse
+import json
+import os
+from pathlib import Path
+import subprocess
+import sys
+
+TARGET = "6ec12a677fc81822305303de1ed47d41900a7644"
+SOURCE_RUN = 46940337143
+SOURCE_JOB = 143677316457
+DIGEST = "83f40e266ae96436da7a1a32a40d1343e46058f813e4a145a9c98d523ade2091"
+MISSING = "parsing-01"
+CHUNK = 50
+
+sys.path.insert(0, str(Path.cwd().parent / "qa/s19"))
+from shard_mutmut import (identity, load_preflight, partition_members, require,
+                         parse_results, export_results, TERMINAL, STATUSES, aggregate)
+
+def context(preflight_dir):
+    preflight, expected, plan = load_preflight(preflight_dir)
+    require(preflight["identity"]["checkout"] == TARGET, "Wrong historical checkout")
+    require(preflight["inventory_sha256"] == DIGEST and len(expected) == 7138, "Wrong historical universe")
+    members = partition_members(plan, expected)
+    return preflight, expected, plan, members
+
+def load_rows(path, name):
+    return [json.loads(p.read_text()) for p in sorted(path.rglob(name))]
+
+def validate_prior(prior, preflight, expected, plan, members):
+    require(len(prior) == len(plan)-1, "Unexpected original receipt count")
+    by = {r["shard"]:r for r in prior}
+    require(len(by)==len(prior) and set(by)==set(plan)-{MISSING}, "Not exactly the absent shard")
+    for name,r in by.items():
+        require(r["schema"]==2 and r["identity"]==preflight["identity"] and r["exit_code"]==0,"Stale prior receipt")
+        require(r["preflight_inventory_sha256"]==DIGEST and r["patterns"]==plan[name],"Prior filters/digest mismatch")
+        inventory=r["inventory"]
+        require(set(inventory)==set(expected) and set(inventory.values())<=STATUSES,"Wrong prior universe/status")
+        require(all(inventory[k] in TERMINAL for k in members[name]),"Incomplete prior shard")
+        require(all(v=="not checked" for k,v in inventory.items() if k not in members[name]),"Out-of-shard execution")
+
+def chunks(plan):
+    names=plan[MISSING]
+    require(len(names)==len(set(names)) and names, "Invalid missing membership")
+    return [names[i:i+CHUNK] for i in range(0,len(names),CHUNK)]
+
+def recover(index, output, preflight_dir):
+    preflight, expected, plan, _=context(preflight_dir)
+    provenance=identity()
+    require(provenance==preflight["identity"],"Environment or checkout drift")
+    require(not Path("mutants").exists(),"Fresh checkout required")
+    groups=chunks(plan)
+    require(0<=index<len(groups),"Invalid recovery index")
+    names=groups[index]
+    output.mkdir(parents=True,exist_ok=True)
+    rc=subprocess.call(["timeout","--signal=INT","--kill-after=30s","18m","mutmut","run",*names])
+    (output/"mutmut-exit-code.txt").write_text(str(rc)+"\n")
+    raw=export_results()
+    (output/"mutmut-results-all.txt").write_text(raw+"\n")
+    inventory=parse_results(raw)
+    require(set(inventory)==set(expected),"Recovery inventory drift")
+    record={"schema":1,"authority":"RECOVERY_ONLY_NO_PASS","source_run":SOURCE_RUN,
+            "source_job":SOURCE_JOB,"parent_shard":MISSING,"index":index,"identity":provenance,
+            "preflight_inventory_sha256":DIGEST,"patterns":names,"exit_code":rc,"inventory":inventory,
+            "recovery_run":os.environ["GITHUB_RUN_ID"],"recovery_attempt":os.environ["GITHUB_RUN_ATTEMPT"]}
+    (output/"recovery.json").write_text(json.dumps(record,indent=2,sort_keys=True)+"\n")
+    require(all(v=="not checked" for k,v in inventory.items() if k not in names),"Unexpected execution outside chunk")
+    require(rc==0 and all(inventory[k] in TERMINAL for k in names),"Incomplete chunk; preserve receipt")
+
+def combine(prior_dir,recovery_dir,preflight_dir,output):
+    preflight,expected,plan,members=context(preflight_dir)
+    prior=load_rows(prior_dir,"shard.json")
+    validate_prior(prior,preflight,expected,plan,members)
+    records=load_rows(recovery_dir,"recovery.json")
+    groups=chunks(plan)
+    by={r["index"]:r for r in records}
+    require(len(by)==len(records)==len(groups) and set(by)==set(range(len(groups))),"Missing/duplicate recovery chunks")
+    restored={k:"not checked" for k in expected}
+    for index,names in enumerate(groups):
+        row=by[index]
+        require(row["schema"]==1 and row["authority"]=="RECOVERY_ONLY_NO_PASS" and row["source_run"]==SOURCE_RUN and row["source_job"]==SOURCE_JOB and row["parent_shard"]==MISSING,"Wrong recovery origin")
+        require(row["identity"]==preflight["identity"] and row["preflight_inventory_sha256"]==DIGEST and row["patterns"]==names and row["exit_code"]==0,"Recovery identity/filter drift")
+        require(row["recovery_run"]==os.environ["GITHUB_RUN_ID"] and row["recovery_attempt"]==os.environ["GITHUB_RUN_ATTEMPT"],"Recovery run/attempt mismatch")
+        inv=row["inventory"]
+        require(set(inv)==set(expected) and set(inv.values())<=STATUSES,"Wrong recovered universe/status")
+        require(all(inv[k] in TERMINAL for k in names),"Incomplete recovery")
+        require(all(v=="not checked" for k,v in inv.items() if k not in names),"Out-of-chunk execution")
+        for k in names:
+            require(restored[k]=="not checked","Duplicate recovered mutant")
+            restored[k]=inv[k]
+    # A composite receipt derives only from complete actual subpartition receipts.
+    # Preserve provenance separately; it is not an original run/job receipt.
+    composite={"schema":2,"shard":MISSING,"identity":preflight["identity"],"exit_code":0,
+               "preflight_inventory_sha256":DIGEST,"patterns":plan[MISSING],"inventory":restored}
+    result=aggregate(prior+[composite],TARGET,preflight_dir)
+    result["recovery_provenance"]={"source_run":SOURCE_RUN,"source_failed_job":SOURCE_JOB,
+                                   "recovery_run":os.environ["GITHUB_RUN_ID"],"recovery_attempt":os.environ["GITHUB_RUN_ATTEMPT"],
+                                   "restored_partition":MISSING,"chunks":len(groups),"acceptance":"REVIEW_REQUIRED"}
+    output.parent.mkdir(parents=True,exist_ok=True)
+    output.write_text(json.dumps(result,indent=2,sort_keys=True)+"\n")
+    print("S19_RECOVERED_AGGREGATE "+json.dumps({k:v for k,v in result.items() if k!="mutants"}))
+
+def main():
+    p=argparse.ArgumentParser()
+    sub=p.add_subparsers(dest="action",required=True)
+    a=sub.add_parser("plan");a.add_argument("preflight",type=Path);a.add_argument("prior",type=Path)
+    a=sub.add_parser("recover");a.add_argument("index",type=int);a.add_argument("output",type=Path);a.add_argument("preflight",type=Path)
+    a=sub.add_parser("combine");a.add_argument("prior",type=Path);a.add_argument("recovered",type=Path);a.add_argument("preflight",type=Path);a.add_argument("output",type=Path)
+    args=p.parse_args()
+    if args.action=="plan":
+        pf,expected,plan,members=context(args.preflight)
+        validate_prior(load_rows(args.prior,"shard.json"),pf,expected,plan,members)
+        print(json.dumps({"index":list(range(len(chunks(plan))))}))
+    elif args.action=="recover":
+        recover(args.index,args.output,args.preflight)
+    else:
+        combine(args.prior,args.recovered,args.preflight,args.output)
+
+if __name__=="__main__":
+    main()

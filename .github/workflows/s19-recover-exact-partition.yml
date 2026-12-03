@@ -1,0 +1,139 @@
+name: SCI S19 recover missing exact partition 46940337143
+on:
+  push:
+    branches: [sci/s19-recovery-46940337143-exact]
+    paths: ['.github/workflows/s19-recover-exact-partition.yml', 'qa/s19/recover_exact_partition.py']
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: sci-s19-recovery-46940337143
+  cancel-in-progress: false
+jobs:
+  validate-prior:
+    runs-on: ubuntu-latest
+    outputs:
+      matrix: ${{ steps.plan.outputs.matrix }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: harness
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 6ec12a677fc81822305303de1ed47d41900a7644
+          path: target
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12.16'
+      - uses: actions/download-artifact@v4
+        with:
+          name: s19-backend-preflight
+          run-id: 46940337143
+          github-token: ${{ github.token }}
+          path: preflight
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: s19-backend-shard-*
+          run-id: 46940337143
+          github-token: ${{ github.token }}
+          path: prior
+      - name: Validate actual prior receipts and choose only missing names
+        id: plan
+        working-directory: target/backend
+        run: |
+          set -euo pipefail
+          matrix="$(python ../../harness/qa/s19/recover_exact_partition.py plan ../../preflight ../../prior)"
+          echo "matrix=$matrix" >> "$GITHUB_OUTPUT"
+          echo "$matrix"
+  recover:
+    needs: validate-prior
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix: ${{ fromJSON(needs.validate-prior.outputs.matrix) }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: harness
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 6ec12a677fc81822305303de1ed47d41900a7644
+          path: target
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12.16'
+          cache: pip
+          cache-dependency-path: target/backend/requirements.txt
+      - name: Restore original environment
+        working-directory: target/backend
+        run: pip install -r requirements.txt -r requirements-qa.txt mutmut==3.8.0
+      - name: Verify original mutation-specific tests
+        working-directory: target/backend
+        env:
+          CORS_ORIGINS: http://localhost:5173
+        run: pytest -q --disable-warnings tests/test_parsing.py tests/test_evaluate.py tests/test_solve.py tests/test_exhaustive_module13_security.py
+      - uses: actions/download-artifact@v4
+        with:
+          name: s19-backend-preflight
+          run-id: 46940337143
+          github-token: ${{ github.token }}
+          path: preflight
+      - name: Execute exact bounded missing chunk
+        working-directory: target/backend
+        env:
+          INDEX: ${{ matrix.index }}
+          CORS_ORIGINS: http://localhost:5173
+        run: python ../../harness/qa/s19/recover_exact_partition.py recover "$INDEX" "../../recovered/$INDEX" ../../preflight
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: s19-recovered-exact-${{ matrix.index }}
+          path: recovered/${{ matrix.index }}
+          if-no-files-found: error
+          retention-days: 14
+  aggregate:
+    needs: [validate-prior, recover]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: harness
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 6ec12a677fc81822305303de1ed47d41900a7644
+          path: target
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12.16'
+      - uses: actions/download-artifact@v4
+        with:
+          name: s19-backend-preflight
+          run-id: 46940337143
+          github-token: ${{ github.token }}
+          path: preflight
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: s19-backend-shard-*
+          run-id: 46940337143
+          github-token: ${{ github.token }}
+          path: prior
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: s19-recovered-exact-*
+          path: recovered
+      - name: Reconcile exact original inventory with recovered actual receipts
+        working-directory: target/backend
+        run: python ../../harness/qa/s19/recover_exact_partition.py combine ../../prior ../../recovered ../../preflight ../../aggregate/aggregate.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: s19-recovered-aggregate-review-required
+          path: aggregate/aggregate.json
+          if-no-files-found: error
