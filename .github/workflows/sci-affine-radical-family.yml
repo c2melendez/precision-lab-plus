@@ -1,0 +1,29 @@
+name: SCI Plus affine radical family regression
+on:
+  push:
+    branches: [sci/dep-general-affine-radical-20261203, sci/dep07-08-consolidate-20261203]
+    paths: ['backend/app/services/phase2_service.py','backend/tests/test_affine_radical_family.py','.github/workflows/sci-affine-radical-family.yml']
+  pull_request:
+    paths: ['backend/app/services/phase2_service.py','backend/tests/test_affine_radical_family.py','.github/workflows/sci-affine-radical-family.yml']
+permissions:
+  contents: read
+jobs:
+  affine-radical:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    env:
+      CORS_ORIGINS: http://localhost:5173
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -r requirements.txt -r requirements-qa.txt
+      - run: pytest -q tests/test_affine_radical_family.py --junitxml=../affine-radical.xml
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: affine-radical-native
+          path: affine-radical.xml
