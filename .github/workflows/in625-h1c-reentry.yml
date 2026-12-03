@@ -2,6 +2,10 @@ name: IN625 H1c Reentry Diagnostic
 # trigger: h1c-plus
 
 on:
+  push:
+    branches: [sci/dep09-ler-observer-h1c-20261203]
+    paths:
+      - '.github/workflows/in625-h1c-reentry.yml'
   pull_request:
   workflow_dispatch:
 
@@ -32,7 +36,8 @@ jobs:
         run: npm ci
       - name: Install Playwright test runner
         working-directory: frontend
-        run: npm install --no-save --package-lock=false @playwright/test@1.63.0 @axe-core/playwright@4.13.0
+        run: |
+          npm install --no-save --package-lock=false --prefer-offline --fetch-retries=3 --fetch-retry-mintimeout=10000 --fetch-retry-maxtimeout=60000 --fetch-timeout=120000 @playwright/test@1.63.0 @axe-core/playwright@4.13.0
       - name: Install Chromium
         working-directory: frontend
         run: npx playwright install --with-deps chromium

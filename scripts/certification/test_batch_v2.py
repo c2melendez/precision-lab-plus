@@ -85,5 +85,52 @@ class BatchV2Tests(unittest.TestCase):
         self.assertEqual(len(other),2)
         self.assertEqual(row_state([{"status":"TEST_OK_OBSERVED"}]),"REVIEW_TEST_OK")
 
+
+    def test_ler_manifest_source_and_strict_attribution(self):
+        from batch_v2 import ler_fixture, LER_MANIFEST
+        rows, digest = ler_fixture(ROOT)
+        self.assertEqual(len(rows),540)
+        self.assertEqual(digest,"bb7030e28f11b2bfb61b6c7d64e3d4e1c758702cc15d2d0cffc0304433fd4912")
+        self.assertEqual(sum(len(ids) for s in LER_MANIFEST.values() for ids in s.values()),56)
+        xml = """<testsuite>
+        <testcase classname="tests.test_ler_ec_l_native" name="test_exact[EC-L-01]"/>
+        <testcase classname="tests.test_ler_ec_l_native" name="test_ec_l_10_restricted_identity"/>
+        <testcase classname="tests.test_ler_ec_e_native" name="test_native_real_root_contract[EC-E-01]"><failure/></testcase>
+        <testcase classname="tests.test_ler_ec_e_native" name="test_mixed_exact_real_roots[EC-M-01]"><skipped/></testcase>
+        <testcase classname="tests.test_ler_ec_e_native" name="test_radical_native_exact_roots[EC-R-01]"/>
+        <testcase classname="tests.test_ler_ec_e_native" name="test_radical_native_exact_roots[EC-R-01]"/>
+        <testcase classname="tests.test_ler_ec_l_native" name="test_exact[EC-E-02]"/>
+        <testcase classname="tests.test_trigonometry" name="test_exact[EC-L-02]"/>
+        <testcase classname="tests.test_ler_ec_l_native" name="test_exact[EC-L-02..09]"/>
+        <testcase classname="tests.test_ler_ec_l_native" name="test_source_row[EC-L-02]"/>
+        <testcase classname="tests.test_ler_ec_l_native" name="test_exact"/>
+        <testcase classname="other.tests.test_ler_ec_l_native" name="test_exact[EC-L-03]"/>
+        </testsuite>"""
+        with tempfile.TemporaryDirectory() as temp:
+            path=Path(temp)/"report.xml"
+            path.write_text(xml)
+            mapped,other=observations(path,[r["id"] for r in rows],"LER")
+        self.assertEqual(row_state(mapped["EC-L-01"]),"REVIEW_TEST_OK")
+        self.assertEqual(row_state(mapped["EC-L-10"]),"REVIEW_TEST_OK")
+        self.assertEqual(row_state(mapped["EC-E-01"]),"FAIL_OBSERVED")
+        self.assertEqual(row_state(mapped["EC-M-01"]),"REVIEW_SKIPPED")
+        self.assertEqual(row_state(mapped["EC-R-01"]),"REVIEW_DUPLICATE")
+        self.assertEqual(row_state(mapped["EC-L-02"]),"REVIEW_NO_MAPPED_TEST")
+        self.assertEqual(row_state(mapped["EC-L-03"]),"REVIEW_NO_MAPPED_TEST")
+        self.assertEqual(row_state(mapped["EC-E-02"]),"REVIEW_NO_MAPPED_TEST")
+        self.assertEqual(mapped["EC-L-01"][0]["channel"],"HTTP")
+        self.assertEqual(len(other),6)
+
+    def test_ler_report_never_certifies(self):
+        from batch_v2 import report
+        with tempfile.TemporaryDirectory() as temp:
+            path=Path(temp)/"report.xml"
+            path.write_text('<testsuite><testcase classname="tests.test_ler_ec_l_native" name="test_exact[EC-L-01]"/></testsuite>')
+            result=report(ROOT,path,"plus","example","1","1",0,"LER")
+        self.assertEqual(result["certification_pass_count"],0)
+        self.assertEqual(result["counts"],{"REVIEW_TEST_OK":1,"REVIEW_NO_MAPPED_TEST":539})
+        self.assertTrue(all(r["certification"]=="REVIEW" for r in result["rows"]))
+        self.assertEqual(len(result["mapping_sha256"]),64)
+
 if __name__=="__main__":
     unittest.main()

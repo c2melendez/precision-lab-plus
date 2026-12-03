@@ -1,12 +1,14 @@
 name: SCI LER native Plus consolidated regression
 on:
   push:
-    branches: [sci/ler-native-tr324-consolidated-20261202]
+    branches: [sci/ler-native-tr324-consolidated-20261202, sci/dep09-ler-observer-h1c-20261203]
     paths:
       - 'backend/tests/test_ler_ec_e_native.py'
       - 'backend/app/**'
       - '.github/workflows/sci-ler-ec-e-native.yml'
       - 'frontend/package*.json'
+      - 'scripts/certification/batch_v2.py'
+      - 'scripts/certification/test_batch_v2.py'
 permissions:
   contents: read
 jobs:
@@ -26,10 +28,22 @@ jobs:
           cache: pip
           cache-dependency-path: backend/requirements.txt
       - run: pip install -r requirements.txt -r requirements-qa.txt
-      - run: pytest -q tests/test_ler_ec_l_native.py tests/test_ler_ec_e_native.py tests/test_solve.py tests/test_trigonometry_cl_gr_batch.py tests/test_trig_degree_and_alias_parity.py tests/test_algebra114_as_par06.py tests/test_algebra114_as_rad.py tests/test_edcx_ed_b4_01_l34.py --junitxml=../ler-plus-ec-le.xml
+      - name: Verify source and observation contract
+        working-directory: .
+        run: python -m unittest discover -s scripts/certification -p test_batch_v2.py -v
+      - name: Execute native tests and generate observations
+        run: |
+          set +e
+          pytest -q tests/test_ler_ec_l_native.py tests/test_ler_ec_e_native.py tests/test_solve.py tests/test_trigonometry_cl_gr_batch.py tests/test_trig_degree_and_alias_parity.py tests/test_algebra114_as_par06.py tests/test_algebra114_as_rad.py tests/test_edcx_ed_b4_01_l34.py --junitxml=../ler-plus-ec-le.xml
+          status=$?
+          set -e
+          cd ..
+          python scripts/certification/batch_v2.py --matrix LER --product plus --xml ler-plus-ec-le.xml --output ler-plus-observations.json --sha "$GITHUB_SHA" --run "$GITHUB_RUN_ID" --attempt "$GITHUB_RUN_ATTEMPT" --exit-code "$status"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: ler-plus-ec-le-native
-          path: ler-plus-ec-le.xml
+          path: |
+            ler-plus-ec-le.xml
+            ler-plus-observations.json
           if-no-files-found: error

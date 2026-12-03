@@ -1,4 +1,4 @@
-"""MV153 and TR324 frozen-source checks and per-ID observations, never PASS."""
+"""MV153, TR324 and LER frozen-source checks and per-ID observations, never PASS."""
 import argparse
 import gzip
 import hashlib
@@ -60,6 +60,63 @@ def trig_fixture(root):
         raise ValueError(f"TR324 source inventory mismatch: {len(rows)} rows, {len({r['id'] for r in rows})} unique")
     return rows,sha(raw)
 
+
+# Exact pytest suite/function/ID manifest. Only reviewed native HTTP witnesses.
+# Do not infer coverage from a range, source-only test or another matrix's IDs.
+LER_MANIFEST = {
+    "test_ler_ec_l_native": {
+        "test_exact": [f"EC-L-{i:02d}" for i in range(1,10)],
+        "test_transcendental": ["EC-L-11","EC-L-12"],
+        "test_ec_l_10_restricted_identity": ["EC-L-10"],
+    },
+    "test_ler_ec_e_native": {
+        "test_native_real_root_contract": [f"EC-E-{i:02d}" for i in range(1,16)],
+        "test_mixed_exact_real_roots": [f"EC-M-{i:02d}" for i in range(1,12)],
+        "test_ec_m_12_restricted_inverse_identity": ["EC-M-12"],
+        "test_ec_m_13_positive_minimum": ["EC-M-13"],
+        "test_ec_m_14_unique_negative_root": ["EC-M-14"],
+        "test_mixed_system_complete_real_tuples": [f"EC-M-{i:02d}" for i in range(15,19)],
+        "test_radical_native_exact_roots": [f"EC-R-{i:02d}" for i in range(1,11)],
+        "test_ec_r_11_principal_range": ["EC-R-11"],
+    },
+}
+LER_ROW = re.compile(r"^\s*\|\s*\x60?([A-Z]{2}(?:-[A-Z]{1,3})?-\d{2,3})\x60?\s*\|")
+LER_CASE = re.compile(r"^(test_[a-z0-9_]+)(?:\[([A-Z]{2}(?:-[A-Z]{1,3})?-\d{2,3})\])?$")
+
+def ler_fixture(root):
+    path = root / "qa/certification/legacy_sources/matriz_log_exp_radicales.md.gz"
+    raw = gzip.decompress(path.read_bytes())
+    rows = []
+    for line in raw.decode("utf-8-sig").splitlines():
+        match = LER_ROW.match(line)
+        if match:
+            case = match.group(1)
+            rows.append({"id":case,"operacion":case.rsplit("-",1)[0],"source_row":line})
+    if len(rows)!=540 or len({r["id"] for r in rows})!=540:
+        raise ValueError("LER source inventory mismatch")
+    declared = [i for suite in LER_MANIFEST.values() for ids in suite.values() for i in ids]
+    if len(declared)!=len(set(declared)) or not set(declared)<={r["id"] for r in rows}:
+        raise ValueError("invalid LER witness manifest: duplicate or unknown ID")
+    return rows,sha(raw)
+
+def ler_matches(case, ids):
+    classname = case.get("classname","")
+    # Native pytest classname is tests.test_... (or bare module); no suffix guessing.
+    module = classname.removeprefix("tests.")
+    manifest = LER_MANIFEST.get(module,{})
+    match = LER_CASE.fullmatch(case.get("name",""))
+    if not match:
+        return set()
+    function, param = match.groups()
+    allowed = manifest.get(function,[])
+    single = len(allowed)==1 and function.startswith("test_"+allowed[0].lower().replace("-","_")+"_")
+    if param:
+        return {param} if not single and param in allowed and param in ids else set()
+    # Only explicit frozen single-ID names, not an unparameterized batch.
+    if single:
+        return set(allowed) & set(ids)
+    return set()
+
 def trig_matches(name, ids):
     # Normalize only explicit IDs. Never expand ranges or infer from filenames.
     result=set()
@@ -108,10 +165,13 @@ def observations(xml, ids, matrix='MV153'):
         basis = "explicit_leaf"
         if matrix == "TR324":
             matches,basis = trig_context(case,leaf,mapped)
+        elif matrix == "LER":
+            matches = ler_matches(case,mapped)
+            basis = "reviewed_native_manifest"
         else:
             matches = {f"MV-{m[0].upper()}-{m[1]}" for m in ID_RE.findall(leaf)}
         # Presence-only checks are not execution of the mathematical case.
-        if matrix == "TR324" and re.search(r"matrix contains|source[_ ]row|source integrity|source.*present|anchors? .*?(?:row|matrix|oracle|equation)|^test_source(?:$|_row$)|^test_original_row$|source[_ ]anchor|official row documents|official .*? row exists", leaf, re.I):
+        if matrix in ("TR324", "LER") and re.search(r"matrix contains|source[_ ]row|source integrity|source.*present|anchors? .*?(?:row|matrix|oracle|equation)|^test_source(?:$|_row$)|^test_original_row$|source[_ ]anchor|official row documents|official .*? row exists", leaf, re.I):
             matches = set()
         status = ("FAIL_OBSERVED" if case.find("failure") is not None or case.find("error") is not None
                   else "SKIPPED_OBSERVED" if case.find("skipped") is not None
@@ -121,21 +181,34 @@ def observations(xml, ids, matrix='MV153'):
         role = ("capability_negative" if re.search(r"\[capability-negative\]|capability_unsupported", leaf, re.I)
                 else "contract_negative" if re.search(r"domain[_ ]error|out[_ -]of[_ -]domain|outside the real domain", leaf, re.I)
                 else "unclassified")
-        if matrix == "TR324" and role == "capability_negative" and status == "TEST_OK_OBSERVED":
+        if matrix in ("TR324", "LER") and role == "capability_negative" and status == "TEST_OK_OBSERVED":
             status = "CAPABILITY_NEGATIVE_OBSERVED"
         item = {"name":name,"classname":case.get("classname",""),"status":status,"seconds":case.get("time",""),"mapping_basis":basis}
-        if matrix == "TR324":
+        if matrix in ("TR324", "LER"):
             item["evidence_role"] = role
+        if matrix == "LER" and matches:
+            item["channel"] = "HTTP"
+            item["layer"] = "native_backend"
+            item["oracle_scope"] = "reviewed_test_assertions_not_adjudicated"
         if len(matches)==1 and next(iter(matches)) in mapped:
             mapped[next(iter(matches))].append(item)
         else:
             unmapped.append(item)
+    if matrix == "LER":
+        for items in mapped.values():
+            keys = [(i["classname"],i["name"]) for i in items]
+            if len(keys)!=len(set(keys)):
+                for i in items:
+                    if i["status"] != "FAIL_OBSERVED":
+                        i["status"]="AMBIGUOUS_DUPLICATE_OBSERVED"
     return mapped, unmapped
 
 def row_state(items):
     states = {i["status"] for i in items}
     if "FAIL_OBSERVED" in states:
         return "FAIL_OBSERVED"
+    if "AMBIGUOUS_DUPLICATE_OBSERVED" in states:
+        return "REVIEW_DUPLICATE"
     if "SKIPPED_OBSERVED" in states:
         return "REVIEW_SKIPPED"
     if "CAPABILITY_NEGATIVE_OBSERVED" in states:
@@ -146,7 +219,7 @@ def row_state(items):
 
 def report(root, xml, product, commit, run, attempt, exit_code, matrix='MV153'):
     verified = sources(root)
-    rows,digest = trig_fixture(root) if matrix == "TR324" else fixture(root)
+    rows,digest = {"TR324":trig_fixture,"LER":ler_fixture,"MV153":fixture}[matrix](root)
     mapped,unmapped = observations(xml,[r["id"] for r in rows],matrix)
     records = []
     for r in rows:
@@ -158,6 +231,7 @@ def report(root, xml, product, commit, run, attempt, exit_code, matrix='MV153'):
     return {"schema":"certification-observation-v2","product":product,"matrix":matrix,"sha":commit,
             "run":run,"attempt":attempt,"test_exit_code":exit_code,"fixture_sha256":digest,
             "junit_sha256":sha(Path(xml).read_bytes()),"sources":verified,
+            **({"mapping_sha256":sha(json.dumps(LER_MANIFEST,sort_keys=True).encode())} if matrix=="LER" else {}),
             "counts":dict(Counter(r["observation"] for r in records)),
             "certification_pass_count":0,"rows":records,"unmapped_tests":unmapped,
             "limitations":["JUnit observations only; independent acceptance and channels not established",
@@ -165,7 +239,7 @@ def report(root, xml, product, commit, run, attempt, exit_code, matrix='MV153'):
 
 def main():
     p=argparse.ArgumentParser()
-    p.add_argument("--matrix",choices=["MV153","TR324"],default="MV153")
+    p.add_argument("--matrix",choices=["MV153","TR324","LER"],default="MV153")
     p.add_argument("--product",choices=["lite","plus"],required=True)
     p.add_argument("--xml",type=Path,required=True)
     p.add_argument("--output",type=Path,required=True)
@@ -177,7 +251,7 @@ def main():
     result=report(ROOT,a.xml,a.product,a.sha,a.run,a.attempt,a.exit_code,a.matrix)
     a.output.write_text(json.dumps(result,indent=2,ensure_ascii=False)+"\n",encoding="utf-8")
     print(json.dumps(result["counts"],sort_keys=True))
-    return int(bool(a.exit_code or result["counts"].get("FAIL_OBSERVED")))
+    return int(bool(a.exit_code or result["counts"].get("FAIL_OBSERVED") or result["counts"].get("REVIEW_DUPLICATE")))
 
 if __name__=="__main__":
     raise SystemExit(main())
