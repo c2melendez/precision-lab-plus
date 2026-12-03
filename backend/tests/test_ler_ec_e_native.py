@@ -580,30 +580,28 @@ def test_ler_lm_mt_neighbor_controls():
 # identify the expression in the immutable source; the expected values
 # follow log transforms, Taylor expansions, MVT and dominant exponential.
 _LM_MT2=[
- ("LM-M-04",("x+1","x-1"),"((x+1)/(x-1))^x","oo","both",sp.exp(2)),
- ("LM-M-05",("x^2+1","x^2-1"),"((x^2+1)/(x^2-1))^(x^2)","oo","both",sp.exp(2)),
- ("LM-M-14",("3^x+2^x","3^x-2^x"),"(3^x+2^x)/(3^x-2^x)","oo","both",1),
- ("LM-T-04",(r"\ln(1+\tanx)",r"\sin2x"),"ln(1+tan(x))/sin(2*x)","0","both",sp.Rational(1,2)),
- ("LM-T-06",(r"e^x-e^\sinx",r"x-\sinx"),"(exp(x)-exp(sin(x)))/(x-sin(x))","0","both",1),
- ("LM-T-08",(r"\cosx",r"1x^2"),"cos(x)^(1/x^2)","0","both",sp.exp(-sp.Rational(1,2))),
- ("LM-T-09",(r"\sinx",r"1x^2"),"(sin(x)/x)^(1/x^2)","0","both",sp.exp(-sp.Rational(1,6))),
- ("LM-T-10",(r"\cos",r"1x","x^2"),"cos(1/x)^(x^2)","oo","both",sp.exp(-sp.Rational(1,2))),
- ("LM-T-11",(r"\tanx",r"\tan2x"),"tan(x)^tan(2*x)","pi/4","both",sp.exp(-1)),
- ("LM-T-12",(r"\sinx",r"\tanx"),"sin(x)^tan(x)","pi/2","both",1),
- ("LM-T-13",(r"\sinx",r"\tanx"),"sin(x)^tan(x)","0","right",1),
- ("LM-T-14",("1x","e^x-1"),"1/x-1/(exp(x)-1)","0","both",sp.Rational(1,2)),
- ("LM-T-15",(r"\secx-\tanx",),"sec(x)-tan(x)","pi/2","left",0),
- ("LM-T-18",(r"\arctan",r"\lnx"),"atan(ln(x))","oo","both",sp.pi/2),
- ("LM-T-19",(r"\lnx","sinh"),"asinh(x)-ln(x)","oo","both",sp.log(2)),
+ ("LM-M-04",r"\lim_{x\to\infty}\left(\frac{x+1}{x-1}\right)^{x}","((x+1)/(x-1))^x","oo","both",sp.exp(2)),
+ ("LM-M-05",r"\lim_{x\to\infty}\left(\frac{x^{2}+1}{x^{2}-1}\right)^{x^{2}}","((x^2+1)/(x^2-1))^(x^2)","oo","both",sp.exp(2)),
+ ("LM-M-14",r"\lim_{x\to\infty}\frac{3^{x}+2^{x}}{3^{x}-2^{x}}","(3^x+2^x)/(3^x-2^x)","oo","both",1),
+ ("LM-T-04",r"\lim_{x\to 0}\frac{\ln(1+\tan x)}{\sin 2x}","ln(1+tan(x))/sin(2*x)","0","both",sp.Rational(1,2)),
+ ("LM-T-06",r"\lim_{x\to 0}\frac{e^{x}-e^{\sin x}}{x-\sin x}","(exp(x)-exp(sin(x)))/(x-sin(x))","0","both",1),
+ ("LM-T-08",r"\lim_{x\to 0}(\cos x)^{1/x^{2}}","cos(x)^(1/x^2)","0","both",sp.exp(-sp.Rational(1,2))),
+ ("LM-T-09",r"\lim_{x\to 0}\left(\frac{\sin x}{x}\right)^{1/x^{2}}","(sin(x)/x)^(1/x^2)","0","both",sp.exp(-sp.Rational(1,6))),
+ ("LM-T-10",r"\lim_{x\to\infty}\left(\cos\frac{1}{x}\right)^{x^{2}}","cos(1/x)^(x^2)","oo","both",sp.exp(-sp.Rational(1,2))),
+ ("LM-T-11",r"\lim_{x\to\frac{\pi}{4}}(\tan x)^{\tan 2x}","tan(x)^tan(2*x)","pi/4","both",sp.exp(-1)),
+ ("LM-T-12",r"\lim_{x\to\frac{\pi}{2}}(\sin x)^{\tan x}","sin(x)^tan(x)","pi/2","both",1),
+ ("LM-T-13",r"\lim_{x\to 0^{+}}(\sin x)^{\tan x}","sin(x)^tan(x)","0","right",1),
+ ("LM-T-14",r"\lim_{x\to 0}\left(\frac{1}{x}-\frac{1}{e^{x}-1}\right)","1/x-1/(exp(x)-1)","0","both",sp.Rational(1,2)),
+ ("LM-T-15",r"\lim_{x\to\frac{\pi}{2}^{-}}(\sec x-\tan x)","sec(x)-tan(x)","pi/2","left",0),
+ ("LM-T-18",r"\lim_{x\to\infty}\arctan(\ln x)","atan(ln(x))","oo","both",sp.pi/2),
+ ("LM-T-19",r"\lim_{x\to\infty}\left(\operatorname{arsinh}x-\ln x\right)","asinh(x)-ln(x)","oo","both",sp.log(2)),
 ]
-@pytest.mark.parametrize("case,fragments,expr,point,direction,expected",_LM_MT2,ids=[v[0] for v in _LM_MT2])
-def test_ler_lm_mt2_http(case,fragments,expr,point,direction,expected):
+@pytest.mark.parametrize("case,source_literal,expr,point,direction,expected",_LM_MT2,ids=[v[0] for v in _LM_MT2])
+def test_ler_lm_mt2_http(case,source_literal,expr,point,direction,expected):
     row=next(row for row in rows if f"| {case} |" in row)
     assert r"\lim_" in row
-    # Strip only presentation wrappers, retaining operators and token order.
     literal=row.split("\x60")[1]
-    normalized=literal.replace(r"\left","").replace(r"\right","").replace(r"\frac","").replace(r"\operatorname","").replace("{","").replace("}","").replace(" ","")
-    assert all(fragment in normalized for fragment in fragments),(case,literal,normalized,fragments)
+    assert literal==source_literal,(case,literal,source_literal)
     with TestClient(app) as client:
         response=client.post("/api/v1/limit",json={"expression":expr,"variable":"x","point":point,"direction":direction})
     assert response.status_code==200,response.text
