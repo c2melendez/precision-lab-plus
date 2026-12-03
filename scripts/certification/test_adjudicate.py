@@ -1,0 +1,91 @@
+"""Fail-closed controls on real frozen LER source and reconstructed observations."""
+import copy
+import json
+from pathlib import Path
+import tempfile
+import unittest
+from unittest.mock import patch
+from adjudicate import adjudicate, reviewed_receipt, validate_contract, digest, ROOT
+from batch_v2 import report
+
+class AdjudicationTests(unittest.TestCase):
+    def setUp(self):
+        self.tmp=tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.xml=Path(self.tmp.name)/"report.xml"
+        self.xml.write_text("<testsuite/>")
+        self.obs=report(ROOT,self.xml,"lite","a"*40,"42","1",0,"MV153")
+        self.row=self.obs["rows"][0]
+        self.row["observation"]="REVIEW_TEST_OK"
+        self.receipt={"checkout_sha":"a"*40,"product":"lite","acceptance_revision":"v1",
+                      "logs_reviewed":True,"evidence_executed":True,"run_attempt":1,
+                      "reviewer":"local-review","run_id":42,"job_id":5,"artifact_id":9,
+                      "artifact_sha256":"b"*64,"required_steps":["Test"],
+                      "independent_oracle_reviewed":True,"junit_sha256":self.obs["junit_sha256"]}
+        self.live=[{"id":42,"run_attempt":1,"checkout_sha":"a"*40,"product":"lite","status":"completed",
+                    "conclusion":"success","jobs":[{"id":5,"status":"completed","conclusion":"success",
+                    "steps":[{"name":"Test","status":"completed","conclusion":"success"}]}],
+                    "artifacts":[{"id":9,"expired":False,"digest":"b"*64,"bytes_verified":True}]}]
+        path="qa/certification/EXECUTION_PROTOCOL.md"
+        self.review={"id":self.row["id"],"source_sha256":self.row["source_sha256"],
+                     "fixture_row_sha256":self.row["fixture_row_sha256"],"junit_sha256":self.obs["junit_sha256"],
+                     "contract":{"matrix":"MV153","product":"lite","ids":[self.row["id"]],"authority":"test authority",
+                                 "acceptance_revision":"v1","path":path,"sha256":digest(ROOT/path),
+                                 "required_layers":["literal","domain","oracle","ui"],"required_gates":["cumulative"]},
+                     "layers":{k:copy.deepcopy(self.receipt) for k in ("literal","domain","oracle","ui")},
+                     "gates":{"cumulative":copy.deepcopy(self.receipt)}}
+
+    def propose(self,reviews):
+        # Isolate the decision logic. Separate test below validates regeneration.
+        with patch("adjudicate.report",return_value=self.obs):
+            return adjudicate(ROOT,self.obs,self.xml,reviews,self.live)
+
+    def test_no_review_no_pass(self):
+        r=self.propose([])
+        self.assertEqual(r["rows"][0]["proposed_status"],"REVIEW")
+        self.assertEqual(r["certification_pass_count"],0)
+
+    def test_full_is_proposal_not_certification(self):
+        r=self.propose([self.review])
+        self.assertEqual(r["rows"][0]["proposed_status"],"PASS_PROPOSAL")
+        self.assertEqual(r["rows"][0]["certification"],"REVIEW")
+        self.assertEqual(r["certification_pass_count"],0)
+
+    def test_missing_ui_or_gate_partial(self):
+        del self.review["layers"]["ui"]
+        del self.review["gates"]["cumulative"]
+        r=self.propose([self.review])["rows"][0]
+        self.assertEqual(r["proposed_status"],"PASS_SCOPED_PROPOSAL")
+        self.assertIn("layer:ui",r["missing"])
+        self.assertIn("gate:cumulative",r["missing"])
+
+    def test_unreviewed_oracle_and_skip_not_accepted(self):
+        self.review["layers"]["oracle"]["independent_oracle_reviewed"]=False
+        self.live[0]["jobs"][0]["steps"][0]["conclusion"]="skipped"
+        self.assertEqual(self.propose([self.review])["rows"][0]["proposed_status"],"REVIEW")
+
+    def test_retry_stale_artifact_and_wrong_sha_rejected(self):
+        for key,value in (("run_attempt",2),("checkout_sha","c"*40),("artifact_sha256","c"*64),("logs_reviewed",False)):
+            with self.subTest(key=key):
+                self.assertFalse(reviewed_receipt(dict(self.receipt,**{key:value}),self.live,"a"*40,"lite","v1"))
+
+    def test_actual_regeneration_rejects_tampered_observation(self):
+        with self.assertRaises(ValueError):
+            adjudicate(ROOT,self.obs,self.xml,[],self.live)
+        actual=report(ROOT,self.xml,"lite","a"*40,"42","1",0,"MV153")
+        self.assertEqual(adjudicate(ROOT,actual,self.xml,[],[])["counts"],{"REVIEW":153})
+
+    def test_contract_and_source_drift_fail(self):
+        self.review["source_sha256"]="b"*64
+        with self.assertRaises(ValueError):
+            self.propose([self.review])
+        self.review["source_sha256"]=self.row["source_sha256"]
+        self.review["contract"]["sha256"]="b"*64
+        with self.assertRaises(ValueError):
+            self.propose([self.review])
+
+    def test_duplicate_or_foreign_reviews_fail(self):
+        with self.assertRaises(ValueError):
+            self.propose([self.review,self.review])
+        with self.assertRaises(ValueError):
+            self.propose([dict(self.review,id="foreign")])
