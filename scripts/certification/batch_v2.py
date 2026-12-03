@@ -1,4 +1,4 @@
-"""MV153 and TR324 frozen-source checks and per-ID observations, never PASS."""
+"""MV153, TR324 and LER frozen-source checks and per-ID observations, never PASS."""
 import argparse
 import gzip
 import hashlib
@@ -60,6 +60,57 @@ def trig_fixture(root):
         raise ValueError(f"TR324 source inventory mismatch: {len(rows)} rows, {len({r['id'] for r in rows})} unique")
     return rows,sha(raw)
 
+
+# Reviewed native HTTP witnesses: exact class/function identity and parameter
+# ID are required. Do not infer a whole batch from its name or use TR324 IDs.
+LER_NATIVE = {
+    "tests.test_ler_ec_l_native": {
+        "test_exact": "EC-L", "test_transcendental": "EC-L",
+        "test_ec_l_10_restricted_identity": "EC-L-10",
+    },
+    "tests.test_ler_ec_e_native": {
+        "test_native_real_root_contract": "EC-E",
+        "test_mixed_exact_real_roots": "EC-M",
+        "test_mixed_system_complete_real_tuples": "EC-M",
+        "test_ec_m_12_restricted_inverse_identity": "EC-M-12",
+        "test_ec_m_13_positive_minimum": "EC-M-13",
+        "test_ec_m_14_unique_negative_root": "EC-M-14",
+        "test_radical_native_exact_roots": "EC-R",
+        "test_ec_r_11_principal_range": "EC-R-11",
+        "test_ec_t_scalar_exact": "EC-T",
+        "test_ec_t_06_cos_fixed_point": "EC-T-06",
+        "test_ec_t_09_hyperbolic_identity": "EC-T-09",
+        "test_ec_t_interval_http": "EC-T",
+        "test_ler_in_le_http": ("IN-L","IN-E"),
+        "test_ler_in_rmt_http": ("IN-R","IN-M","IN-T"),
+        "test_ler_lm_le_r_http": ("LM-L","LM-E","LM-R"),
+    },
+}
+LER_ROW = re.compile(r"^\s*\|\s*\x60?([A-Z]{2}(?:-[A-Z]{1,3})?-\d{2,3})\x60?\s*\|")
+
+def ler_fixture(root):
+    raw = gzip.decompress((root/"qa/certification/legacy_sources/matriz_log_exp_radicales.md.gz").read_bytes())
+    rows = [{"id": m.group(1), "operacion": m.group(1).rsplit("-",1)[0], "source_row": line}
+            for line in raw.decode("utf-8-sig").splitlines() if (m := LER_ROW.match(line))]
+    if len(rows) != 540 or len({r["id"] for r in rows}) != 540:
+        raise ValueError("LER source inventory mismatch")
+    return rows, sha(raw)
+
+def ler_matches(case, leaf, ids):
+    classname = case.get("classname","")
+    rules = LER_NATIVE.get(classname, {})
+    m = re.fullmatch(r"([A-Za-z0-9_]+)(?:\[([A-Z]{2}-[A-Z]{1,3}-\d{2,3})\])?", leaf)
+    if not m or m[1] not in rules:
+        return set()
+    expected = rules[m[1]]
+    if m[2]:
+        families = expected if isinstance(expected, tuple) else (expected,)
+        if m[2] in ids and m[2].rsplit("-",1)[0] in families:
+            return {m[2]}
+    elif isinstance(expected,str) and expected in ids:
+        return {expected}
+    return set()
+
 def trig_matches(name, ids):
     # Normalize only explicit IDs. Never expand ranges or infer from filenames.
     result=set()
@@ -108,10 +159,12 @@ def observations(xml, ids, matrix='MV153'):
         basis = "explicit_leaf"
         if matrix == "TR324":
             matches,basis = trig_context(case,leaf,mapped)
+        elif matrix == "LER":
+            matches = ler_matches(case,leaf,mapped)
         else:
             matches = {f"MV-{m[0].upper()}-{m[1]}" for m in ID_RE.findall(leaf)}
         # Presence-only checks are not execution of the mathematical case.
-        if matrix == "TR324" and re.search(r"matrix contains|source[_ ]row|source integrity|source.*present|anchors? .*?(?:row|matrix|oracle|equation)|^test_source(?:$|_row$)|^test_original_row$|source[_ ]anchor|official row documents|official .*? row exists", leaf, re.I):
+        if matrix in ("TR324", "LER") and re.search(r"matrix contains|source[_ ]row|source integrity|source.*present|anchors? .*?(?:row|matrix|oracle|equation)|^test_source(?:$|_row$)|^test_original_row$|source[_ ]anchor|official row documents|official .*? row exists", leaf, re.I):
             matches = set()
         status = ("FAIL_OBSERVED" if case.find("failure") is not None or case.find("error") is not None
                   else "SKIPPED_OBSERVED" if case.find("skipped") is not None
@@ -121,10 +174,10 @@ def observations(xml, ids, matrix='MV153'):
         role = ("capability_negative" if re.search(r"\[capability-negative\]|capability_unsupported", leaf, re.I)
                 else "contract_negative" if re.search(r"domain[_ ]error|out[_ -]of[_ -]domain|outside the real domain", leaf, re.I)
                 else "unclassified")
-        if matrix == "TR324" and role == "capability_negative" and status == "TEST_OK_OBSERVED":
+        if matrix in ("TR324", "LER") and role == "capability_negative" and status == "TEST_OK_OBSERVED":
             status = "CAPABILITY_NEGATIVE_OBSERVED"
         item = {"name":name,"classname":case.get("classname",""),"status":status,"seconds":case.get("time",""),"mapping_basis":basis}
-        if matrix == "TR324":
+        if matrix in ("TR324","LER"):
             item["evidence_role"] = role
         if len(matches)==1 and next(iter(matches)) in mapped:
             mapped[next(iter(matches))].append(item)
@@ -146,7 +199,7 @@ def row_state(items):
 
 def report(root, xml, product, commit, run, attempt, exit_code, matrix='MV153'):
     verified = sources(root)
-    rows,digest = trig_fixture(root) if matrix == "TR324" else fixture(root)
+    rows,digest = {"TR324":trig_fixture,"LER":ler_fixture,"MV153":fixture}[matrix](root)
     mapped,unmapped = observations(xml,[r["id"] for r in rows],matrix)
     records = []
     for r in rows:
@@ -165,7 +218,7 @@ def report(root, xml, product, commit, run, attempt, exit_code, matrix='MV153'):
 
 def main():
     p=argparse.ArgumentParser()
-    p.add_argument("--matrix",choices=["MV153","TR324"],default="MV153")
+    p.add_argument("--matrix",choices=["MV153","TR324","LER"],default="MV153")
     p.add_argument("--product",choices=["lite","plus"],required=True)
     p.add_argument("--xml",type=Path,required=True)
     p.add_argument("--output",type=Path,required=True)

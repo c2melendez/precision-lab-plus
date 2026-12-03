@@ -1,7 +1,7 @@
 import tempfile
 import unittest
 from pathlib import Path
-from batch_v2 import observations,row_state,sources,fixture,ROOT,trig_fixture,trig_matches
+from batch_v2 import observations,row_state,sources,fixture,ROOT,trig_fixture,trig_matches,ler_fixture,report
 
 class BatchV2Tests(unittest.TestCase):
     def test_real_sources_and_fixture(self):
@@ -84,6 +84,37 @@ class BatchV2Tests(unittest.TestCase):
         self.assertEqual(row_state(rows["MV-A-05"]),"REVIEW_NO_MAPPED_TEST")
         self.assertEqual(len(other),2)
         self.assertEqual(row_state([{"status":"TEST_OK_OBSERVED"}]),"REVIEW_TEST_OK")
+
+
+    def test_ler_native_mapping_is_exact_and_never_accepts(self):
+        ids = [r["id"] for r in ler_fixture(ROOT)[0]]
+        self.assertEqual(len(ids),540)
+        xml = """<testsuite>
+          <testcase classname="tests.test_ler_ec_l_native" name="test_exact[EC-L-01]"/>
+          <testcase classname="tests.test_ler_ec_e_native" name="test_ler_lm_le_r_http[LM-L-01]"/>
+          <testcase classname="tests.test_ler_ec_e_native" name="test_ler_in_le_http[IN-L-01]"><failure/></testcase>
+          <testcase classname="tests.test_ler_ec_e_native" name="test_ec_r_11_principal_range"/>
+          <testcase classname="tests.test_ler_ec_e_native" name="test_ler_in_rmt_http[IN-R-01]"><skipped/></testcase>
+          <testcase classname="tests.test_ler_ec_e_native" name="test_ler_in_le_http[LM-L-02]"/>
+          <testcase classname="tests.test_trigonometry_fake" name="test_exact[EC-L-02]"/>
+          <testcase classname="tests.test_ler_ec_l_native" name="test_exact[EC-L-02-EC-L-03]"/>
+          <testcase classname="tests.test_ler_ec_l_native" name="test_source[EC-L-02]"/>
+        </testsuite>"""
+        with tempfile.TemporaryDirectory() as temp:
+            p=Path(temp)/"report.xml"
+            p.write_text(xml)
+            mapped,other=observations(p,ids,"LER")
+            result=report(ROOT,p,"plus","candidate","run","1",1,"LER")
+        self.assertEqual(row_state(mapped["EC-L-01"]),"REVIEW_TEST_OK")
+        self.assertEqual(row_state(mapped["LM-L-01"]),"REVIEW_TEST_OK")
+        self.assertEqual(row_state(mapped["IN-L-01"]),"FAIL_OBSERVED")
+        self.assertEqual(row_state(mapped["IN-R-01"]),"REVIEW_SKIPPED")
+        self.assertEqual(row_state(mapped["EC-R-11"]),"REVIEW_TEST_OK")
+        self.assertEqual(row_state(mapped["EC-L-02"]),"REVIEW_NO_MAPPED_TEST")
+        self.assertEqual(row_state(mapped["LM-L-02"]),"REVIEW_NO_MAPPED_TEST")
+        self.assertEqual(len(other),4)
+        self.assertEqual(result["certification_pass_count"],0)
+        self.assertTrue(all(row["certification"]=="REVIEW" for row in result["rows"]))
 
 if __name__=="__main__":
     unittest.main()
