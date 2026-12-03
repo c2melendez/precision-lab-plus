@@ -18,7 +18,7 @@ on:
       - "frontend/**"
       - ".github/workflows/s25-security.yml"
   push:
-    branches: [main, master]
+    branches: [main, master, sci/dep-s25-h1c-recovery-20261203]
     paths:
       - "backend/**"
       - "frontend/**"
@@ -51,7 +51,7 @@ jobs:
           PYCODE
   frontend-audit:
     needs: validate-request
-    if: github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch' || github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master' || inputs.run_frontend
+    if: github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch' || github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master' || github.ref == 'refs/heads/sci/dep-s25-h1c-recovery-20261203' || inputs.run_frontend
     runs-on: ubuntu-latest
     timeout-minutes: 15
     defaults:
@@ -79,7 +79,7 @@ jobs:
 
   backend-security:
     needs: validate-request
-    if: github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch' || github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master' || inputs.run_backend
+    if: github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch' || github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master' || github.ref == 'refs/heads/sci/dep-s25-h1c-recovery-20261203' || inputs.run_backend
     runs-on: ubuntu-latest
     timeout-minutes: 20
     defaults:

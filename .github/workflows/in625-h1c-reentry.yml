@@ -3,6 +3,9 @@ name: IN625 H1c Reentry Diagnostic
 
 on:
   pull_request:
+  push:
+    branches: [sci/dep-s25-h1c-recovery-20261203]
+    paths: ['frontend/package.json','frontend/package-lock.json','.github/workflows/in625-h1c-reentry.yml']
   workflow_dispatch:
 
 permissions:
@@ -32,7 +35,13 @@ jobs:
         run: npm ci
       - name: Install Playwright test runner
         working-directory: frontend
-        run: npm install --no-save --package-lock=false @playwright/test@1.63.0 @axe-core/playwright@4.13.0
+        # Bound registry transport failures; do not retry browser assertions.
+        run: |
+          sha256sum package-lock.json
+          npm install --no-save --package-lock=false --fetch-retries=1 --fetch-retry-mintimeout=1000 --fetch-retry-maxtimeout=5000 --fetch-timeout=60000 @playwright/test@1.63.0 @axe-core/playwright@4.13.0
+          sha256sum package-lock.json
+          git diff --exit-code -- package.json package-lock.json
+          npm ls @playwright/test @axe-core/playwright --depth=0
       - name: Install Chromium
         working-directory: frontend
         run: npx playwright install --with-deps chromium
