@@ -1,9 +1,11 @@
 name: SCI adjudication contract regression
 on:
   push:
-    branches: [sci/dep-adjudication-20261203, sci/dep04-adjudication-scope-plus-20261203, sci/dep04-artifact-verification-20261203, sci/ler-lm-mt-plus-archive-20261203, sci/dep04-bind-contract-20261203, sci/ler-255-archive-20261203, sci/dep03-core-probe-20261203, sci/dep04-intake-plus-20261203]
+    branches: [sci/dep-adjudication-20261203, sci/dep04-adjudication-scope-plus-20261203, sci/dep04-artifact-verification-20261203, sci/ler-lm-mt-plus-archive-20261203, sci/dep04-bind-contract-20261203, sci/ler-255-archive-20261203, sci/dep03-core-probe-20261203, sci/dep04-intake-plus-20261203, sci/dep04-historical-scope-plus-20261203]
     paths:
       - 'scripts/certification/adjudicate.py'
+      - 'scripts/certification/historical_ler_scope.py'
+      - 'scripts/certification/test_historical_ler_scope.py'
       - 'scripts/certification/adjudication_intake.py'
       - 'scripts/certification/test_adjudication_intake.py'
       - 'scripts/certification/ler_archive_verify.py'
@@ -15,6 +17,8 @@ on:
   pull_request:
     paths:
       - 'scripts/certification/adjudicate.py'
+      - 'scripts/certification/historical_ler_scope.py'
+      - 'scripts/certification/test_historical_ler_scope.py'
       - 'scripts/certification/adjudication_intake.py'
       - 'scripts/certification/test_adjudication_intake.py'
       - 'scripts/certification/ler_archive_verify.py'
@@ -35,6 +39,7 @@ jobs:
         with:
           python-version: '3.12'
       - run: python -m unittest discover -s scripts/certification -p 'test_adjudicate.py' -v
+      - run: python -m unittest discover -s scripts/certification -p 'test_historical_ler_scope.py' -v
       - run: python -m unittest discover -s scripts/certification -p 'test_adjudication_intake.py' -v
       - run: python -m unittest discover -s scripts/certification -p 'test_core_receipt.py' -v
 
@@ -98,4 +103,42 @@ jobs:
           path: |
             ler-integrity.json
             adjudication-intake.json
+          if-no-files-found: error
+
+  historical-scope:
+    if: github.ref == 'refs/heads/sci/dep04-historical-scope-plus-20261203'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: harness
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: b7792fe79b1b6c756e071a0b1782f3ef40258514
+          path: target
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 2d8b1505bb567d8c7c2f3a0b0ad77fc7cc76c7a7
+          path: history
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Verify current archive without repeating native tests
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python harness/scripts/certification/ler_archive_verify.py --target target --product plus --run 47159744828 --job 144443587659 --artifact 15754285189 --head b7792fe79b1b6c756e071a0b1782f3ef40258514 --checkout b7792fe79b1b6c756e071a0b1782f3ef40258514 --event push --branch sci/ler-derivatives-mtr-plus-20261203 --digest 33ad7a9e2a338633b2d3245638fb1142d1286a5d64ba3953e57dcee2d53f7590 --output ler-integrity.json
+      - name: Reconcile historical scoped decisions against current observations
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python harness/scripts/certification/historical_ler_scope.py --product plus --history history --target target --archive ler-integrity.json --output historical-scope.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sci-plus-historical-scope-no-pass
+          path: |
+            ler-integrity.json
+            historical-scope.json
           if-no-files-found: error
