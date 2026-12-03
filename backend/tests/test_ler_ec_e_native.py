@@ -574,3 +574,55 @@ def test_ler_lm_mt_neighbor_controls():
             body=response.json()
             assert body["success"] is True,body
             assert sp.simplify(sp.sympify(body["result_text"])-expected)==0,body
+
+
+# Native HTTP witnesses for the next nonparametric limits. The fragments
+# identify the expression in the immutable source; the expected values
+# follow log transforms, Taylor expansions, MVT and dominant exponential.
+_LM_MT2=[
+ ("LM-M-04",("x+1","x-1"),"((x+1)/(x-1))^x","oo","both",sp.exp(2)),
+ ("LM-M-05",("x^2+1","x^2-1"),"((x^2+1)/(x^2-1))^(x^2)","oo","both",sp.exp(2)),
+ ("LM-M-14",("3^x+2^x","3^x-2^x"),"(3^x+2^x)/(3^x-2^x)","oo","both",1),
+ ("LM-T-04",(r"\ln(1+\tanx)",r"\sin2x"),"ln(1+tan(x))/sin(2*x)","0","both",sp.Rational(1,2)),
+ ("LM-T-06",(r"e^x-e^\sinx",r"x-\sinx"),"(exp(x)-exp(sin(x)))/(x-sin(x))","0","both",1),
+ ("LM-T-08",(r"\cosx",r"1x^2"),"cos(x)^(1/x^2)","0","both",sp.exp(-sp.Rational(1,2))),
+ ("LM-T-09",(r"\sinx",r"1x^2"),"(sin(x)/x)^(1/x^2)","0","both",sp.exp(-sp.Rational(1,6))),
+ ("LM-T-10",(r"\cos",r"1x","x^2"),"cos(1/x)^(x^2)","oo","both",sp.exp(-sp.Rational(1,2))),
+ ("LM-T-11",(r"\tanx",r"\tan2x"),"tan(x)^tan(2*x)","pi/4","both",sp.exp(-1)),
+ ("LM-T-12",(r"\sinx",r"\tanx"),"sin(x)^tan(x)","pi/2","both",1),
+ ("LM-T-13",(r"\sinx",r"\tanx"),"sin(x)^tan(x)","0","right",1),
+ ("LM-T-14",("1x","e^x-1"),"1/x-1/(exp(x)-1)","0","both",sp.Rational(1,2)),
+ ("LM-T-15",(r"\secx-\tanx",),"sec(x)-tan(x)","pi/2","left",0),
+ ("LM-T-18",(r"\arctan",r"\lnx"),"atan(ln(x))","oo","both",sp.pi/2),
+ ("LM-T-19",(r"\lnx","sinh"),"asinh(x)-ln(x)","oo","both",sp.log(2)),
+]
+@pytest.mark.parametrize("case,fragments,expr,point,direction,expected",_LM_MT2,ids=[v[0] for v in _LM_MT2])
+def test_ler_lm_mt2_http(case,fragments,expr,point,direction,expected):
+    row=next(row for row in rows if f"| {case} |" in row)
+    assert r"\lim_" in row
+    # Strip only presentation wrappers, retaining operators and token order.
+    literal=row.split("\x60")[1]
+    normalized=literal.replace(r"\left","").replace(r"\right","").replace(r"\frac","").replace(r"\operatorname","").replace("{","").replace("}","").replace(" ","")
+    assert all(fragment in normalized for fragment in fragments),(case,literal,normalized,fragments)
+    with TestClient(app) as client:
+        response=client.post("/api/v1/limit",json={"expression":expr,"variable":"x","point":point,"direction":direction})
+    assert response.status_code==200,response.text
+    body=response.json()
+    assert body["success"] is True,body
+    actual=sp.sympify(body["result_text"])
+    assert actual==expected or (actual.is_finite is True and sp.simplify(actual-expected)==0),body
+    assert body["result_latex"],body
+
+def test_ler_lm_mt2_neighbor_controls():
+    with TestClient(app) as client:
+        for expr,point,want in (
+            ("((t+2)/(t-3))^t","oo",sp.exp(5)),
+            ("((t^3+4)/(t^3-2))^(t^3)","oo",sp.exp(6)),
+            ("(2^t+7^t)/(2^t-7^t)","oo",-1),
+            ("(exp(3*t)-exp(3*sin(t)))/(t-sin(t))","0",3),
+        ):
+            result=client.post("/api/v1/limit",json={"expression":expr,"variable":"t","point":point,"direction":"both"})
+            assert result.status_code==200,result.text
+            body=result.json()
+            assert body["success"] is True,body
+            assert sp.simplify(sp.sympify(body["result_text"])-want)==0,body

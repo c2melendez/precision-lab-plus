@@ -1,7 +1,7 @@
 name: SCI LER native Plus consolidated regression
 on:
   push:
-    branches: [sci/ler-native-tr324-consolidated-20261202, sci/dep09-ler-observer-h1c-20261203, sci/ler-reconcile-native-20261203, sci/ler-lm-mt-plus-20261203]
+    branches: [sci/ler-native-tr324-consolidated-20261202, sci/dep09-ler-observer-h1c-20261203, sci/ler-reconcile-native-20261203, sci/ler-lm-mt-plus-20261203, sci/ler-lm-mt-final-plus-20261203]
     paths:
       - 'backend/tests/test_ler_ec_e_native.py'
       - 'backend/tests/test_log_matrix_ev_l01_l14.py'

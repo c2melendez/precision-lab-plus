@@ -91,7 +91,7 @@ class BatchV2Tests(unittest.TestCase):
         rows, digest = ler_fixture(ROOT)
         self.assertEqual(len(rows),540)
         self.assertEqual(digest,"bb7030e28f11b2bfb61b6c7d64e3d4e1c758702cc15d2d0cffc0304433fd4912")
-        self.assertEqual(sum(len(ids) for s in LER_MANIFEST.values() for ids in s.values()),240)
+        self.assertEqual(sum(len(ids) for s in LER_MANIFEST.values() for ids in s.values()),255)
         xml = """<testsuite>
         <testcase classname="tests.test_ler_ec_l_native" name="test_exact[EC-L-01]"/>
         <testcase classname="tests.test_ler_ec_l_native" name="test_ec_l_10_restricted_identity"/>
