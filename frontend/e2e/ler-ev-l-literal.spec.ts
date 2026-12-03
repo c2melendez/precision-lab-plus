@@ -57,7 +57,7 @@ for (const [id,expected] of cases) {
       await expect(alert).toBeVisible();
       await expect(alert).toContainText("DOMAIN_ERROR");
     }else{
-      expect(body.success).toBe(true);
+      expect(body.success,JSON.stringify({f,serialized,request,body})).toBe(true);
       expect(numericLatex(body.result_latex)).toBeCloseTo(expected,12);
       expect(body.result_approx).toBeCloseTo(expected,12);
       if(!Number.isInteger(expected))expect(body.result_latex).toMatch(/frac|\//);
@@ -65,7 +65,17 @@ for (const [id,expected] of cases) {
       await expect(math).toBeVisible();
       const text=(await math.textContent())?.replace(/−/g,"-")??"";
       if(Number.isInteger(expected))expect(text).toBe(String(expected));
-      else expect(text.replace(/\s/g,"")).toBe(body.result_text.replace(/\//g,"").replace(/\s/g,""));
+      else {
+        // The HTML layout lists denominator before numerator. Read semantic
+        // MathML, preserving numerator/denominator order and exact rationals.
+        const fraction=page.locator('[aria-live="polite"] .a11y-scale-result-lg .katex-mathml mfrac').last();
+        await expect(fraction).toHaveCount(1);
+        const children=await fraction.locator(":scope > *").allTextContents();
+        expect(children).toHaveLength(2);
+        const pair=children.map(x=>x.replace(/\s|\u200b/g,""));
+        expect(pair.every(x=>/^-?\d+$/.test(x))).toBe(true);
+        expect(Number(pair[0])/Number(pair[1])).toBeCloseTo(expected,12);
+      }
       await expect(page.getByRole("alert")).toHaveCount(0);
     }
     expect(errors).toEqual([]);
