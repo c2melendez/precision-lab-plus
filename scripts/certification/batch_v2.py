@@ -64,6 +64,11 @@ def trig_fixture(root):
 # Exact pytest suite/function/ID manifest. Only reviewed native HTTP witnesses.
 # Do not infer coverage from a range, source-only test or another matrix's IDs.
 LER_MANIFEST = {
+    "test_log_matrix_ev_l01_l14": {"test_ev_case": [f"EV-L-{i:02d}" for i in range(1,15)]},
+    "test_log_exp_matrix_ev_e01_l14": {"test_ev_case": [f"EV-E-{i:02d}" for i in range(1,15)]},
+    "test_log_exp_matrix_ev_m01_l13": {"test_ev_case": [f"EV-M-{i:02d}" for i in range(1,14)]},
+    "test_log_exp_matrix_ev_t01_l12": {"test_ev_case": [f"EV-T-{i:02d}" for i in range(1,13)]},
+    "test_radical_matrix_ev_r01_l14": {"test_ev_case": [f"EV-R-{i:02d}" for i in range(1,15)]},
     "test_ler_ec_l_native": {
         "test_exact": [f"EC-L-{i:02d}" for i in range(1,10)],
         "test_transcendental": ["EC-L-11","EC-L-12"],
@@ -187,6 +192,8 @@ def observations(xml, ids, matrix='MV153'):
         if matrix in ("TR324", "LER"):
             item["evidence_role"] = role
         if matrix == "LER" and matches:
+            if next(iter(matches)) in {"EV-L-12","EV-L-14","EV-T-11"}:
+                item["evidence_role"] = "contract_negative"
             item["channel"] = "HTTP"
             item["layer"] = "native_backend"
             item["oracle_scope"] = "reviewed_test_assertions_not_adjudicated"

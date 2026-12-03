@@ -91,7 +91,7 @@ class BatchV2Tests(unittest.TestCase):
         rows, digest = ler_fixture(ROOT)
         self.assertEqual(len(rows),540)
         self.assertEqual(digest,"bb7030e28f11b2bfb61b6c7d64e3d4e1c758702cc15d2d0cffc0304433fd4912")
-        self.assertEqual(sum(len(ids) for s in LER_MANIFEST.values() for ids in s.values()),56)
+        self.assertEqual(sum(len(ids) for s in LER_MANIFEST.values() for ids in s.values()),123)
         xml = """<testsuite>
         <testcase classname="tests.test_ler_ec_l_native" name="test_exact[EC-L-01]"/>
         <testcase classname="tests.test_ler_ec_l_native" name="test_ec_l_10_restricted_identity"/>
@@ -120,6 +120,26 @@ class BatchV2Tests(unittest.TestCase):
         self.assertEqual(row_state(mapped["EC-E-02"]),"REVIEW_NO_MAPPED_TEST")
         self.assertEqual(mapped["EC-L-01"][0]["channel"],"HTTP")
         self.assertEqual(len(other),6)
+
+    def test_ler_ev_id_attribution_preserves_domain_and_matrix_namespace(self):
+        xml = """<testsuite>
+        <testcase classname="tests.test_log_matrix_ev_l01_l14" name="test_ev_case[EV-L-12]"/>
+        <testcase classname="tests.test_log_exp_matrix_ev_e01_l14" name="test_ev_case[EV-E-01]"/>
+        <testcase classname="tests.test_log_exp_matrix_ev_t01_l12" name="test_ev_case[EV-L-12]"/>
+        <testcase classname="tests.test_radical_matrix_ev_r01_l14" name="test_ev_case[EV-R-13]"><failure/></testcase>
+        <testcase classname="tests.test_log_exp_matrix_ev_m01_l13" name="test_ev_case[EV-M-01]"><skipped/></testcase>
+        <testcase classname="tests.test_log_matrix_ev_l01_l14" name="test_ev_case"/>
+        </testsuite>"""
+        with tempfile.TemporaryDirectory() as temp:
+            path=Path(temp)/"report.xml"
+            path.write_text(xml)
+            mapped,other=observations(path,["EV-L-12","EV-E-01","EV-R-13","EV-M-01"],"LER")
+        self.assertEqual(row_state(mapped["EV-L-12"]),"REVIEW_TEST_OK")
+        self.assertEqual(mapped["EV-L-12"][0]["evidence_role"],"contract_negative")
+        self.assertEqual(row_state(mapped["EV-E-01"]),"REVIEW_TEST_OK")
+        self.assertEqual(row_state(mapped["EV-R-13"]),"FAIL_OBSERVED")
+        self.assertEqual(row_state(mapped["EV-M-01"]),"REVIEW_SKIPPED")
+        self.assertEqual(len(other),2)
 
     def test_ler_report_never_certifies(self):
         from batch_v2 import report

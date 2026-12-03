@@ -1,13 +1,14 @@
 """Trigonometry-adjacent matrix EV-L-01..14: logarithms over HTTP evaluate.
 
 Plus accepts `log(x, b)` for base-b logarithms and simplifies ratios exactly
-(log(8,4) = 3/2). EV-L-09 is covered by test_ev_l_product_of_base_logs through
+(log(8,4) = 3/2). EV-L-09 is covered by test_ev_case through
 both ASCII and literal LaTeX inputs; retain the exact symbolic result and
 numerical parity assertions in that test.
 """
 from pathlib import Path
 import gzip
 
+import pytest
 import sympy as sp
 from fastapi.testclient import TestClient
 
@@ -40,55 +41,57 @@ def test_ev_l_source_rows_present():
         assert _row(f"EV-L-{i:02d}"), f"EV-L-{i:02d} row missing"
 
 
-def test_ev_l_exact_values():
-    cases = [
-        ("ln(E**3)", 3),
-        ("log(8,2)", 3),
-        ("log(0.001,10)", -3),
-        ("log(1/27,3)", -3),
-        ("log(8,4)", sp.Rational(3, 2)),
-        ("log(2,8)", sp.Rational(1, 3)),
-        ("ln(sqrt(E))", sp.Rational(1, 2)),
-    ]
+EXACT = {
+    "EV-L-01": ("ln(E**3)", 3),
+    "EV-L-02": ("log(8,2)", 3),
+    "EV-L-03": ("log(0.001,10)", -3),
+    "EV-L-04": ("log(1/27,3)", -3),
+    "EV-L-06": ("log(8,4)", sp.Rational(3, 2)),
+    "EV-L-07": ("log(2,8)", sp.Rational(1, 3)),
+    "EV-L-10": ("ln(sqrt(E))", sp.Rational(1, 2)),
+}
+IDS = [f"EV-L-{i:02d}" for i in range(1,15)]
+
+@pytest.mark.parametrize("case_id", IDS, ids=IDS)
+def test_ev_case(case_id):
+    assert _row(case_id), case_id
     with TestClient(app) as client:
-        for expression, expected in cases:
+        if case_id in EXACT:
+            expression, expected = EXACT[case_id]
             payload = _evaluate(client, expression)
-            assert sp.simplify(_value(payload) - expected) == 0, (expression, payload)
+            assert sp.simplify(_value(payload) - expected) == 0, payload
+        elif case_id == "EV-L-05":
+            payload = _evaluate(client, "ln(2)")
+            assert payload["success"] is True, payload
+            assert abs(payload["result_approx"] - 0.693147181) <= 5e-10, payload
+        elif case_id == "EV-L-08":
+            payload = _evaluate(client, "log(3,2)")
+            assert payload["success"] is True, payload
+            assert abs(payload["result_approx"] - 1.584962501) <= 5e-10, payload
+            assert sp.simplify(_value(payload) - sp.log(3)/sp.log(2)) == 0, payload
+        elif case_id == "EV-L-09":
+            ascii_payload = _evaluate(client, "log(3,2)*log(4,3)")
+            latex_payload = _evaluate(client, r"\log_{2}(3)\cdot\log_{3}(4)")
+            assert sp.simplify(_value(ascii_payload) - 2) == 0, ascii_payload
+            assert sp.simplify(_value(latex_payload) - 2) == 0, latex_payload
+        elif case_id == "EV-L-11":
+            payload = _evaluate(client, "ln(10^50)")
+            assert abs(payload["result_approx"] - 115.12925465) <= 5e-8, payload
+            assert sp.simplify(_value(payload) - 50 * sp.log(10)) == 0, payload
+        elif case_id == "EV-L-12":
+            payload = _evaluate(client, "ln(0)")
+            assert payload["success"] is False and payload["error_code"] == "DOMAIN_ERROR", payload
+        elif case_id == "EV-L-13":
+            payload = _evaluate(client, "ln(-1)")
+            assert sp.simplify(_value(payload) - sp.I * sp.pi) == 0, payload
+        elif case_id == "EV-L-14":
+            for expression in ("log(5,1)", "log(5,0)", "log(5,-2)"):
+                payload = _evaluate(client, expression)
+                assert payload["success"] is False, payload
+                assert payload["error_code"] == "DOMAIN_ERROR", payload
+                diagnostic = str(payload).lower()
+                assert "base" in diagnostic or "logaritmo" in diagnostic, payload
+        else:
+            pytest.fail(f"Unimplemented frozen witness {case_id}")
 
 
-def test_ev_l_approximations():
-    with TestClient(app) as client:
-        ln2 = _evaluate(client, "ln(2)")
-        log23 = _evaluate(client, "log(3,2)")
-        big = _evaluate(client, "ln(10^50)")
-    assert abs(ln2["result_approx"] - 0.693147181) <= 5e-10, ln2
-    assert abs(log23["result_approx"] - 1.584962501) <= 5e-10, log23
-    assert abs(big["result_approx"] - 115.12925465) <= 5e-8, big
-    assert sp.simplify(_value(big) - 50 * sp.log(10)) == 0, big
-
-
-def test_ev_l_product_of_base_logs():
-    with TestClient(app) as client:
-        ascii_payload = _evaluate(client, "log(3,2)*log(4,3)")
-        latex_payload = _evaluate(client, r"\log_{2}(3)\cdot\log_{3}(4)")
-    assert sp.simplify(_value(ascii_payload) - 2) == 0, ascii_payload
-    assert sp.simplify(_value(latex_payload) - 2) == 0, latex_payload
-
-
-def test_ev_l_undefined_complex_and_invalid_base():
-    with TestClient(app) as client:
-        zero = _evaluate(client, "ln(0)")
-        negative = _evaluate(client, "ln(-1)")
-        bad_bases = [
-            _evaluate(client, "log(5,1)"),
-            _evaluate(client, "log(5,0)"),
-            _evaluate(client, "log(5,-2)"),
-        ]
-    assert zero["success"] is False and zero["error_code"] == "DOMAIN_ERROR", zero
-    assert negative["success"] is True, negative
-    assert sp.simplify(_value(negative) - sp.I * sp.pi) == 0, negative
-    for bad_base in bad_bases:
-        assert bad_base["success"] is False, bad_base
-        assert bad_base["error_code"] == "DOMAIN_ERROR", bad_base
-        diagnostic = str(bad_base).lower()
-        assert "base" in diagnostic or "logaritmo" in diagnostic, bad_base

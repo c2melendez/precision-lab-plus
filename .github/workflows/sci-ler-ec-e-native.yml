@@ -4,6 +4,11 @@ on:
     branches: [sci/ler-native-tr324-consolidated-20261202, sci/dep09-ler-observer-h1c-20261203]
     paths:
       - 'backend/tests/test_ler_ec_e_native.py'
+      - 'backend/tests/test_log_matrix_ev_l01_l14.py'
+      - 'backend/tests/test_log_exp_matrix_ev_e01_l14.py'
+      - 'backend/tests/test_log_exp_matrix_ev_m01_l13.py'
+      - 'backend/tests/test_log_exp_matrix_ev_t01_l12.py'
+      - 'backend/tests/test_radical_matrix_ev_r01_l14.py'
       - 'backend/app/**'
       - '.github/workflows/sci-ler-ec-e-native.yml'
       - 'frontend/package*.json'
@@ -34,11 +39,16 @@ jobs:
       - name: Execute native tests and generate observations
         run: |
           set +e
-          pytest -q tests/test_ler_ec_l_native.py tests/test_ler_ec_e_native.py tests/test_solve.py tests/test_trigonometry_cl_gr_batch.py tests/test_trig_degree_and_alias_parity.py tests/test_algebra114_as_par06.py tests/test_algebra114_as_rad.py tests/test_edcx_ed_b4_01_l34.py --junitxml=../ler-plus-ec-le.xml
+          pytest -q tests/test_log_matrix_ev_l01_l14.py tests/test_log_exp_matrix_ev_e01_l14.py tests/test_log_exp_matrix_ev_m01_l13.py tests/test_log_exp_matrix_ev_t01_l12.py tests/test_radical_matrix_ev_r01_l14.py tests/test_ler_ec_l_native.py tests/test_ler_ec_e_native.py tests/test_solve.py tests/test_trigonometry_cl_gr_batch.py tests/test_trig_degree_and_alias_parity.py tests/test_algebra114_as_par06.py tests/test_algebra114_as_rad.py tests/test_edcx_ed_b4_01_l34.py --junitxml=../ler-plus-ec-le.xml
           status=$?
           set -e
           cd ..
+          set +e
           python scripts/certification/batch_v2.py --matrix LER --product plus --xml ler-plus-ec-le.xml --output ler-plus-observations.json --sha "$GITHUB_SHA" --run "$GITHUB_RUN_ID" --attempt "$GITHUB_RUN_ATTEMPT" --exit-code "$status"
+          observed=$?
+          python scripts/certification/adjudicate.py --observation ler-plus-observations.json --xml ler-plus-ec-le.xml --output ler-plus-adjudication-review.json
+          review=$?
+          if [ "$observed" -ne 0 ] || [ "$review" -ne 0 ]; then exit 1; fi
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -46,4 +56,5 @@ jobs:
           path: |
             ler-plus-ec-le.xml
             ler-plus-observations.json
+            ler-plus-adjudication-review.json
           if-no-files-found: error
