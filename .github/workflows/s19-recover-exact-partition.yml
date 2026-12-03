@@ -1,4 +1,4 @@
-name: SCI S19 recover remaining 75 exact names
+name: SCI S19 recover remaining 35 exact names
 on:
   push:
     branches: [sci/s19-recovery-46940337143-exact]
@@ -51,12 +51,18 @@ jobs:
           run-id: 47055733811
           github-token: ${{ github.token }}
           path: second
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: s19-recovered-exact-*
+          run-id: 47065192435
+          github-token: ${{ github.token }}
+          path: third
       - name: Validate actual prior receipts and choose only missing names
         id: plan
         working-directory: target/backend
         run: |
           set -euo pipefail
-          matrix="$(python ../../harness/qa/s19/recover_exact_partition.py plan ../../preflight ../../prior ../../previous ../../second)"
+          matrix="$(python ../../harness/qa/s19/recover_exact_partition.py plan ../../preflight ../../prior ../../previous ../../second ../../third)"
           echo "matrix=$matrix" >> "$GITHUB_OUTPUT"
           echo "$matrix"
   recover:
@@ -153,9 +159,15 @@ jobs:
           run-id: 47055733811
           github-token: ${{ github.token }}
           path: second
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: s19-recovered-exact-*
+          run-id: 47065192435
+          github-token: ${{ github.token }}
+          path: third
       - name: Reconcile exact original inventory with recovered actual receipts
         working-directory: target/backend
-        run: python ../../harness/qa/s19/recover_exact_partition.py combine ../../prior ../../recovered ../../preflight ../../aggregate/aggregate.json ../../previous ../../second
+        run: python ../../harness/qa/s19/recover_exact_partition.py combine ../../prior ../../recovered ../../preflight ../../aggregate/aggregate.json ../../previous ../../second ../../third
       - uses: actions/upload-artifact@v4
         with:
           name: s19-recovered-aggregate-review-required
