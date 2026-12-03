@@ -15,7 +15,9 @@ SOURCE_RUN = 46940337143
 SOURCE_JOB = 143677316457
 DIGEST = "83f40e266ae96436da7a1a32a40d1343e46058f813e4a145a9c98d523ade2091"
 MISSING = "parsing-01"
-CHUNK = 50
+CHUNK = 25
+PREVIOUS_RUN = "47049486489"
+PREVIOUS_INDICES = {3,4,5,6,7}
 
 sys.path.insert(0, str(Path.cwd().parent / "qa/s19"))
 from shard_mutmut import (identity, load_preflight, partition_members, require,
@@ -46,7 +48,8 @@ def validate_prior(prior, preflight, expected, plan, members):
 def chunks(plan):
     names=plan[MISSING]
     require(len(names)==len(set(names)) and names, "Invalid missing membership")
-    return [names[i:i+CHUNK] for i in range(0,len(names),CHUNK)]
+    require(len(names)==400, 'Unexpected historical partition size')
+    return [names[i:i+CHUNK] for i in range(0,150,CHUNK)]
 
 def recover(index, output, preflight_dir):
     preflight, expected, plan, _=context(preflight_dir)
@@ -71,27 +74,42 @@ def recover(index, output, preflight_dir):
     require(all(v=="not checked" for k,v in inventory.items() if k not in names),"Unexpected execution outside chunk")
     require(rc==0 and all(inventory[k] in TERMINAL for k in names),"Incomplete chunk; preserve receipt")
 
-def combine(prior_dir,recovery_dir,preflight_dir,output):
+def validate_recovery(row, names, preflight, expected, run):
+    require(row["schema"]==1 and row["authority"]=="RECOVERY_ONLY_NO_PASS" and row["source_run"]==SOURCE_RUN and row["source_job"]==SOURCE_JOB and row["parent_shard"]==MISSING,"Wrong recovery origin")
+    require(row["identity"]==preflight["identity"] and row["preflight_inventory_sha256"]==DIGEST and row["patterns"]==names and row["exit_code"]==0,"Recovery identity/filter drift")
+    require(row["recovery_run"]==run and row["recovery_attempt"]=="1","Recovery run/attempt mismatch")
+    inv=row["inventory"]
+    require(set(inv)==set(expected) and set(inv.values())<=STATUSES,"Wrong recovered universe/status")
+    require(all(inv[k] in TERMINAL for k in names),"Incomplete recovery")
+    require(all(v=="not checked" for k,v in inv.items() if k not in names),"Out-of-chunk execution")
+    return {k:inv[k] for k in names}
+
+def prior_recovery(directory,preflight,expected,plan):
+    rows=load_rows(directory,"recovery.json")
+    by={r["index"]:r for r in rows}
+    require(len(rows)==len(by)==5 and set(by)==PREVIOUS_INDICES,"Missing/extra prior recovery")
+    restored={}
+    for i,row in by.items():
+        part=validate_recovery(row,plan[MISSING][i*50:(i+1)*50],preflight,expected,PREVIOUS_RUN)
+        require(not set(restored)&set(part),"Prior overlap")
+        restored.update(part)
+    return restored
+
+def combine(prior_dir,recovery_dir,preflight_dir,output,previous_dir):
     preflight,expected,plan,members=context(preflight_dir)
     prior=load_rows(prior_dir,"shard.json")
     validate_prior(prior,preflight,expected,plan,members)
+    restored={k:"not checked" for k in expected}
+    restored.update(prior_recovery(previous_dir,preflight,expected,plan))
     records=load_rows(recovery_dir,"recovery.json")
     groups=chunks(plan)
     by={r["index"]:r for r in records}
     require(len(by)==len(records)==len(groups) and set(by)==set(range(len(groups))),"Missing/duplicate recovery chunks")
-    restored={k:"not checked" for k in expected}
     for index,names in enumerate(groups):
-        row=by[index]
-        require(row["schema"]==1 and row["authority"]=="RECOVERY_ONLY_NO_PASS" and row["source_run"]==SOURCE_RUN and row["source_job"]==SOURCE_JOB and row["parent_shard"]==MISSING,"Wrong recovery origin")
-        require(row["identity"]==preflight["identity"] and row["preflight_inventory_sha256"]==DIGEST and row["patterns"]==names and row["exit_code"]==0,"Recovery identity/filter drift")
-        require(row["recovery_run"]==os.environ["GITHUB_RUN_ID"] and row["recovery_attempt"]==os.environ["GITHUB_RUN_ATTEMPT"],"Recovery run/attempt mismatch")
-        inv=row["inventory"]
-        require(set(inv)==set(expected) and set(inv.values())<=STATUSES,"Wrong recovered universe/status")
-        require(all(inv[k] in TERMINAL for k in names),"Incomplete recovery")
-        require(all(v=="not checked" for k,v in inv.items() if k not in names),"Out-of-chunk execution")
-        for k in names:
+        part=validate_recovery(by[index],names,preflight,expected,os.environ["GITHUB_RUN_ID"])
+        for k,value in part.items():
             require(restored[k]=="not checked","Duplicate recovered mutant")
-            restored[k]=inv[k]
+            restored[k]=value
     # A composite receipt derives only from complete actual subpartition receipts.
     # Preserve provenance separately; it is not an original run/job receipt.
     composite={"schema":2,"shard":MISSING,"identity":preflight["identity"],"exit_code":0,
@@ -99,7 +117,7 @@ def combine(prior_dir,recovery_dir,preflight_dir,output):
     result=aggregate(prior+[composite],TARGET,preflight_dir)
     result["recovery_provenance"]={"source_run":SOURCE_RUN,"source_failed_job":SOURCE_JOB,
                                    "recovery_run":os.environ["GITHUB_RUN_ID"],"recovery_attempt":os.environ["GITHUB_RUN_ATTEMPT"],
-                                   "restored_partition":MISSING,"chunks":len(groups),"acceptance":"REVIEW_REQUIRED"}
+                                   "restored_partition":MISSING,"previous_recovery_run":PREVIOUS_RUN,"previous_chunks":sorted(PREVIOUS_INDICES),"chunks":len(groups),"acceptance":"REVIEW_REQUIRED"}
     output.parent.mkdir(parents=True,exist_ok=True)
     output.write_text(json.dumps(result,indent=2,sort_keys=True)+"\n")
     print("S19_RECOVERED_AGGREGATE "+json.dumps({k:v for k,v in result.items() if k!="mutants"}))
@@ -107,18 +125,19 @@ def combine(prior_dir,recovery_dir,preflight_dir,output):
 def main():
     p=argparse.ArgumentParser()
     sub=p.add_subparsers(dest="action",required=True)
-    a=sub.add_parser("plan");a.add_argument("preflight",type=Path);a.add_argument("prior",type=Path)
+    a=sub.add_parser("plan");a.add_argument("preflight",type=Path);a.add_argument("prior",type=Path);a.add_argument("previous",type=Path)
     a=sub.add_parser("recover");a.add_argument("index",type=int);a.add_argument("output",type=Path);a.add_argument("preflight",type=Path)
-    a=sub.add_parser("combine");a.add_argument("prior",type=Path);a.add_argument("recovered",type=Path);a.add_argument("preflight",type=Path);a.add_argument("output",type=Path)
+    a=sub.add_parser("combine");a.add_argument("prior",type=Path);a.add_argument("recovered",type=Path);a.add_argument("preflight",type=Path);a.add_argument("output",type=Path);a.add_argument("previous",type=Path)
     args=p.parse_args()
     if args.action=="plan":
         pf,expected,plan,members=context(args.preflight)
         validate_prior(load_rows(args.prior,"shard.json"),pf,expected,plan,members)
+        prior_recovery(args.previous,pf,expected,plan)
         print(json.dumps({"index":list(range(len(chunks(plan))))}))
     elif args.action=="recover":
         recover(args.index,args.output,args.preflight)
     else:
-        combine(args.prior,args.recovered,args.preflight,args.output)
+        combine(args.prior,args.recovered,args.preflight,args.output,args.previous)
 
 if __name__=="__main__":
     main()
