@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": 665,
+  "revision": 666,
   "repository": "c2melendez/precision-lab-plus",
   "canonical_branch": "qa/syntax-audit-in625-a1",
   "technical_baseline_sha": "fe90cd2729a09fabfe7a2d5a22223902b20cd496",
@@ -32,9 +32,9 @@
     }
   },
   "next_action": {
-    "id": "LER-IN-RMT-DIAGNOSE",
+    "id": "LER-LM-LER-DIAGNOSE",
     "status": "IN_PROGRESS",
-    "action": "Revisar IN-R/M/T run47026562064; corregir por dominio/intervalo; preservar #65 y recuperar S19 sin duplicar campaña."
+    "action": "Revisar LM-L/E/R run47040039996, preservar hipótesis y laterales; recuperar S19 sin duplicar campaña."
   },
   "blockers": [
     {
@@ -77,7 +77,7 @@
     "qa/certification/GLOBAL_CERTIFICATION_DASHBOARD.md",
     "qa/certification/BATCH_80_01.md"
   ],
-  "updated_utc": "2026-12-03T03:18:41Z",
+  "updated_utc": "2026-12-03T05:06:15Z",
   "evidence": {
     "cumulative": {
       "gate": "cumulative",
@@ -1503,6 +1503,61 @@
         "IN_M": 9,
         "IN_T": 7
       },
+      "status": "IN_PROGRESS"
+    },
+    "ler_in_rmt_and_lm_ler": {
+      "lite": {
+        "pr": 102,
+        "head_sha": "e1585da4a23712566e0bffcad7970df70c5d0fb3",
+        "checkout_sha": "7cb9846fb015356d1f5e69887d943a2642ab164f",
+        "integrated_sha": "afb27fb06ac5a72e99ccc16fad7dfb6d3d9facd1",
+        "tree_identical": true,
+        "workflows_success": 16,
+        "run_id": 47037837097,
+        "job_id": 144018406605,
+        "artifact_id": 15687410291,
+        "artifact_sha256": "77d71ec49aeceebf379c303e9b26811b125107bc7649f7b034069b1f360da9f4",
+        "artifact_verified": false,
+        "counts": {
+          "REVIEW_TEST_OK": 179,
+          "REVIEW_NO_MAPPED_TEST": 361
+        },
+        "cumulative_run_id": 47037837196,
+        "tests_passed": 3346,
+        "expected_fail": 10,
+        "todo": 34,
+        "certification_pass_count": 0,
+        "next_pr": 103,
+        "next_sha": "9cc9215b9ef1828cafa35b14f9c0d4104e82fe14",
+        "next_run_id": 47040118799
+      },
+      "plus": {
+        "head_sha": "5ba9c0998933dfe4a16bd22b9d45d81c584bf15a",
+        "run_id": 47037961963,
+        "job_id": 144018835723,
+        "tests_passed": 327,
+        "xfailed": 4,
+        "artifact_id": 15686546700,
+        "artifact_sha256": "e29095373cee542f34e6e48efc619ad34e2735a6854287cc3fc89ef73417c2ac",
+        "ui_job_id": 144018835891,
+        "ui_passed": 50,
+        "ui_artifact_id": 15687180857,
+        "artifact_verified": false,
+        "s19_run_id": 46940337143,
+        "s19_status": "FAIL_INFRA_SHUTDOWN_PARSING_01",
+        "next_sha": "0a423b09be1939c5db6e866e8cafc069fbe69503",
+        "next_run_id": 47040039996,
+        "certification_pass_count": 0
+      },
+      "new_test_ids": {
+        "LM_L": 15,
+        "LM_E": 15,
+        "LM_R": 15
+      },
+      "deferred": [
+        "LM-E-02",
+        "LM-E-05"
+      ],
       "status": "IN_PROGRESS"
     }
   },
