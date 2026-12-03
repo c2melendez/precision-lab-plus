@@ -1,5 +1,5 @@
 import unittest
-from source_census import scan_text, census, ROOT
+from source_census import scan_text, census, ROOT, mapped_ler_ids
 
 class SourceCensusTests(unittest.TestCase):
     def test_first_cell_only_and_recording_section(self):
@@ -17,6 +17,26 @@ class SourceCensusTests(unittest.TestCase):
         self.assertTrue(all(g["example_scope_ok"] for g in result["matrices"].values()))
         for k in ("contractual_denominator","contractual_pass_count","global_percentage","net_accepted_delta"):
             self.assertIsNone(result[k])
+
+    def test_family_and_namespace_projection(self):
+        result=census(ROOT)
+        self.assertEqual(result["namespaced_unique_source_ids"],3451)
+        for matrix in result["matrices"].values():
+            self.assertEqual(sum(r["source_cases"] for r in matrix["source_families"].values()),
+                             matrix["candidate_case_rows"])
+        ler=result["matrices"]["LER"]
+        self.assertEqual(ler["declared_native_witnesses"],255)
+        self.assertEqual(ler["without_declared_witness"],285)
+        self.assertEqual(sum(f["declared_native_witnesses"] for f in ler["source_families"].values()),255)
+        self.assertTrue(all(f["contractual_accepted"] is None for f in ler["source_families"].values()))
+        self.assertEqual(ler["source_families"]["LM-V"]["declared_native_witnesses"],0)
+        self.assertIsNone(result["local_authority_inventory"]["contractual_scope_complete"])
+
+    def test_manifest_shape_and_duplicate_rejection(self):
+        self.assertEqual(mapped_ler_ids({"suite":["LM-M-01"]}),{"LM-M-01"})
+        self.assertEqual(mapped_ler_ids({"module":{"test":["LM-M-01"]}}),{"LM-M-01"})
+        with self.assertRaises(ValueError):
+            mapped_ler_ids({"a":["LM-M-01"],"b":["LM-M-01"]})
 
 if __name__=="__main__":
     unittest.main()

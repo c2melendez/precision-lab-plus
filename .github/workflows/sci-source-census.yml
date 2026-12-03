@@ -1,7 +1,7 @@
 name: SCI macro source census diagnostic
 on:
   push:
-    branches: [sci/dep12-source-census-20261203]
+    branches: [sci/dep12-source-census-20261203, sci/dep12-family-authority-census-20261203]
     paths:
       - 'scripts/certification/source_census.py'
       - 'scripts/certification/test_source_census.py'
