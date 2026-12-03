@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": 672,
+  "revision": 673,
   "repository": "c2melendez/precision-lab-plus",
   "canonical_branch": "qa/syntax-audit-in625-a1",
   "technical_baseline_sha": "fe90cd2729a09fabfe7a2d5a22223902b20cd496",
@@ -32,9 +32,9 @@
     }
   },
   "next_action": {
-    "id": "SCI-DEP04-STRUCTURED-AUTHORITY-RECONCILIATION",
+    "id": "SCI-DEP04-HISTORICAL-SCOPE-ADJUDICATION",
     "status": "IN_PROGRESS",
-    "action": "Preserve candidate 0191299 with native 305 positive IDs and archive-verified intake 47164678341; reconcile canonical continuity and PR65/68/70 without restarting active S19 47152877197. Review original acceptance authorities and scope, no inferred PASS."
+    "action": "Preserve consolidated f2bcdb9; do not restart active S19 47152877197. After terminal result, reconcile parsing-01 receipt and compare applicable inputs; update PR65 only with canonical lease and gates. Historical 67/67 refs verified, no new acceptance."
   },
   "blockers": [
     {
@@ -77,7 +77,7 @@
     "qa/certification/GLOBAL_CERTIFICATION_DASHBOARD.md",
     "qa/certification/BATCH_80_01.md"
   ],
-  "updated_utc": "2026-12-03T17:39:25Z",
+  "updated_utc": "2026-12-03T21:57:08Z",
   "evidence": {
     "cumulative": {
       "gate": "cumulative",
@@ -1246,10 +1246,13 @@
     },
     "stem08_latest": {
       "decision": "MEASURE",
-      "pace_blob": "db64066301cec60c86ee3c2f7491994e821357d7",
-      "coordinator_sha": "abd9c8fd7a4c6133e97fd07df0f45ebee42d7e1b",
       "windows": 0,
-      "result_sha256": "bb47a559aa0abca95a077677139d2ed89624e7471c26116ed5022ba939881b3f"
+      "coordinator_sha": "4fe888922ecfb4f2ee505650ad53ef6750b45e44",
+      "pace_blob": "8b478becb00e559c14966b3f3873b2869bae1b52",
+      "blob_hash_verified": true,
+      "observations_sha256": "829e9704ae2d587d34d8c8c69cbb8e3b90467019eceead92d6a930853c2c790c",
+      "result_sha256": "bb47a559aa0abca95a077677139d2ed89624e7471c26116ed5022ba939881b3f",
+      "authority": "DIAGNOSTIC_ONLY_NO_PASS_NO_REUSE"
     },
     "ler_ec_m_integrated_systems": {
       "product": "lite",
@@ -1945,6 +1948,73 @@
         "eligible_pace_windows": 0,
         "new_pass": 0
       }
+    },
+    "sci_dep04_historical_scope_20261203": {
+      "authority": "HISTORICAL_REFERENCE_ONLY_NO_PASS_NO_REUSE",
+      "lite": {
+        "integrated_pr": 115,
+        "merge": "7c30218032ad3bca172fcb1aef5e2093daaa4ba5",
+        "tested_pr_checkout": "ae29e6e1539088696bdac1fa098e67631d92b473",
+        "pr_workflows_success": 18,
+        "canonical_ler_run": 47211411371,
+        "canonical_ler_job": 144629495803,
+        "positive": 305,
+        "unmapped": 235,
+        "native_tests_passed": 382,
+        "overlap_passed": 2,
+        "canonical_ler_artifact": 15778085360,
+        "canonical_ler_artifact_sha256": "c5f285cb2e35d71cc7a58db4cccd9812b03115c5c877b50c841a39f9b550e3fe",
+        "history_candidate": "70692d71f66db4577d87f3f4dae9131cf589082d",
+        "history_commit": "86826905b17e2170def5f267631f2f4d22da06f7",
+        "history_blob": "1d759cd95ecd9b93321fdc0dc9139c53d4e12fb8",
+        "history_run": 47211969649,
+        "history_job": 144631441232,
+        "history_artifact": 15778125357,
+        "history_artifact_sha256": "4d20b82001cfdea412bea29f40ac8c8dd17afd0a7eac726a6c1210515bb52fc3",
+        "history_ids": 67,
+        "history_positive_now": 67,
+        "history_run_metadata_verified": 15,
+        "history_regression_tests": 28,
+        "history_candidate_state": "VERIFIED_NOT_INTEGRATED",
+        "canonical_push_pending": [
+          47211411411
+        ]
+      },
+      "plus": {
+        "native_candidate": "b7792fe79b1b6c756e071a0b1782f3ef40258514",
+        "native_run": 47159744828,
+        "positive": 305,
+        "unmapped": 235,
+        "history_candidate": "c0b53e9ddc6f02079693b19908fe7dedb577b140",
+        "history_commit": "2d8b1505bb567d8c7c2f3a0b0ad77fc7cc76c7a7",
+        "history_blob": "2af4e4effdb837d5f15cc7c7f6eca5782c3c245f",
+        "history_run": 47211993535,
+        "history_job": 144631530642,
+        "history_artifact": 15777068945,
+        "history_artifact_sha256": "bbe47a3297b57806a318b3cc09f75cebe76119652824f12814f79a544400cfe1",
+        "history_ids": 67,
+        "history_positive_now": 67,
+        "history_run_metadata_verified": 20,
+        "history_regression_tests": 28,
+        "reconciled_candidate": "f2bcdb98f4060e32c4dcb55e0c36c351262bf262",
+        "reconciled_branch": "sci/dep11-reconciled-plus-20261203",
+        "pr65_status": "OPEN_NOT_UPDATED_TO_AVOID_DUPLICATE_S19",
+        "active_s19": 47152877197,
+        "parsing_01_missing_receipt": true
+      },
+      "macro": {
+        "source_ids": 3451,
+        "contractual_denominator": null,
+        "contractual_accepted_count": null,
+        "new_pass": 0,
+        "eligible_pace_windows": 0,
+        "pace_decision": "MEASURE"
+      },
+      "limitations": [
+        "historical metadata only, no raw historical logs reviewed in this intervention",
+        "new historical report ZIP metadata only; original native archive bytes reconstructed in CI",
+        "no transfer of historical PASS_SCOPED or new acceptance"
+      ]
     }
   },
   "pending_tr324_v2": {
