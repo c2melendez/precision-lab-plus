@@ -1,0 +1,48 @@
+name: SCI LER EV-L literal UI diagnostic
+on:
+  push:
+    branches: [sci/dep04-ev-l-ui-plus-20261203]
+    paths: ['frontend/e2e/ler-ev-l-literal.spec.ts', '.github/workflows/sci-ler-ev-l-literal-ui.yml']
+  pull_request:
+    paths: ['frontend/e2e/ler-ev-l-literal.spec.ts', '.github/workflows/sci-ler-ev-l-literal-ui.yml']
+permissions:
+  contents: read
+jobs:
+  literal-ui:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: backend/requirements.txt
+      - name: Install backend dependencies
+        working-directory: backend
+        run: pip install -r requirements.txt
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Install app dependencies
+        working-directory: frontend/
+        run: npm ci
+      - name: Install existing Playwright runner
+        working-directory: frontend/
+        run: npm install --no-save --package-lock=false @playwright/test@1.63.0 @axe-core/playwright@4.13.0
+      - name: Install Chromium
+        working-directory: frontend/
+        run: npx playwright install --with-deps chromium
+      - name: Execute literal UI against native product
+        working-directory: frontend/
+        run: PLAYWRIGHT_JUNIT_OUTPUT_FILE=ler-ev-l-ui.xml npx playwright test e2e/ler-ev-l-literal.spec.ts --retries=0 --reporter=list,junit
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ler-ev-l-plus-literal-ui-diagnostic
+          path: |
+            frontend/ler-ev-l-ui.xml
+            frontend/test-results/
+          if-no-files-found: error
