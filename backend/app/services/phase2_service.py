@@ -321,6 +321,8 @@ def _affine_radical_inequality(rel, var):
     a negative range or discard the domain. Outside scope, defer normally.
     """
     reverse={"<":">",">":"<","<=":">=",">=":"<="}
+    if not isinstance(rel,sympy.core.relational.Relational):
+        return None
     op=rel.rel_op
     if op not in reverse or rel.free_symbols!={var} or rel.count_ops()>12:
         return None
@@ -369,6 +371,15 @@ def compute_inequality(inequality: sympy.core.relational.Relational, variable: s
     único símbolo libre de la expresión)."""
     var_symbol = _validate_variable(variable)
     warnings: List[str] = []
+
+    # A constant comparison may already be evaluated by SymPy. Its real
+    # solution set is all reals or empty, not a Relational with rel_op.
+    # Keep variable validation above this branch and do not coerce a
+    # symbolic or undecidable comparison with Python bool().
+    if inequality is sympy.S.true:
+        return InequalityResult(sympy.S.Reals, [])
+    if inequality is sympy.S.false:
+        return InequalityResult(sympy.S.EmptySet, [])
 
     affine_result=_affine_radical_inequality(inequality,var_symbol)
     if affine_result is not None:

@@ -29,3 +29,27 @@ def test_affine_radical_native(source,var,expected):
     assert result["success"] is True,result
     actual=sp.sympify(result["result_text"],locals={"Reals":sp.S.Reals,"EmptySet":sp.S.EmptySet})
     assert actual==expected,result
+
+
+@pytest.mark.parametrize("comparison,expected",[
+    (sp.S.true,sp.S.Reals),
+    (sp.S.false,sp.S.EmptySet),
+    (sp.Lt(2,3),sp.S.Reals),
+    (sp.Ge(-2,0),sp.S.EmptySet),
+    (sp.Le(sp.Rational(3,5),sp.Rational(3,5)),sp.S.Reals),
+    (sp.Gt(sp.Rational(3,5),sp.Rational(3,5)),sp.S.EmptySet),
+])
+def test_constant_relations_do_not_enter_affine_solver(comparison,expected):
+    from app.services.phase2_service import compute_inequality
+    from unittest.mock import patch
+    with patch("app.services.phase2_service._affine_radical_inequality",
+               side_effect=AssertionError("constant reached affine solver")):
+        result=compute_inequality(comparison,"t")
+    assert result.solution_set==expected
+    assert result.warnings==[]
+
+def test_constant_relation_preserves_variable_validation():
+    from app.services.phase2_service import compute_inequality
+    from app.services.parsing import ParseSecurityError
+    with pytest.raises(ParseSecurityError):
+        compute_inequality(sp.S.true,"x+y")
