@@ -44,8 +44,35 @@ def test_literal_derivative(case,literal,expression,oracle,order,points):
     locals_={"x":x,"abs":sp.Abs,"ln":sp.log}
     actual=sp.sympify(body["result_text"],locals=locals_)
     expected=sp.sympify(oracle,locals=locals_)
-    assert sp.simplify(actual-expected)==0,body
+    # Exact analytic identity; exponential normal form also proves tanh
+    # identities without weakening equality to sampled numerical agreement.
+    assert not actual.has(sp.Derivative),body
+    assert sp.simplify((actual-expected).rewrite(sp.exp))==0,body
     for point in points:
         v=float(expected.subs(x,point))
         assert float(actual.subs(x,point))==pytest.approx(v,rel=1e-8,abs=1e-8)
     assert body["result_latex"]
+
+
+@pytest.mark.parametrize("expression,variable,formula,points,singularity",[
+    ("ln(abs(x))","x","1/x",[-3,2],0),
+    ("ln(abs(3*t-6))","t","1/(t-2)",[-1,4],2),
+    ("ln(abs(-2*y+1))","y","-2/(-2*y+1)",[-1,2],0.5),
+])
+def test_real_log_absolute_affine_domain(expression,variable,formula,points,singularity):
+    v=sp.Symbol(variable,real=True)
+    expected=sp.sympify(formula,locals={variable:v})
+    with TestClient(app) as client:
+        payload={"expression":expression,"variable":variable,"order":1}
+        body=client.post("/api/v1/derivative",json=payload).json()
+        assert body["success"] is True,body
+        actual=sp.sympify(body["result_text"],locals={variable:v})
+        assert not actual.has(sp.Derivative),body
+        assert sp.simplify(actual-expected)==0,body
+        assert any("dominio real" in warning for warning in body["warnings"]),body
+        for point in points:
+            value=client.post("/api/v1/derivative",json=dict(payload,real_point=str(point))).json()
+            assert value["success"] is True,value
+            assert float(sp.sympify(value["result_text"]))==pytest.approx(float(expected.subs(v,point)),rel=1e-8,abs=1e-8)
+        undefined=client.post("/api/v1/derivative",json=dict(payload,real_point=str(singularity))).json()
+        assert undefined["success"] is False,undefined
