@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": 667,
+  "revision": 668,
   "repository": "c2melendez/precision-lab-plus",
   "canonical_branch": "qa/syntax-audit-in625-a1",
   "technical_baseline_sha": "fe90cd2729a09fabfe7a2d5a22223902b20cd496",
@@ -32,9 +32,9 @@
     }
   },
   "next_action": {
-    "id": "LER-LM-LER-DIAGNOSE",
+    "id": "SCI-DEP-CONSOLIDATE-VERIFIED-CANDIDATES",
     "status": "IN_PROGRESS",
-    "action": "Revisar LM-L/E/R run47040039996, preservar hipótesis y laterales; recuperar S19 sin duplicar campaña."
+    "action": "Consolidar PR70 seguridad, PR68 y PR65 sin perder reparaciones; comprobar S19 histórico y recuperación de 65 nombres, política y radical general; validar gates exactos."
   },
   "blockers": [
     {
@@ -77,7 +77,7 @@
     "qa/certification/GLOBAL_CERTIFICATION_DASHBOARD.md",
     "qa/certification/BATCH_80_01.md"
   ],
-  "updated_utc": "2026-12-03T08:10:01Z",
+  "updated_utc": "2026-12-03T08:20:55Z",
   "evidence": {
     "cumulative": {
       "gate": "cumulative",
@@ -1608,6 +1608,120 @@
       "causal_savings_seconds": null,
       "artifact_verified_locally": false,
       "certification_pass_delta": null
+    },
+    "sci_dep_recovery_generalization": {
+      "status": "CANDIDATE_VERIFIED_SCOPE_REVIEW_PENDING",
+      "stem_authority": {
+        "commit": "ae4df88d5017e101a597bbe612e1c0e1454fc4f8",
+        "prompt_blob": "4d8bb5ec942f6408257c8894f026d5bca0e9d3ce",
+        "exact_sha_attempt_1_preserved": true
+      },
+      "dep07": {
+        "lite": {
+          "sha": "ac623240d71ba0772530d2276cb5241aeb7d1582",
+          "run": 47065660269,
+          "job": 144111876484,
+          "tests": 5
+        },
+        "plus": {
+          "sha": "00ba54cd772dcde4b5f9dbef0846dcd475309370",
+          "run": 47065681082,
+          "job": 144111943618,
+          "tests": 5
+        },
+        "authority": "REVIEW_ONLY_NO_PASS",
+        "integrated": false
+      },
+      "dep08": {
+        "scope": "sqrt(A*x+B) comparison integer C, bounded exact integer coefficients and nonzero slope",
+        "lite": {
+          "sha": "443ccac59067ee3dd8486a9a654428f15042ca40",
+          "run": 47065396012,
+          "job": 144110970133,
+          "tests": 106
+        },
+        "plus": {
+          "sha": "db37ea11ace04fad008cad50f35ceebfbb082658",
+          "run": 47065530233,
+          "job": 144111436920,
+          "tests": 12
+        },
+        "integrated": false
+      },
+      "dep11": {
+        "open_lite": 24,
+        "open_plus": 41,
+        "compared_to_canonical": {
+          "lite": [
+            105,
+            103,
+            92,
+            69,
+            62,
+            59,
+            58,
+            57
+          ],
+          "plus": [
+            70,
+            68,
+            65,
+            64,
+            63,
+            60,
+            56,
+            53
+          ]
+        },
+        "all_16": "DIFF_REVIEW",
+        "exact_candidate_overlap": [
+          {
+            "old_pr": 63,
+            "new_pr": 70,
+            "exact": 2,
+            "total": 2
+          },
+          {
+            "old_pr": 64,
+            "new_pr": 65,
+            "exact": 22,
+            "total": 24
+          }
+        ],
+        "closed": 0
+      },
+      "s25": {
+        "pr": 70,
+        "sha": "d524788f9a71fb68c65fbbadbbebdfb5125ac72b",
+        "run": 47065087411,
+        "jobs": [
+          144109915468,
+          144109958980,
+          144109959177
+        ],
+        "conclusion": "success",
+        "moderate": 9,
+        "high": 0,
+        "critical": 0,
+        "integrated": false
+      },
+      "s19": {
+        "historical_checkout": "6ec12a677fc81822305303de1ed47d41900a7644",
+        "candidate": "9206dce311d84479ee4f4ee2a5c50354cf22eca5",
+        "run": 47065192435,
+        "prior_validation_job": 144110273812,
+        "prior_validation": "success",
+        "total": 7138,
+        "prior_names_with_receipts": 7063,
+        "new_names_with_receipts": 10,
+        "remaining": 65,
+        "aggregate": "pending",
+        "no_transfer": true
+      },
+      "certification_pass_delta": 0,
+      "artifact_zip_verified_locally": false,
+      "contractual_denominator": null,
+      "global_percentage": null
     }
   },
   "pending_tr324_v2": {
