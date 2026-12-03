@@ -3,7 +3,7 @@ import io
 import json
 import unittest
 import zipfile
-from core_receipt import verify_zip, valid_steps, retrieve, PHASES, RECEIPT_STEP, UPLOAD_STEP, NAME
+from core_receipt import verify_zip, valid_steps, retrieve, PHASES, RECEIPT_STEP, UPLOAD_STEP, NAME, PROBE_NAME, PROBE_SCHEMA, PROBE_STEP, PROBE_UPLOAD, probe_decision, wait_budget
 
 class ReceiptTests(unittest.TestCase):
     def setUp(self):
@@ -66,3 +66,31 @@ class ReceiptTests(unittest.TestCase):
         self.assertTrue(retrieve(api,self.run,self.identity,"o/r","pull_request",lambda _:data))
         for changes in ({"conclusion":"failure"},{"status":"in_progress"},{"run_attempt":2}):
             self.assertFalse(retrieve(api,dict(self.run,**changes),self.identity,"o/r","pull_request",lambda _:data))
+
+
+    def test_early_probe_never_is_final_receipt(self):
+        def hint(probe_identity,wrong_digest=False,skip=False):
+            receipt=dict(self.receipt,schema=PROBE_SCHEMA,identity=probe_identity)
+            data,a=self.archive(receipt,name=PROBE_NAME+".json")
+            a["name"]=PROBE_NAME
+            if wrong_digest:a["digest"]="sha256:"+"f"*64
+            job={"name":"frontend","status":"in_progress","steps":[
+                {"name":name,"status":"completed","conclusion":"skipped" if skip else "success"}
+                for name in (PROBE_STEP,PROBE_UPLOAD)]}
+            class API:
+                def jobs(_,run,attempt):return [job]
+                def get(_,path):return {"total_count":1,"artifacts":[a]}
+            run=dict(self.run,status="in_progress",conclusion=None)
+            self.assertFalse(retrieve(API(),run,self.identity,"o/r","pull_request",lambda _:data))
+            self.assertFalse(verify_zip(data,a,self.run,self.identity,"o/r","pull_request"))
+            return probe_decision(API(),run,self.identity,"o/r","pull_request",lambda _:data)
+        self.assertEqual(hint(self.identity),"MATCH")
+        other=dict(self.identity,runtime=dict(self.identity["runtime"],image_version="different"))
+        self.assertEqual(hint(other),"MISMATCH")
+        self.assertEqual(hint(self.identity,wrong_digest=True),"UNKNOWN")
+        self.assertEqual(hint(self.identity,skip=True),"UNKNOWN")
+
+    def test_wait_budget_does_not_extend_plus_or_unknown_identity(self):
+        self.assertEqual(wait_budget("lite","MATCH"),210)
+        for product,hint in (("lite","UNKNOWN"),("lite","MISMATCH"),("plus","MATCH"),("plus","UNKNOWN")):
+            self.assertEqual(wait_budget(product,hint),90)

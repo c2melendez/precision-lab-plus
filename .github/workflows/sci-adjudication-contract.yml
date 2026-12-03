@@ -1,7 +1,7 @@
 name: SCI adjudication contract regression
 on:
   push:
-    branches: [sci/dep-adjudication-20261203, sci/dep04-adjudication-scope-plus-20261203, sci/dep04-artifact-verification-20261203, sci/ler-lm-mt-plus-archive-20261203, sci/dep04-bind-contract-20261203, sci/ler-255-archive-20261203]
+    branches: [sci/dep-adjudication-20261203, sci/dep04-adjudication-scope-plus-20261203, sci/dep04-artifact-verification-20261203, sci/ler-lm-mt-plus-archive-20261203, sci/dep04-bind-contract-20261203, sci/ler-255-archive-20261203, sci/dep03-core-probe-20261203]
     paths:
       - 'scripts/certification/adjudicate.py'
       - 'scripts/certification/ler_archive_verify.py'

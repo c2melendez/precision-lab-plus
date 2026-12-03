@@ -57,6 +57,18 @@ jobs:
           node-version: 22
           cache: npm
           cache-dependency-path: frontend/package-lock.json
+      - name: Publish frontend runtime probe
+        continue-on-error: true
+        working-directory: .
+        run: python3 scripts/certification/core_receipt.py probe
+      - name: Upload frontend runtime probe
+        continue-on-error: true
+        uses: actions/upload-artifact@v4
+        with:
+          name: sci-frontend-runtime-probe
+          path: sci-frontend-runtime-probe.json
+          if-no-files-found: error
+          retention-days: 1
       - name: Install dependencies
         run: bash ../scripts/certification/frontend-runner.sh install
       - name: QA dependency audit

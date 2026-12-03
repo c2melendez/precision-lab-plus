@@ -19,6 +19,12 @@ import zipfile
 from ci_guard import GitHub
 
 NAME = "sci-frontend-core-receipt"
+PROBE_NAME = "sci-frontend-runtime-probe"
+PROBE_SCHEMA = "sci-frontend-runtime-probe-v1"
+PROBE_STEP = "Publish frontend runtime probe"
+PROBE_UPLOAD = "Upload frontend runtime probe"
+DEFAULT_WAIT_SECONDS = 90
+LITE_MATCHED_WAIT_SECONDS = 210
 PHASES = ("Install dependencies","Typecheck","Unit and parity tests","Production build")
 ROOT = Path(__file__).resolve().parents[2]
 RECEIPT_STEP = "Publish exact frontend core receipt"
@@ -60,6 +66,59 @@ def produce():
             "event":os.environ["GITHUB_EVENT_NAME"]}
     Path("sci-frontend-core-receipt.json").write_text(json.dumps(result,sort_keys=True)+"\n")
     print(json.dumps(result,sort_keys=True))
+
+
+def produce_probe():
+    # Early environment hint only. Never a core completion receipt.
+    result={"schema":PROBE_SCHEMA,"identity":identity(),
+            "repo":os.environ["GITHUB_REPOSITORY"],"run_id":int(os.environ["GITHUB_RUN_ID"]),
+            "attempt":int(os.environ["GITHUB_RUN_ATTEMPT"]),"event":os.environ["GITHUB_EVENT_NAME"]}
+    Path(PROBE_NAME+".json").write_text(json.dumps(result,sort_keys=True)+"\n")
+    print(json.dumps(result,sort_keys=True))
+
+
+def probe_decision(api,run,expected,repo,event,downloader):
+    """Return a scheduling hint, never authority to skip any phase."""
+    if run.get("run_attempt")!=1:
+        return "UNKNOWN"
+    jobs=[j for j in api.jobs(run["id"],1) if j.get("name")=="frontend"]
+    if len(jobs)!=1:
+        return "UNKNOWN"
+    for name in (PROBE_STEP,PROBE_UPLOAD):
+        steps=[s for s in jobs[0].get("steps",[]) if s.get("name")==name]
+        if len(steps)!=1 or steps[0].get("status")!="completed" or steps[0].get("conclusion")!="success":
+            return "UNKNOWN"
+    payload=api.get(f"/actions/runs/{run['id']}/artifacts?per_page=100")
+    if payload.get("total_count",len(payload["artifacts"]))>len(payload["artifacts"]):
+        return "UNKNOWN"
+    candidates=[a for a in payload["artifacts"] if a.get("name")==PROBE_NAME]
+    if len(candidates)!=1:
+        return "UNKNOWN"
+    a=candidates[0]
+    if a.get("expired") is not False or not 0<a.get("size_in_bytes",0)<=65536:
+        return "UNKNOWN"
+    data=downloader(a["id"])
+    if len(data)>65536 or a.get("digest")!="sha256:"+hashlib.sha256(data).hexdigest():
+        return "UNKNOWN"
+    with zipfile.ZipFile(io.BytesIO(data)) as z:
+        items=z.infolist()
+        if len(items)!=1 or items[0].filename!=PROBE_NAME+".json" or items[0].file_size>16384:
+            return "UNKNOWN"
+        p=json.loads(z.read(items[0]))
+    if not isinstance(p,dict) or set(p)!={"schema","identity","repo","run_id","attempt","event"}:
+        return "UNKNOWN"
+    if any(p.get(k)!=v for k,v in {"schema":PROBE_SCHEMA,"repo":repo,"run_id":run["id"],"attempt":1,"event":event}.items()):
+        return "UNKNOWN"
+    observed=p["identity"]
+    if not isinstance(observed,dict) or set(observed)!=set(expected) or not isinstance(observed.get("runtime"),dict) or set(observed["runtime"])!=set(expected["runtime"]) or not all(observed["runtime"].values()):
+        return "UNKNOWN"
+    return "MATCH" if observed==expected else "MISMATCH"
+
+
+def wait_budget(product,hint):
+    # Plus CI has an independent long backend job. Do not extend its
+    # frontend consumer wait on the basis of Lite timings.
+    return LITE_MATCHED_WAIT_SECONDS if product=="lite" and hint=="MATCH" else DEFAULT_WAIT_SECONDS
 
 
 def valid_steps(jobs):
@@ -152,17 +211,42 @@ def consume():
                                            env=env,timeout=20)
         # Bound waiting and never use an older green across a newer failure.
         # For PRs, head_sha locates the run only; receipt proves actual merge SHA.
-        deadline=time.monotonic()+90
+        started=time.monotonic()
+        observed_run=None
+        hint="UNKNOWN"
         while True:
             runs=query(api,head,event)
-            if runs and runs[0].get("status")=="completed":
-                if retrieve(api,runs[0],expected,repo,event,download):
-                    origin=str(runs[0]["id"])
-                    reason="Verified exact CI checkout, phases, provider steps and ZIP digest."
+            if runs:
+                run=runs[0]
+                if run["id"]!=observed_run:
+                    observed_run=run["id"]
+                    hint="UNKNOWN"
+                if run.get("run_attempt")!=1:
+                    reason="Newest producer is not attempt 1; run native phases."
+                    break
+                if run.get("status")=="completed":
+                    if retrieve(api,run,expected,repo,event,download):
+                        origin=str(run["id"])
+                        reason="Verified exact CI checkout, phases, provider steps and ZIP digest."
+                    else:
+                        reason="Completed producer not eligible for exact core reuse; run native phases."
+                    break
+                if hint=="UNKNOWN":
+                    try:
+                        hint=probe_decision(api,run,expected,repo,event,download)
+                    except Exception as probe_error:
+                        print("Runtime probe unavailable:",type(probe_error).__name__)
+                if hint=="MISMATCH":
+                    reason="Verified early runtime probe differs; execute native phases without further wait."
+                    break
+            budget=wait_budget(expected["product"],hint)
+            if time.monotonic()-started>=budget:
+                reason="Producer wait budget exhausted; run native phases."
                 break
-            if time.monotonic()>=deadline:
-                break
-            time.sleep(10)
+            time.sleep(min(10,max(0,budget-(time.monotonic()-started))))
+        print(json.dumps({"runtime_probe_hint":hint,"producer_run_id":observed_run,
+                          "wait_elapsed_seconds":round(time.monotonic()-started,3),
+                          "wait_budget_seconds":wait_budget(expected["product"],hint)},sort_keys=True))
     except Exception as e:
         print("Core receipt unavailable:",type(e).__name__)
     data={"reuse":str(bool(origin)).lower(),"origin_run_id":origin}
@@ -177,6 +261,11 @@ def consume():
 
 if __name__=="__main__":
     p=argparse.ArgumentParser()
-    p.add_argument("action",choices=["produce","consume"])
+    p.add_argument("action",choices=["produce","consume","probe"])
     a=p.parse_args()
-    produce() if a.action=="produce" else consume()
+    if a.action=="probe":
+        produce_probe()
+    elif a.action=="produce":
+        produce()
+    else:
+        consume()
