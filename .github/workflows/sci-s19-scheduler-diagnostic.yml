@@ -69,7 +69,7 @@ jobs:
           assert new.inventory_hash(inventory)==old.inventory_hash(inventory)
           groups=Counter(k.rsplit("-",1)[0] for k in plan)
           wf=Path("candidate/.github/workflows/s19-mutation.yml").read_text()
-          assert "max-parallel: ${{ fromJSON(inputs.backend_parallel || '20') }}" in wf
+          assert ("max-parallel: $" + "{{ fromJSON(inputs.backend_parallel || '20') }}") in wf
           result={"authority":"SCHEDULER_DIAGNOSTIC_ONLY_NO_PASS_NO_REUSE","source_run":47152877197,"source_checkout":report["identity"]["checkout"],"inventory_sha256":report["inventory_sha256"],"mutants":len(inventory),"legacy_partitions":len(legacy),"proposed_partitions":len(plan),"old_parallel":2,"new_default_parallel":20,"largest_old":max(map(len,legacy.values())),"largest_new":max(map(len,plan.values())),"groups":dict(groups),"same_exact_inventory":True,"no_mutation_execution":True}
           Path("schedule-review.json").write_text(json.dumps(result,indent=2)+"\n")
           print("SCI_S19_SCHEDULE "+json.dumps(result,sort_keys=True))
