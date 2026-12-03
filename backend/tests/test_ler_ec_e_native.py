@@ -356,3 +356,51 @@ def test_ler_in_le_http(case,latex,expression,expected):
                 else:
                     assert abs(float(v)-float(w))<1e-8,body
     assert body["result_latex"],body
+
+
+# R/M/T: 25 source rows; explicit interval suffixes are part of the HTTP
+# input contract, not post-filtered by the oracle. Isolated points matter.
+_a = sp.asin(sp.Rational(1,4))
+_h = sp.log(2+sp.sqrt(3))
+_LER_IN_RMT = [
+ ("IN-R-01",r"\sqrt{x-2}<3","sqrt(x-2)<3",_I.Ropen(2,11)),
+ ("IN-R-02",r"\sqrt[3]{x}<2","cbrt(x)<2",_O(-_INF,8)),
+ ("IN-R-03",r"\frac{1}{\sqrt{x}}<\frac{1}{2}","1/sqrt(x)<1/2",_O(4,_INF)),
+ ("IN-R-04",r"\sqrt{x^{2}-1}\ge 2","sqrt(x^2-1)>=2",sp.Union(_I(-_INF,-sp.sqrt(5)),_I(sp.sqrt(5),_INF))),
+ ("IN-R-05",r"\sqrt{x+1}>x-1","sqrt(x+1)>x-1",_I.Ropen(-1,3)),
+ ("IN-R-06",r"\sqrt{4-x^{2}}>x","sqrt(4-x^2)>x",_I.Ropen(-2,sp.sqrt(2))),
+ ("IN-R-07",r"\sqrt{x^{2}+1}<x+1","sqrt(x^2+1)<x+1",_O(0,_INF)),
+ ("IN-R-08",r"\sqrt{x}+\sqrt{x+3}<3","sqrt(x)+sqrt(x+3)<3",_I.Ropen(0,1)),
+ ("IN-R-09",r"x^{2/3}>1","x^(2/3)>1",sp.Union(_O(-_INF,-1),_O(1,_INF))),
+ ("IN-M-01",r"\left(x^{2}-4\right)\ln x>0","(x^2-4)*ln(x)>0",sp.Union(_O(0,1),_O(2,_INF))),
+ ("IN-M-02",r"\frac{\ln x}{x^{2}-1}>0","ln(x)/(x^2-1)>0",sp.Union(_O(0,1),_O(1,_INF))),
+ ("IN-M-03",r"\frac{e^{x}-1}{x^{2}-1}\ge 0","(exp(x)-1)/(x^2-1)>=0",sp.Union(_I.Lopen(-1,0),_O(1,_INF))),
+ ("IN-M-04",r"\sqrt{x}\,(x-1)(x-3)\le 0","sqrt(x)*(x-1)*(x-3)<=0",sp.Union(sp.FiniteSet(0),_I(1,3))),
+ ("IN-M-05",r"\left(x^{2}-1\right)e^{x}<0","(x^2-1)*exp(x)<0",_O(-1,1)),
+ ("IN-M-06",r"\frac{e^{x}-1}{x}>0","(exp(x)-1)/x>0",sp.Union(_O(-_INF,0),_O(0,_INF))),
+ ("IN-M-07",r"x\ln x-x+1\ge 0","x*ln(x)-x+1>=0",_O(0,_INF)),
+ ("IN-M-08",r"\ln x<\sqrt{x}","ln(x)<sqrt(x)",_O(0,_INF)),
+ ("IN-M-09",r"\sqrt{x}\,\ln x<0","sqrt(x)*ln(x)<0",_O(0,1)),
+ ("IN-T-01",r"\ln(\sin x)<0,\quad x\in(0,\pi)","ln(sin(x))<0, x in (0,pi)",sp.Union(_O(0,sp.pi/2),_O(sp.pi/2,sp.pi))),
+ ("IN-T-02",r"e^{\cos x}>1,\quad x\in[0,2\pi]","exp(cos(x))>1, x in [0,2*pi]",sp.Union(_I.Ropen(0,sp.pi/2),_I.Lopen(3*sp.pi/2,2*sp.pi))),
+ ("IN-T-03",r"\sqrt{\cos x}\ge\frac{\sqrt{2}}{2},\quad x\in[-\pi,\pi]","sqrt(cos(x))>=sqrt(2)/2, x in [-pi,pi]",_I(-sp.pi/3,sp.pi/3)),
+ ("IN-T-04",r"e^{x}\sin x>0,\quad x\in(0,2\pi)","exp(x)*sin(x)>0, x in (0,2*pi)",_O(0,sp.pi)),
+ ("IN-T-05",r"\sqrt{\lvert\sin x\rvert}<\frac{1}{2},\quad x\in[0,2\pi)","sqrt(abs(sin(x)))<1/2, x in [0,2*pi)",sp.Union(_I.Ropen(0,_a),_O(sp.pi-_a,sp.pi+_a),_O(2*sp.pi-_a,2*sp.pi))),
+ ("IN-T-06",r"\ln(\cosh x)<\ln 2","ln(cosh(x))<ln(2)",_O(-_h,_h)),
+ ("IN-T-07",r"\arctan\left(e^{x}\right)>\frac{\pi}{4}","atan(exp(x))>pi/4",_O(0,_INF)),
+]
+
+@pytest.mark.parametrize("case,latex,expression,expected",_LER_IN_RMT,ids=[v[0] for v in _LER_IN_RMT])
+def test_ler_in_rmt_http(case,latex,expression,expected):
+    assert latex in next(row for row in rows if f"| {case} |" in row)
+    with TestClient(app) as client:
+        response=client.post("/api/v1/inequality",json={"inequality":expression,"variable":"x"})
+    assert response.status_code==200,response.text
+    body=response.json()
+    assert body["success"] is True,body
+    actual_text=body["result_text"]
+    assert actual_text and len(actual_text)<2000,body
+    actual=sp.sympify(actual_text,locals={"Reals":sp.S.Reals,"EmptySet":sp.S.EmptySet})
+    assert isinstance(actual,sp.Set),body
+    assert actual==expected or actual.symmetric_difference(expected)==sp.S.EmptySet,body
+    assert body["result_latex"],body
