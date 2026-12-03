@@ -26,7 +26,7 @@ def digest(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
-def validate_contract(root, contract, matrix, product):
+def validate_contract(root, contract, matrix, product, source_sha256):
     # Contract references are resolved to existing repository files. No inferred
     # mandatory layers, no authority from an observation report or test name.
     require(contract["matrix"] == matrix and contract["product"] == product,
@@ -40,6 +40,29 @@ def validate_contract(root, contract, matrix, product):
     require(absolute.is_relative_to((root/"qa/certification").resolve())
             and absolute.is_file() and digest(absolute)==contract["sha256"],
             "Unverified acceptance contract")
+    # An existing prose document's hash does not authorize caller-selected
+    # scope or weakened requirements. Consume only an explicit machine-readable
+    # acceptance specification stored by the local authority, with exact
+    # field equality. This adapter never creates authority or a PASS ledger.
+    require(absolute.suffix==".json","No explicit structured acceptance specification")
+    try:
+        declared=json.loads(absolute.read_text(encoding="utf-8"))
+    except (OSError, UnicodeError, json.JSONDecodeError) as exc:
+        raise ValueError("Invalid structured acceptance specification") from exc
+    required={"schema","matrix","product","ids","authority","acceptance_revision",
+              "source_sha256","required_layers","required_gates"}
+    require(isinstance(declared,dict) and set(declared)==required and
+            declared.get("schema")=="scientific-acceptance-spec-v1",
+            "Missing explicit acceptance scope")
+    require(set(contract)==required|{"path","sha256"} and
+            all(contract[k]==declared[k] for k in required),
+            "Acceptance requirements differ from local specification")
+    require(declared["source_sha256"]==source_sha256 and
+            HEX.fullmatch(str(source_sha256)),"Acceptance/source mismatch")
+    ids=declared["ids"]
+    require(isinstance(ids,list) and bool(ids) and
+            all(isinstance(v,str) and bool(v) for v in ids) and
+            len(set(ids))==len(ids),"Invalid declared case scope")
     layers = contract["required_layers"]
     require(isinstance(layers,list) and len(layers)==len(set(layers)) and
             {"literal","domain","oracle"} <= set(layers) <= LAYERS,
@@ -148,7 +171,7 @@ def adjudicate(root, observation, xml, reviews, live):
                     review["fixture_row_sha256"]==row["fixture_row_sha256"] and
                     review["junit_sha256"]==observation["junit_sha256"],"Review/source drift")
             contract=review["contract"]
-            layers,required_gates=validate_contract(root,contract,matrix,product)
+            layers,required_gates=validate_contract(root,contract,matrix,product,row["source_sha256"])
             require(case in contract["ids"],"Case outside explicit contract scope")
             revision=contract["acceptance_revision"]
             for layer in sorted(layers):

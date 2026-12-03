@@ -28,12 +28,19 @@ class AdjudicationTests(unittest.TestCase):
                     "conclusion":"success","jobs":[{"id":5,"status":"completed","conclusion":"success",
                     "steps":[{"name":"Test","status":"completed","conclusion":"success"}]}],
                     "artifacts":[{"id":9,"expired":False,"digest":"b"*64,"bytes_verified":True}]}]
-        path="qa/certification/EXECUTION_PROTOCOL.md"
+        # Synthetic authority fixture only; not installed in the repository.
+        self.authority_root=Path(self.tmp.name)/"authority"
+        path="qa/certification/test-acceptance.json"
+        file=self.authority_root/path
+        file.parent.mkdir(parents=True)
+        spec={"schema":"scientific-acceptance-spec-v1","matrix":"MV153","product":"lite",
+              "ids":[self.row["id"]],"authority":"synthetic test authority",
+              "acceptance_revision":"v1","source_sha256":self.row["source_sha256"],
+              "required_layers":["literal","domain","oracle","ui"],"required_gates":["cumulative"]}
+        file.write_text(json.dumps(spec),encoding="utf-8")
         self.review={"id":self.row["id"],"source_sha256":self.row["source_sha256"],
                      "fixture_row_sha256":self.row["fixture_row_sha256"],"junit_sha256":self.obs["junit_sha256"],
-                     "contract":{"matrix":"MV153","product":"lite","ids":[self.row["id"]],"authority":"test authority",
-                                 "acceptance_revision":"v1","path":path,"sha256":digest(ROOT/path),
-                                 "required_layers":["literal","domain","oracle","ui"],"required_gates":["cumulative"]},
+                     "contract":dict(spec,path=path,sha256=digest(file)),
                      "layers":{k:copy.deepcopy(self.receipt) for k in ("literal","domain","oracle","ui")},
                      "gates":{"cumulative":copy.deepcopy(self.receipt)}}
         for kind,section in (("layer","layers"),("gate","gates")):
@@ -47,7 +54,7 @@ class AdjudicationTests(unittest.TestCase):
     def propose(self,reviews):
         # Isolate the decision logic. Separate test below validates regeneration.
         with patch("adjudicate.report",return_value=self.obs):
-            return adjudicate(ROOT,self.obs,self.xml,reviews,self.live)
+            return adjudicate(self.authority_root,self.obs,self.xml,reviews,self.live)
 
     def test_no_review_no_pass(self):
         r=self.propose([])
@@ -132,3 +139,29 @@ class AdjudicationTests(unittest.TestCase):
             self.propose([self.review,self.review])
         with self.assertRaises(ValueError):
             self.propose([dict(self.review,id="foreign")])
+
+
+    def test_contract_hash_alone_cannot_authorize_weaker_or_foreign_scope(self):
+        for key,value in (("required_layers",["literal","domain","oracle"]),
+                          ("required_gates",[]),("ids",[self.row["id"],"MV-A-02"]),
+                          ("authority","another authority"),("acceptance_revision","v2"),
+                          ("source_sha256","c"*64)):
+            review=copy.deepcopy(self.review)
+            review["contract"][key]=value
+            with self.subTest(key=key), self.assertRaises(ValueError):
+                self.propose([review])
+        path=self.authority_root/"qa/certification/ordinary.md"
+        path.write_text("General guidance, not a binding case specification.")
+        review=copy.deepcopy(self.review)
+        review["contract"].update(path="qa/certification/ordinary.md",sha256=digest(path))
+        with self.assertRaises(ValueError):
+            self.propose([review])
+
+    def test_matching_file_with_wrong_source_still_fails(self):
+        path=self.authority_root/self.review["contract"]["path"]
+        declared=json.loads(path.read_text())
+        declared["source_sha256"]="c"*64
+        path.write_text(json.dumps(declared))
+        self.review["contract"].update(source_sha256="c"*64,sha256=digest(path))
+        with self.assertRaises(ValueError):
+            self.propose([self.review])
