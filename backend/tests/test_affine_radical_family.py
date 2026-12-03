@@ -29,3 +29,27 @@ def test_affine_radical_native(source,var,expected):
     assert result["success"] is True,result
     actual=sp.sympify(result["result_text"],locals={"Reals":sp.S.Reals,"EmptySet":sp.S.EmptySet})
     assert actual==expected,result
+
+
+@pytest.mark.parametrize("relation,expected",[
+    (sp.S.true,sp.S.Reals),(sp.S.false,sp.S.EmptySet),
+    (sp.Lt(1,2),sp.S.Reals),(sp.Gt(1,2),sp.S.EmptySet),
+])
+def test_constant_comparison_dispatch(relation,expected):
+    from app.services.phase2_service import compute_inequality, _affine_radical_inequality
+    assert _affine_radical_inequality(relation,sp.Symbol("x")) is None
+    result=compute_inequality(relation,"x")
+    assert result.solution_set==expected
+    assert result.warnings==[]
+
+@pytest.mark.parametrize("source,expected",[
+    ("1<2",sp.S.Reals),("2<1",sp.S.EmptySet),
+    ("2<=2",sp.S.Reals),("2>2",sp.S.EmptySet),
+])
+def test_constant_comparison_http(source,expected):
+    with TestClient(app) as client:
+        response=client.post("/api/v1/inequality",json={"inequality":source,"variable":"x"})
+    assert response.status_code==200,response.text
+    result=response.json()
+    assert result["success"] is True,result
+    assert sp.sympify(result["result_text"],locals={"Reals":sp.S.Reals,"EmptySet":sp.S.EmptySet})==expected

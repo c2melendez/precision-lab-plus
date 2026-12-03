@@ -320,6 +320,8 @@ def _affine_radical_inequality(rel, var):
     Bound the structural grammar before evaluating; never square across
     a negative range or discard the domain. Outside scope, defer normally.
     """
+    if not isinstance(rel, sympy.core.relational.Relational):
+        return None
     reverse={"<":">",">":"<","<=":">=",">=":"<="}
     op=rel.rel_op
     if op not in reverse or rel.free_symbols!={var} or rel.count_ops()>12:
@@ -369,6 +371,13 @@ def compute_inequality(inequality: sympy.core.relational.Relational, variable: s
     único símbolo libre de la expresión)."""
     var_symbol = _validate_variable(variable)
     warnings: List[str] = []
+
+    # Constant comparisons may have been evaluated by SymPy before
+    # dispatch. Preserve their set semantics before structural inspection.
+    if inequality is sympy.S.true:
+        return InequalityResult(sympy.S.Reals, [])
+    if inequality is sympy.S.false:
+        return InequalityResult(sympy.S.EmptySet, [])
 
     affine_result=_affine_radical_inequality(inequality,var_symbol)
     if affine_result is not None:

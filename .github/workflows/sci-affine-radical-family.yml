@@ -1,7 +1,7 @@
 name: SCI Plus affine radical family regression
 on:
   push:
-    branches: [sci/dep-general-affine-radical-20261203, sci/dep07-08-consolidate-20261203]
+    branches: [sci/dep-general-affine-radical-20261203, sci/dep07-08-consolidate-20261203, sci/affine-boolean-regression-20261203]
     paths: ['backend/app/services/phase2_service.py','backend/tests/test_affine_radical_family.py','.github/workflows/sci-affine-radical-family.yml']
   pull_request:
     paths: ['backend/app/services/phase2_service.py','backend/tests/test_affine_radical_family.py','.github/workflows/sci-affine-radical-family.yml']
@@ -21,7 +21,7 @@ jobs:
         with:
           python-version: '3.12'
       - run: pip install -r requirements.txt -r requirements-qa.txt
-      - run: pytest -q tests/test_affine_radical_family.py --junitxml=../affine-radical.xml
+      - run: pytest -q tests/test_affine_radical_family.py tests/test_trigonometry_in_d03.py tests/test_trigonometry_in_d04.py tests/test_trigonometry_in_d05.py tests/test_trigonometry_in_d06.py tests/test_trigonometry_in_d07.py tests/test_trigonometry_in_d08.py --junitxml=../affine-radical.xml
       - uses: actions/upload-artifact@v4
         if: always()
         with:
