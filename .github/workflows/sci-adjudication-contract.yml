@@ -1,10 +1,12 @@
 name: SCI adjudication contract regression
 on:
   push:
-    branches: [sci/dep-adjudication-20261203, sci/dep04-adjudication-scope-plus-20261203, sci/dep04-artifact-verification-20261203, sci/ler-lm-mt-plus-archive-20261203, sci/dep04-bind-contract-20261203, sci/ler-255-archive-20261203, sci/dep03-core-probe-20261203, sci/dep04-intake-plus-20261203, sci/dep04-historical-scope-plus-20261203]
+    branches: [sci/dep-adjudication-20261203, sci/dep04-adjudication-scope-plus-20261203, sci/dep04-artifact-verification-20261203, sci/ler-lm-mt-plus-archive-20261203, sci/dep04-bind-contract-20261203, sci/ler-255-archive-20261203, sci/dep03-core-probe-20261203, sci/dep04-intake-plus-20261203, sci/dep04-historical-scope-plus-20261203, sci/dep04-layer-review-plus-20261203]
     paths:
       - 'scripts/certification/adjudicate.py'
       - 'scripts/certification/historical_ler_scope.py'
+      - 'scripts/certification/historical_layer_review.py'
+      - 'scripts/certification/test_historical_layer_review.py'
       - 'scripts/certification/test_historical_ler_scope.py'
       - 'scripts/certification/adjudication_intake.py'
       - 'scripts/certification/test_adjudication_intake.py'
@@ -18,6 +20,8 @@ on:
     paths:
       - 'scripts/certification/adjudicate.py'
       - 'scripts/certification/historical_ler_scope.py'
+      - 'scripts/certification/historical_layer_review.py'
+      - 'scripts/certification/test_historical_layer_review.py'
       - 'scripts/certification/test_historical_ler_scope.py'
       - 'scripts/certification/adjudication_intake.py'
       - 'scripts/certification/test_adjudication_intake.py'
@@ -40,6 +44,7 @@ jobs:
           python-version: '3.12'
       - run: python -m unittest discover -s scripts/certification -p 'test_adjudicate.py' -v
       - run: python -m unittest discover -s scripts/certification -p 'test_historical_ler_scope.py' -v
+      - run: python -m unittest discover -s scripts/certification -p 'test_historical_layer_review.py' -v
       - run: python -m unittest discover -s scripts/certification -p 'test_adjudication_intake.py' -v
       - run: python -m unittest discover -s scripts/certification -p 'test_core_receipt.py' -v
 
@@ -106,7 +111,7 @@ jobs:
           if-no-files-found: error
 
   historical-scope:
-    if: github.ref == 'refs/heads/sci/dep04-historical-scope-plus-20261203'
+    if: github.ref == 'refs/heads/sci/dep04-historical-scope-plus-20261203' || github.ref == 'refs/heads/sci/dep04-layer-review-plus-20261203'
     runs-on: ubuntu-latest
     timeout-minutes: 12
     steps:
@@ -135,10 +140,15 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ github.token }}
         run: python harness/scripts/certification/historical_ler_scope.py --product plus --history history --target target --archive ler-integrity.json --output historical-scope.json
+      - name: Review original cumulative logs and current per-ID native witnesses
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python harness/scripts/certification/historical_layer_review.py --historical historical-scope.json --archive ler-integrity.json --target target --output historical-layer-review.json
       - uses: actions/upload-artifact@v4
         with:
           name: sci-plus-historical-scope-no-pass
           path: |
             ler-integrity.json
             historical-scope.json
+            historical-layer-review.json
           if-no-files-found: error
