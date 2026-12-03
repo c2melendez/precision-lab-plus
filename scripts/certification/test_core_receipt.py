@@ -59,3 +59,21 @@ class ReceiptTests(unittest.TestCase):
         self.assertTrue(retrieve(api,self.run,self.identity,"o/r","pull_request",lambda _:data))
         for changes in ({"conclusion":"failure"},{"status":"in_progress"},{"run_attempt":2}):
             self.assertFalse(retrieve(api,dict(self.run,**changes),self.identity,"o/r","pull_request",lambda _:data))
+
+    def test_plus_completed_frontend_during_active_backend(self):
+        expected=dict(self.identity,product="plus")
+        data,a=self.archive(dict(self.receipt,identity=expected))
+        active=dict(self.run,status="in_progress",conclusion=None)
+        class API:
+            def jobs(_,run,attempt):
+                return [self.job,{"name":"backend","status":"in_progress","conclusion":None}]
+            def get(_,path):
+                return {"total_count":1,"artifacts":[a]}
+        api=API()
+        self.assertTrue(retrieve(api,active,expected,"o/r","pull_request",lambda _:data))
+        self.job["steps"][2]["conclusion"]="skipped"
+        self.assertFalse(retrieve(api,active,expected,"o/r","pull_request",lambda _:data))
+        self.job["steps"][2]["conclusion"]="success"
+        self.assertFalse(retrieve(api,dict(active,run_attempt=2),expected,"o/r","pull_request",lambda _:data))
+        self.assertFalse(retrieve(api,dict(active,status="completed",conclusion="failure"),expected,"o/r","pull_request",lambda _:data))
+        self.assertFalse(retrieve(api,active,expected,"o/r","pull_request",lambda _:b"invalid digest"))

@@ -111,7 +111,12 @@ def query(api, head, event):
 
 
 def retrieve(api, run, expected, repo, event, downloader):
-    if run.get("run_attempt")!=1 or run.get("status")!="completed" or run.get("conclusion")!="success":
+    # A Plus frontend job is independent of its much longer backend job.
+    # Only the frontend core is reused; this never certifies the workflow.
+    finished=run.get("status")=="completed" and run.get("conclusion")=="success"
+    active_plus=(expected.get("product")=="plus" and run.get("status")=="in_progress"
+                 and run.get("conclusion") is None)
+    if run.get("run_attempt")!=1 or not (finished or active_plus):
         return False
     if not valid_steps(api.jobs(run["id"],1)):
         return False
@@ -144,14 +149,17 @@ def consume():
                                            env=env,timeout=20)
         # Bound waiting and never use an older green across a newer failure.
         # For PRs, head_sha locates the run only; receipt proves actual merge SHA.
-        deadline=time.monotonic()+90
+        deadline=time.monotonic()+(240 if expected["product"]=="plus" else 90)
         while True:
             runs=query(api,head,event)
-            if runs and runs[0].get("status")=="completed":
-                if retrieve(api,runs[0],expected,repo,event,download):
-                    origin=str(runs[0]["id"])
-                    reason="Verified exact CI checkout, phases, provider steps and ZIP digest."
-                break
+            if runs:
+                latest=runs[0]
+                if retrieve(api,latest,expected,repo,event,download):
+                    origin=str(latest["id"])
+                    reason="Verified exact CI checkout, completed frontend job phases and ZIP digest. Other jobs retain independent obligations."
+                    break
+                if latest.get("status")=="completed":
+                    break
             if time.monotonic()>=deadline:
                 break
             time.sleep(10)
