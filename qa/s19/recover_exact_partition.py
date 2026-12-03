@@ -247,19 +247,32 @@ def prior_restored(previous,second,third,fourth,fifth,preflight,expected,plan):
             "Unexpected recovered/missing partition size")
     return result
 
-def combine(prior_dir,recovery_dir,preflight_dir,output,previous_dir,second_dir,third_dir,fourth_dir,fifth_dir):
+EIGHTH_RUN = "47110582259"
+
+def eighth_recovery(directory,preflight,expected,plan):
+    rows=load_rows(directory,"recovery.json")
+    require(len(rows)==1 and rows[0]["index"]==1,"Expected exactly the successful pilot receipt")
+    return validate_recovery(rows[0],chunks(plan)[1],preflight,expected,EIGHTH_RUN)
+
+def combine(prior_dir,recovery_dir,preflight_dir,output,previous_dir,second_dir,third_dir,fourth_dir,fifth_dir,eighth_dir):
     preflight,expected,plan,members=context(preflight_dir)
     prior=load_rows(prior_dir,"shard.json")
     validate_prior(prior,preflight,expected,plan,members)
     restored={k:"not checked" for k in expected}
     restored.update(prior_restored(previous_dir,second_dir,third_dir,fourth_dir,fifth_dir,preflight,expected,plan))
+    part=eighth_recovery(eighth_dir,preflight,expected,plan)
+    require(all(restored[k]=="not checked" for k in part),"Pilot receipt overlaps prior recovery")
+    restored.update(part)
     records=load_rows(recovery_dir,"recovery.json")
     groups=chunks(plan)
     by={r["index"]:r for r in records}
     require(len(by)==len(records) and set(by)<=set(range(len(groups))),"Duplicate or unknown recovery chunks")
-    completed=[]
+    require(set(by)<={2,3,4,5,6,7},"Unexpected or duplicate pilot index")
+    completed=[1]
     incomplete=[]
     for index,names in enumerate(groups):
+        if index==1:
+            continue
         if index not in by:
             incomplete.append(index)
             continue
@@ -293,7 +306,7 @@ def combine(prior_dir,recovery_dir,preflight_dir,output,previous_dir,second_dir,
     result=aggregate(prior+[composite],TARGET,preflight_dir)
     result["recovery_provenance"]={"source_run":SOURCE_RUN,"source_failed_job":SOURCE_JOB,
                                    "recovery_run":os.environ["GITHUB_RUN_ID"],"recovery_attempt":os.environ["GITHUB_RUN_ATTEMPT"],
-                                   "restored_partition":MISSING,"previous_recovery_run":PREVIOUS_RUN,"previous_chunks":sorted(PREVIOUS_INDICES),"second_recovery_run":SECOND_RUN,"second_chunks":sorted(SECOND_INDICES),"third_recovery_run":THIRD_RUN,"third_chunks":sorted(THIRD_INDICES),"fourth_recovery_run":FOURTH_RUN,"fourth_chunks":sorted(FOURTH_INDICES),"fifth_recovery_run":FIFTH_RUN,"fifth_chunks":sorted(FIFTH_INDICES),"sixth_incomplete_run":SIXTH_RUN,"seventh_incomplete_run":SEVENTH_RUN,"chunks":len(groups),"acceptance":"REVIEW_REQUIRED"}
+                                   "restored_partition":MISSING,"previous_recovery_run":PREVIOUS_RUN,"previous_chunks":sorted(PREVIOUS_INDICES),"second_recovery_run":SECOND_RUN,"second_chunks":sorted(SECOND_INDICES),"third_recovery_run":THIRD_RUN,"third_chunks":sorted(THIRD_INDICES),"fourth_recovery_run":FOURTH_RUN,"fourth_chunks":sorted(FOURTH_INDICES),"fifth_recovery_run":FIFTH_RUN,"fifth_chunks":sorted(FIFTH_INDICES),"sixth_incomplete_run":SIXTH_RUN,"seventh_incomplete_run":SEVENTH_RUN,"eighth_pilot_run":EIGHTH_RUN,"chunks":len(groups),"acceptance":"REVIEW_REQUIRED"}
     output.parent.mkdir(parents=True,exist_ok=True)
     output.write_text(json.dumps(result,indent=2,sort_keys=True)+"\n")
     print("S19_RECOVERED_AGGREGATE "+json.dumps({k:v for k,v in result.items() if k!="mutants"}))
@@ -301,9 +314,9 @@ def combine(prior_dir,recovery_dir,preflight_dir,output,previous_dir,second_dir,
 def main():
     p=argparse.ArgumentParser()
     sub=p.add_subparsers(dest="action",required=True)
-    a=sub.add_parser("plan");a.add_argument("preflight",type=Path);a.add_argument("prior",type=Path);a.add_argument("previous",type=Path);a.add_argument("second",type=Path);a.add_argument("third",type=Path);a.add_argument("fourth",type=Path);a.add_argument("fifth",type=Path);a.add_argument("sixth",type=Path);a.add_argument("seventh",type=Path)
+    a=sub.add_parser("plan");a.add_argument("preflight",type=Path);a.add_argument("prior",type=Path);a.add_argument("previous",type=Path);a.add_argument("second",type=Path);a.add_argument("third",type=Path);a.add_argument("fourth",type=Path);a.add_argument("fifth",type=Path);a.add_argument("sixth",type=Path);a.add_argument("seventh",type=Path);a.add_argument("eighth",type=Path)
     a=sub.add_parser("recover");a.add_argument("index",type=int);a.add_argument("output",type=Path);a.add_argument("preflight",type=Path)
-    a=sub.add_parser("combine");a.add_argument("prior",type=Path);a.add_argument("recovered",type=Path);a.add_argument("preflight",type=Path);a.add_argument("output",type=Path);a.add_argument("previous",type=Path);a.add_argument("second",type=Path);a.add_argument("third",type=Path);a.add_argument("fourth",type=Path);a.add_argument("fifth",type=Path);a.add_argument("sixth",type=Path);a.add_argument("seventh",type=Path)
+    a=sub.add_parser("combine");a.add_argument("prior",type=Path);a.add_argument("recovered",type=Path);a.add_argument("preflight",type=Path);a.add_argument("output",type=Path);a.add_argument("previous",type=Path);a.add_argument("second",type=Path);a.add_argument("third",type=Path);a.add_argument("fourth",type=Path);a.add_argument("fifth",type=Path);a.add_argument("sixth",type=Path);a.add_argument("seventh",type=Path);a.add_argument("eighth",type=Path)
     args=p.parse_args()
     if args.action=="plan":
         pf,expected,plan,members=context(args.preflight)
@@ -311,14 +324,15 @@ def main():
         prior_restored(args.previous,args.second,args.third,args.fourth,args.fifth,pf,expected,plan)
         validate_sixth_incomplete(args.sixth,pf,expected,plan)
         validate_seventh_aggregate(args.seventh,plan)
-        print(json.dumps({"index":[0,1]}))
+        eighth_recovery(args.eighth,pf,expected,plan)
+        print(json.dumps({"index":[2,3,4,5,6,7]}))
     elif args.action=="recover":
         recover(args.index,args.output,args.preflight)
     else:
         pf,expected,plan,_=context(args.preflight)
         validate_sixth_incomplete(args.sixth,pf,expected,plan)
         validate_seventh_aggregate(args.seventh,plan)
-        combine(args.prior,args.recovered,args.preflight,args.output,args.previous,args.second,args.third,args.fourth,args.fifth)
+        combine(args.prior,args.recovered,args.preflight,args.output,args.previous,args.second,args.third,args.fourth,args.fifth,args.eighth)
 
 if __name__=="__main__":
     main()

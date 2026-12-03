@@ -1,4 +1,4 @@
-name: SCI S19 pilot two individually checkpointed exact names after measured preparation
+name: SCI S19 recover six independent remaining names; preserve validated pilot
 on:
   push:
     branches: [sci/s19-recovery-46940337143-exact]
@@ -81,12 +81,18 @@ jobs:
           run-id: 47106338522
           github-token: ${{ github.token }}
           path: seventh
+      - uses: actions/download-artifact@v4
+        with:
+          name: s19-recovered-exact-1
+          run-id: 47110582259
+          github-token: ${{ github.token }}
+          path: eighth
       - name: Validate actual prior receipts and choose only missing names
         id: plan
         working-directory: target/backend
         run: |
           set -euo pipefail
-          matrix="$(python ../../harness/qa/s19/recover_exact_partition.py plan ../../preflight ../../prior ../../previous ../../second ../../third ../../fourth ../../fifth ../../sixth ../../seventh)"
+          matrix="$(python ../../harness/qa/s19/recover_exact_partition.py plan ../../preflight ../../prior ../../previous ../../second ../../third ../../fourth ../../fifth ../../sixth ../../seventh ../../eighth)"
           echo "matrix=$matrix" >> "$GITHUB_OUTPUT"
           echo "$matrix"
   recover:
@@ -215,9 +221,15 @@ jobs:
           run-id: 47106338522
           github-token: ${{ github.token }}
           path: seventh
+      - uses: actions/download-artifact@v4
+        with:
+          name: s19-recovered-exact-1
+          run-id: 47110582259
+          github-token: ${{ github.token }}
+          path: eighth
       - name: Reconcile exact original inventory with recovered actual receipts
         working-directory: target/backend
-        run: python ../../harness/qa/s19/recover_exact_partition.py combine ../../prior ../../recovered ../../preflight ../../aggregate/aggregate.json ../../previous ../../second ../../third ../../fourth ../../fifth ../../sixth ../../seventh
+        run: python ../../harness/qa/s19/recover_exact_partition.py combine ../../prior ../../recovered ../../preflight ../../aggregate/aggregate.json ../../previous ../../second ../../third ../../fourth ../../fifth ../../sixth ../../seventh ../../eighth
       - uses: actions/upload-artifact@v4
         with:
           name: s19-recovered-aggregate-review-required
