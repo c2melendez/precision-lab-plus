@@ -26,6 +26,42 @@ class RealDerivativeDomainError(ValueError):
     """The explicitly real derivative at a point is undefined."""
 
 
+def _rational_affine_coefficients(node, variable):
+    """Extract ax+b from the original unevaluated tree without erasing holes.
+
+    Only rational constants, sums, products by constants, and reciprocals
+    of nonzero rational constants are supported. Do not cancel variable
+    denominators or simplify nonlinear terms into apparently affine ones.
+    """
+    if node == variable:
+        return sympy.S.One, sympy.S.Zero
+    if isinstance(node, sympy.Rational):
+        return sympy.S.Zero, node
+    if node.func == sympy.Add:
+        parts = [_rational_affine_coefficients(term, variable) for term in node.args]
+        if any(part is None for part in parts):
+            return None
+        return tuple(sum((part[i] for part in parts), sympy.S.Zero) for i in (0, 1))
+    if node.func == sympy.Mul:
+        scale, affine = sympy.S.One, None
+        for factor in node.args:
+            part = _rational_affine_coefficients(factor, variable)
+            if part is None:
+                return None
+            if factor.has(variable):
+                if affine is not None:
+                    return None
+                affine = part
+            else:
+                scale *= part[1]
+        return (sympy.S.Zero, scale) if affine is None else (scale*affine[0], scale*affine[1])
+    if node.func == sympy.Pow and node.exp == -1 and not node.base.has(variable):
+        part = _rational_affine_coefficients(node.base, variable)
+        if part is not None and part[1] != 0:
+            return sympy.S.Zero, 1/part[1]
+    return None
+
+
 def compute_derivative(expression: str, variable: str, order: int, real_point: Optional[str] = None) -> DerivativeResult:
     input_expr = parsing.parse_expression_tree(expression, allow_equation=False)
 
@@ -45,12 +81,11 @@ def compute_derivative(expression: str, variable: str, order: int, real_point: O
     # coefficients are covered; this is not a holomorphic derivative.
     affine = None
     if order == 1 and input_expr.func == sympy.log and input_expr.args[0].func == sympy.Abs:
-        arg = input_expr.args[0].args[0]
-        slope = sympy.diff(arg, var_symbol)
-        intercept = arg.subs(var_symbol, 0)
-        if (slope.is_Rational and slope != 0 and intercept.is_Rational
-                and sympy.expand(arg - (slope * var_symbol + intercept)) == 0):
-            affine = (arg, slope)
+        coefficients = _rational_affine_coefficients(input_expr.args[0].args[0], var_symbol)
+        if coefficients is not None:
+            slope, intercept = coefficients
+            if slope != 0:
+                affine = (slope * var_symbol + intercept, slope)
     if affine is not None:
         arg, slope = affine
         result_expr = slope / arg

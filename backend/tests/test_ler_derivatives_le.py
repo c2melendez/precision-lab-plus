@@ -58,6 +58,8 @@ def test_literal_derivative(case,literal,expression,oracle,order,points):
     ("ln(abs(x))","x","1/x",[-3,2],0),
     ("ln(abs(3*t-6))","t","1/(t-2)",[-1,4],2),
     ("ln(abs(-2*y+1))","y","-2/(-2*y+1)",[-1,2],0.5),
+    ("ln(abs(t/3+1/2))","t","1/(t+3/2)",[-3,0],-1.5),
+    ("ln(abs(2*(t-1)))","t","1/(t-1)",[-1,3],1),
 ])
 def test_real_log_absolute_affine_domain(expression,variable,formula,points,singularity):
     v=sp.Symbol(variable,real=True)
@@ -76,3 +78,13 @@ def test_real_log_absolute_affine_domain(expression,variable,formula,points,sing
             assert float(sp.sympify(value["result_text"]))==pytest.approx(float(expected.subs(v,point)),rel=1e-8,abs=1e-8)
         undefined=client.post("/api/v1/derivative",json=dict(payload,real_point=str(singularity))).json()
         assert undefined["success"] is False,undefined
+
+
+@pytest.mark.parametrize("expression",["t/t","0*(1/t)","t*t-t*t+t","t+1/0","t+q","t*t"])
+def test_affine_recognizer_preserves_unresolved_domains(expression):
+    from app.services.derivative_service import _rational_affine_coefficients
+    # Use unevaluated ASTs so algebraic cancellation cannot erase a hole
+    # before we decide whether the special real derivative rule applies.
+    v=sp.Symbol("t")
+    tree=sp.sympify(expression,locals={"t":v},evaluate=False)
+    assert _rational_affine_coefficients(tree,v) is None
