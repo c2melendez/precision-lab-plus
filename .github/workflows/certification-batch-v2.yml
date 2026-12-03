@@ -1,7 +1,7 @@
 name: Certification Batch v2 - MV153 pilot
 on:
   push:
-    branches: [qa/syntax-audit-in625-a1]
+    branches: [qa/syntax-audit-in625-a1, sci/dep01-02-05-10-control-plane-only-20261203]
     paths:
       - 'scripts/certification/batch_v2.py'
       - 'scripts/certification/test_batch_v2.py'
@@ -16,6 +16,7 @@ permissions:
   contents: read
 jobs:
   pilot:
+    if: github.ref != 'refs/heads/sci/dep01-02-05-10-control-plane-only-20261203'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -67,5 +68,45 @@ jobs:
             scripts/certification/batch_v2.py
             scripts/certification/test_batch_v2.py
             .github/workflows/certification-batch-v2.yml
+          if-no-files-found: error
+          retention-days: 14
+
+  ler-native:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      CORS_ORIGINS: https://security-test.example
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: |
+            backend/requirements.txt
+            backend/requirements-qa.txt
+      - name: Validate source and strict ID attribution
+        run: python3 -m unittest discover -s scripts/certification -p test_batch_v2.py -v
+      - name: Install existing backend dependencies
+        working-directory: backend
+        run: pip install -r requirements.txt -r requirements-qa.txt
+      - name: Run only native LER suites already in canonical tree
+        working-directory: backend
+        shell: bash
+        run: |
+          set +e
+          python -m pytest -q -ra tests/test_log_matrix_ev_l01_l14.py tests/test_log_exp_matrix_ev_e01_l14.py tests/test_radical_matrix_ev_r01_l14.py tests/test_log_exp_matrix_ev_m01_l13.py tests/test_log_exp_matrix_ev_t01_l12.py --junitxml="$RUNNER_TEMP/ler.xml"
+          status=$?
+          cd ..
+          python3 scripts/certification/batch_v2.py --product plus --matrix LER --xml "$RUNNER_TEMP/ler.xml" --output "$RUNNER_TEMP/ler.json" --sha "$GITHUB_SHA" --run "$GITHUB_RUN_ID" --attempt "$GITHUB_RUN_ATTEMPT" --exit-code "$status"
+          observed=$?
+          if [ "$status" -ne 0 ] || [ "$observed" -ne 0 ]; then exit 1; fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ler-plus-canonical-native-observations
+          path: |
+            ${{ runner.temp }}/ler.xml
+            ${{ runner.temp }}/ler.json
           if-no-files-found: error
           retention-days: 14
