@@ -1,0 +1,39 @@
+name: SCI macro inventory and STEM-08 observation
+on:
+  push:
+    branches: [sci/dep-macro-pace-20261203]
+    paths:
+      - 'scripts/certification/macro_inventory.py'
+      - 'scripts/certification/test_macro_inventory.py'
+      - '.github/workflows/sci-macro-observation.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  macro:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: c2melendez/Academia_Play
+          ref: ae4df88d5017e101a597bbe612e1c0e1454fc4f8
+          path: coordinator
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Validate frozen census and negative controls
+        run: python -m unittest discover -s scripts/certification -p test_macro_inventory.py -v
+      - name: Capture actual provider jobs and run pinned STEM-08 pace
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python scripts/certification/macro_inventory.py --product plus --output reports/sci-macro --pace-script coordinator/sistema-maestro/stem/pace.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sci-plus-macro-observation
+          path: reports/sci-macro/
+          if-no-files-found: error
+          retention-days: 30
