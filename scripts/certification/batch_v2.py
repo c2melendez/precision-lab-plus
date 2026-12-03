@@ -89,6 +89,7 @@ LER_MANIFEST = {
         "test_ec_t_interval_http": ["EC-T-01","EC-T-02","EC-T-03","EC-T-04","EC-T-05","EC-T-10","EC-T-12"],
         "test_ler_in_le_http": [f"IN-L-{i:02d}" for i in range(1,10)] + [f"IN-E-{i:02d}" for i in range(1,11)],
         "test_ler_in_rmt_http": [f"IN-{family}-{i:02d}" for family,n in (("R",9),("M",9),("T",7)) for i in range(1,n+1)],
+        "test_ler_lm_mt_http": [f"LM-M-{i:02d}" for i in (1,2,6,7,8,9,17,18)] + [f"LM-T-{i:02d}" for i in (1,2,3,5,7,16,17,20)],
         "test_ler_lm_le_r_http": [f"LM-{family}-{i:02d}" for family,n in (("L",15),("E",17),("R",15)) for i in range(1,n+1) if not (family=="E" and i in (2,5))],
 
     },
@@ -200,7 +201,7 @@ def observations(xml, ids, matrix='MV153'):
         if matrix in ("TR324", "LER"):
             item["evidence_role"] = role
         if matrix == "LER" and matches:
-            if next(iter(matches)) in {"EV-L-12","EV-L-14","EV-T-11","LM-E-15","LM-R-15"}:
+            if next(iter(matches)) in {"EV-L-12","EV-L-14","EV-T-11","LM-E-15","LM-R-15","LM-M-17","LM-T-20"}:
                 item["evidence_role"] = "contract_negative"
             item["channel"] = "HTTP"
             item["layer"] = "native_backend"

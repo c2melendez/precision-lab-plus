@@ -521,3 +521,56 @@ def test_real_cbrt_limit_neighbor_sign_and_fail_closed():
     assert _bounded_real_cbrt_limit_source("(-8)^(1/3)",x,sp.oo,"both") is None
     actual=compute_limit("(-8)^(1/3)","x","0","both").value
     assert sp.simplify(sp.expand_complex(actual)-(1+sp.sqrt(3)*sp.I))==0
+
+
+# Frozen LM-M/T nonparametric batch; expected constants follow elementary
+# log transformations, Taylor series, squeeze and distinct subsequences.
+_LM_MT = [
+ ("LM-M-01",r"\left(1+\frac{1}{x}\right)^{x}","(1+1/x)^x","oo","both",sp.E),
+ ("LM-M-02",r"(1+x)^{1/x}","(1+x)^(1/x)","0","both",sp.E),
+ ("LM-M-06",r"\left(1+\frac{1}{x^{2}}\right)^{x}","(1+1/x^2)^x","oo","both",1),
+ ("LM-M-07",r"x^{x}","x^x","0","right",1),
+ ("LM-M-08",r"x^{\sin x}","x^sin(x)","0","right",1),
+ ("LM-M-09",r"x^{1/x}","x^(1/x)","oo","both",1),
+ ("LM-M-17",r"\frac{1}{x}","1/x","0","both","DNE"),
+ ("LM-M-18",r"\frac{1}{x^{2}}","1/x^2","0","both",sp.oo),
+ ("LM-T-01",r"\frac{e^{\sin x}-1}{x}","(exp(sin(x))-1)/x","0","both",1),
+ ("LM-T-02",r"\frac{\ln(\cos x)}{x^{2}}","ln(cos(x))/x^2","0","both",-sp.Rational(1,2)),
+ ("LM-T-03",r"\frac{e^{x^{2}}-\cos x}{x^{2}}","(exp(x^2)-cos(x))/x^2","0","both",sp.Rational(3,2)),
+ ("LM-T-05",r"\frac{\sqrt{1+\sin x}-\sqrt{1-\sin x}}{x}","(sqrt(1+sin(x))-sqrt(1-sin(x)))/x","0","both",1),
+ ("LM-T-07",r"\frac{\sqrt{1+x^{2}}-\cos x}{x^{2}}","(sqrt(1+x^2)-cos(x))/x^2","0","both",1),
+ ("LM-T-16",r"e^{-x}\sin x","exp(-x)*sin(x)","oo","both",0),
+ ("LM-T-17",r"\frac{\sin x}{\ln x}","sin(x)/ln(x)","oo","both",0),
+ ("LM-T-20",r"\sin\frac{1}{x}","sin(1/x)","0","both","DNE"),
+]
+
+@pytest.mark.parametrize("case,fragment,expr,point,direction,expected",_LM_MT,ids=[v[0] for v in _LM_MT])
+def test_ler_lm_mt_http(case,fragment,expr,point,direction,expected):
+    row=next(row for row in rows if f"| {case} |" in row)
+    assert fragment in row, (case,row)
+    with TestClient(app) as client:
+        response=client.post("/api/v1/limit",json={"expression":expr,"variable":"x","point":point,"direction":direction})
+    assert response.status_code==200,response.text
+    body=response.json()
+    assert body["success"] is True,body
+    if expected=="DNE":
+        assert body["result_text"]=="DNE",body
+        assert body["result_latex"],body
+    else:
+        actual=sp.sympify(body["result_text"])
+        assert actual==expected or (actual.is_finite is True and sp.simplify(actual-expected)==0),body
+
+def test_ler_lm_mt_neighbor_controls():
+    with TestClient(app) as client:
+        for expression,point,expected in (
+            ("(1+3/t)^t","oo",sp.exp(3)),
+            ("(1+5*t)^(1/t)","0",sp.exp(5)),
+            ("(1+7/t^3)^t","oo",1),
+            ("ln(cos(3*t))/t^2","0",-sp.Rational(9,2)),
+            ("exp(-4*t)*cos(t)","oo",0),
+        ):
+            response=client.post("/api/v1/limit",json={"expression":expression,"variable":"t","point":point,"direction":"both"})
+            assert response.status_code==200,response.text
+            body=response.json()
+            assert body["success"] is True,body
+            assert sp.simplify(sp.sympify(body["result_text"])-expected)==0,body
