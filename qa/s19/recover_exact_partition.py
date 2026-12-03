@@ -15,7 +15,10 @@ SOURCE_RUN = 46940337143
 SOURCE_JOB = 143677316457
 DIGEST = "83f40e266ae96436da7a1a32a40d1343e46058f813e4a145a9c98d523ade2091"
 MISSING = "parsing-01"
-CHUNK = 25
+CHUNK = 10
+SECOND_RUN = "47055733811"
+SECOND_INDICES = {1,2,5}
+MISSING_SECOND = (0,3,4)
 PREVIOUS_RUN = "47049486489"
 PREVIOUS_INDICES = {3,4,5,6,7}
 
@@ -49,7 +52,9 @@ def chunks(plan):
     names=plan[MISSING]
     require(len(names)==len(set(names)) and names, "Invalid missing membership")
     require(len(names)==400, 'Unexpected historical partition size')
-    return [names[i:i+CHUNK] for i in range(0,150,CHUNK)]
+    return [names[i:i+CHUNK if i+CHUNK<end else end]
+            for old in MISSING_SECOND for end in [(old+1)*25]
+            for i in range(old*25,end,CHUNK)]
 
 def recover(index, output, preflight_dir):
     preflight, expected, plan, _=context(preflight_dir)
@@ -95,12 +100,26 @@ def prior_recovery(directory,preflight,expected,plan):
         restored.update(part)
     return restored
 
-def combine(prior_dir,recovery_dir,preflight_dir,output,previous_dir):
+def second_recovery(directory,preflight,expected,plan):
+    rows=load_rows(directory,"recovery.json")
+    by={r["index"]:r for r in rows}
+    require(len(rows)==len(by)==3 and set(by)==SECOND_INDICES,"Missing/extra second recovery")
+    restored={}
+    for i,row in by.items():
+        part=validate_recovery(row,plan[MISSING][i*25:(i+1)*25],preflight,expected,SECOND_RUN)
+        require(not set(restored)&set(part),"Second recovery overlap")
+        restored.update(part)
+    return restored
+
+def combine(prior_dir,recovery_dir,preflight_dir,output,previous_dir,second_dir):
     preflight,expected,plan,members=context(preflight_dir)
     prior=load_rows(prior_dir,"shard.json")
     validate_prior(prior,preflight,expected,plan,members)
     restored={k:"not checked" for k in expected}
     restored.update(prior_recovery(previous_dir,preflight,expected,plan))
+    for k,value in second_recovery(second_dir,preflight,expected,plan).items():
+        require(restored[k]=="not checked","Overlap across recovery runs")
+        restored[k]=value
     records=load_rows(recovery_dir,"recovery.json")
     groups=chunks(plan)
     by={r["index"]:r for r in records}
@@ -117,7 +136,7 @@ def combine(prior_dir,recovery_dir,preflight_dir,output,previous_dir):
     result=aggregate(prior+[composite],TARGET,preflight_dir)
     result["recovery_provenance"]={"source_run":SOURCE_RUN,"source_failed_job":SOURCE_JOB,
                                    "recovery_run":os.environ["GITHUB_RUN_ID"],"recovery_attempt":os.environ["GITHUB_RUN_ATTEMPT"],
-                                   "restored_partition":MISSING,"previous_recovery_run":PREVIOUS_RUN,"previous_chunks":sorted(PREVIOUS_INDICES),"chunks":len(groups),"acceptance":"REVIEW_REQUIRED"}
+                                   "restored_partition":MISSING,"previous_recovery_run":PREVIOUS_RUN,"previous_chunks":sorted(PREVIOUS_INDICES),"second_recovery_run":SECOND_RUN,"second_chunks":sorted(SECOND_INDICES),"chunks":len(groups),"acceptance":"REVIEW_REQUIRED"}
     output.parent.mkdir(parents=True,exist_ok=True)
     output.write_text(json.dumps(result,indent=2,sort_keys=True)+"\n")
     print("S19_RECOVERED_AGGREGATE "+json.dumps({k:v for k,v in result.items() if k!="mutants"}))
@@ -125,19 +144,20 @@ def combine(prior_dir,recovery_dir,preflight_dir,output,previous_dir):
 def main():
     p=argparse.ArgumentParser()
     sub=p.add_subparsers(dest="action",required=True)
-    a=sub.add_parser("plan");a.add_argument("preflight",type=Path);a.add_argument("prior",type=Path);a.add_argument("previous",type=Path)
+    a=sub.add_parser("plan");a.add_argument("preflight",type=Path);a.add_argument("prior",type=Path);a.add_argument("previous",type=Path);a.add_argument("second",type=Path)
     a=sub.add_parser("recover");a.add_argument("index",type=int);a.add_argument("output",type=Path);a.add_argument("preflight",type=Path)
-    a=sub.add_parser("combine");a.add_argument("prior",type=Path);a.add_argument("recovered",type=Path);a.add_argument("preflight",type=Path);a.add_argument("output",type=Path);a.add_argument("previous",type=Path)
+    a=sub.add_parser("combine");a.add_argument("prior",type=Path);a.add_argument("recovered",type=Path);a.add_argument("preflight",type=Path);a.add_argument("output",type=Path);a.add_argument("previous",type=Path);a.add_argument("second",type=Path)
     args=p.parse_args()
     if args.action=="plan":
         pf,expected,plan,members=context(args.preflight)
         validate_prior(load_rows(args.prior,"shard.json"),pf,expected,plan,members)
         prior_recovery(args.previous,pf,expected,plan)
+        second_recovery(args.second,pf,expected,plan)
         print(json.dumps({"index":list(range(len(chunks(plan))))}))
     elif args.action=="recover":
         recover(args.index,args.output,args.preflight)
     else:
-        combine(args.prior,args.recovered,args.preflight,args.output,args.previous)
+        combine(args.prior,args.recovered,args.preflight,args.output,args.previous,args.second)
 
 if __name__=="__main__":
     main()
