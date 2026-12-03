@@ -17,11 +17,13 @@ class AdjudicationTests(unittest.TestCase):
         self.obs=report(ROOT,self.xml,"lite","a"*40,"42","1",0,"MV153")
         self.row=self.obs["rows"][0]
         self.row["observation"]="REVIEW_TEST_OK"
+        self.row["tests"]=[{"classname":"tests.example","name":"test_case[MV-A-01]","status":"TEST_OK_OBSERVED"}]
         self.receipt={"checkout_sha":"a"*40,"product":"lite","acceptance_revision":"v1",
                       "logs_reviewed":True,"evidence_executed":True,"run_attempt":1,
                       "reviewer":"local-review","run_id":42,"job_id":5,"artifact_id":9,
                       "artifact_sha256":"b"*64,"required_steps":["Test"],
-                      "independent_oracle_reviewed":True,"junit_sha256":self.obs["junit_sha256"]}
+                      "independent_oracle_reviewed":True,"junit_sha256":self.obs["junit_sha256"],
+                      "observed_test":{"classname":"tests.example","name":"test_case[MV-A-01]"}}
         self.live=[{"id":42,"run_attempt":1,"checkout_sha":"a"*40,"product":"lite","status":"completed",
                     "conclusion":"success","jobs":[{"id":5,"status":"completed","conclusion":"success",
                     "steps":[{"name":"Test","status":"completed","conclusion":"success"}]}],
@@ -34,6 +36,13 @@ class AdjudicationTests(unittest.TestCase):
                                  "required_layers":["literal","domain","oracle","ui"],"required_gates":["cumulative"]},
                      "layers":{k:copy.deepcopy(self.receipt) for k in ("literal","domain","oracle","ui")},
                      "gates":{"cumulative":copy.deepcopy(self.receipt)}}
+        for kind,section in (("layer","layers"),("gate","gates")):
+            for key,receipt in self.review[section].items():
+                receipt["scope"]={"matrix":"MV153","id":self.row["id"],
+                                  "source_sha256":self.row["source_sha256"],
+                                  "fixture_row_sha256":self.row["fixture_row_sha256"],
+                                  "contract_sha256":self.review["contract"]["sha256"],
+                                  "kind":kind,"key":key}
 
     def propose(self,reviews):
         # Isolate the decision logic. Separate test below validates regeneration.
@@ -83,6 +92,40 @@ class AdjudicationTests(unittest.TestCase):
         self.review["contract"]["sha256"]="b"*64
         with self.assertRaises(ValueError):
             self.propose([self.review])
+
+
+    def test_same_run_different_case_or_layer_does_not_authorize(self):
+        for key,value in (("id","MV-A-02"),("key","engine"),("kind","gate"),
+                          ("matrix","TR324"),("contract_sha256","c"*64),
+                          ("fixture_row_sha256","c"*64),("source_sha256","c"*64)):
+            review=copy.deepcopy(self.review)
+            review["layers"]["oracle"]["scope"][key]=value
+            row=self.propose([review])["rows"][0]
+            self.assertEqual(row["proposed_status"],"PASS_SCOPED_PROPOSAL")
+            self.assertIn("layer:oracle",row["missing"])
+        review=copy.deepcopy(self.review)
+        review["gates"]["cumulative"]["scope"]["key"]="other"
+        self.assertIn("gate:cumulative",self.propose([review])["rows"][0]["missing"])
+
+    def test_witness_must_be_actual_positive_case_test(self):
+        for bad in ({"classname":"tests.other","name":"test_case[MV-A-01]"},
+                    {"classname":"tests.example","name":"test_case[MV-A-02]"},None):
+            review=copy.deepcopy(self.review)
+            for receipt in review["layers"].values():
+                receipt["observed_test"]=bad
+            row=self.propose([review])["rows"][0]
+            self.assertEqual(row["proposed_status"],"REVIEW")
+            self.assertIn("reviewed origin of observation",row["missing"])
+
+    def test_other_successful_run_without_observation_origin_stays_review(self):
+        run=copy.deepcopy(self.live[0])
+        run["id"]=43
+        self.live.append(run)
+        for receipt in self.review["layers"].values():
+            receipt["run_id"]=43
+        row=self.propose([self.review])["rows"][0]
+        self.assertEqual(row["proposed_status"],"REVIEW")
+        self.assertIn("reviewed origin of observation",row["missing"])
 
     def test_duplicate_or_foreign_reviews_fail(self):
         with self.assertRaises(ValueError):

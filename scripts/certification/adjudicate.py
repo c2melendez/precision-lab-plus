@@ -86,6 +86,31 @@ def reviewed_receipt(receipt, live, expected_sha, product, revision):
                     for name in steps))
 
 
+
+def scope_matches(receipt, matrix, row, contract, kind, key):
+    """Bind reviewed evidence to the actual acceptance unit, not just a run."""
+    if not isinstance(receipt,dict):
+        return False
+    scope=receipt.get("scope")
+    expected={"matrix":matrix, "id":row["id"],
+              "source_sha256":row["source_sha256"],
+              "fixture_row_sha256":row["fixture_row_sha256"],
+              "contract_sha256":contract["sha256"],
+              "kind":kind,"key":key}
+    return scope == expected
+
+
+def observation_witness(receipt, row, observation):
+    if not isinstance(receipt,dict) or receipt.get("run_id")!=int(observation["run"]):
+        return False
+    if receipt.get("junit_sha256")!=observation["junit_sha256"]:
+        return False
+    witness=receipt.get("observed_test")
+    if not isinstance(witness,dict):
+        return False
+    return any(witness=={"classname":t["classname"],"name":t["name"]}
+               and t["status"]=="TEST_OK_OBSERVED" for t in row["tests"])
+
 def adjudicate(root, observation, xml, reviews, live):
     require(observation.get("schema")=="certification-observation-v2","Unknown observation schema")
     product,matrix,sha=observation["product"],observation["matrix"],observation["sha"]
@@ -128,28 +153,32 @@ def adjudicate(root, observation, xml, reviews, live):
             revision=contract["acceptance_revision"]
             for layer in sorted(layers):
                 evidence=review.get("layers",{}).get(layer)
-                ok=reviewed_receipt(evidence,live,sha,product,revision)
+                ok=(reviewed_receipt(evidence,live,sha,product,revision) and
+                    scope_matches(evidence,matrix,row,contract,"layer",layer))
                 if ok and layer=="oracle":
                     ok=evidence.get("independent_oracle_reviewed") is True
                 if ok:
                     # Bind at least one reviewed layer to the actual observation run.
                     if evidence.get("run_id")==int(observation["run"]):
-                        if evidence.get("junit_sha256")!=observation["junit_sha256"]:
+                        if not observation_witness(evidence,row,observation):
                             ok=False
                 if ok:
                     verified.append(layer)
                 else:
                     missing.append("layer:"+layer)
             for gate in sorted(required_gates):
-                if reviewed_receipt(review.get("gates",{}).get(gate),live,sha,product,revision):
+                evidence=review.get("gates",{}).get(gate)
+                if (reviewed_receipt(evidence,live,sha,product,revision) and
+                    scope_matches(evidence,matrix,row,contract,"gate",gate)):
                     gates.append(gate)
                 else:
                     missing.append("gate:"+gate)
-            if not any(review.get("layers",{}).get(k,{}).get("run_id")==int(observation["run"])
-                       and review["layers"][k].get("junit_sha256")==observation["junit_sha256"] for k in verified):
+            origin=any(observation_witness(review["layers"][k],row,observation) for k in verified)
+            if not origin:
                 missing.append("reviewed origin of observation")
+            # No proposal even scoped without a verified witness for this case.
             # Local authority, not a new ledger, owns the final decision.
-            if verified:
+            if verified and origin:
                 proposal="PASS_PROPOSAL" if not missing else "PASS_SCOPED_PROPOSAL"
         results.append({"id":case,"observation":row["observation"],"proposed_status":proposal,
                         "verified_layers":verified,"verified_gates":gates,"missing":missing,
