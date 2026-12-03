@@ -1,0 +1,33 @@
+name: SCI macro source census diagnostic
+on:
+  push:
+    branches: [sci/dep12-source-census-20261203]
+    paths:
+      - 'scripts/certification/source_census.py'
+      - 'scripts/certification/test_source_census.py'
+      - '.github/workflows/sci-source-census.yml'
+      - 'qa/certification/legacy_sources/**'
+  pull_request:
+    paths:
+      - 'scripts/certification/source_census.py'
+      - 'scripts/certification/test_source_census.py'
+      - '.github/workflows/sci-source-census.yml'
+      - 'qa/certification/legacy_sources/**'
+permissions:
+  contents: read
+jobs:
+  source-census:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m unittest discover -s scripts/certification -p test_source_census.py -v
+      - run: python scripts/certification/source_census.py --output source-census.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: sci-source-census-diagnostic-no-pass
+          path: source-census.json
+          if-no-files-found: error
