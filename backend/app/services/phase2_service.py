@@ -243,6 +243,51 @@ def compute_chained_inequality(
         return InequalityResult(sympy.S.Reals, [])
     return InequalityResult(reduced.as_set(), [])
 
+def _affine_radical_inequality(rel, var):
+    """Exact real sqrt(A*x+B) vs integer C, both orientations.
+    Bound the structural grammar before evaluating; never square across
+    a negative range or discard the domain. Outside scope, defer normally.
+    """
+    reverse={"<":">",">":"<","<=":">=",">=":"<="}
+    op=rel.rel_op
+    if op not in reverse or rel.free_symbols!={var} or rel.count_ops()>12:
+        return None
+    for left,right,cmp in ((rel.lhs,rel.rhs,op),(rel.rhs,rel.lhs,reverse[op])):
+        # Only a half-power of an affine integer expression. No nested
+        # functions, arbitrary powers or symbolic thresholds.
+        if not isinstance(left,sympy.Pow) or left.exp!=sympy.S.Half:
+            continue
+        if left.base.has(sympy.Function,sympy.Pow) or right.free_symbols or right.has(sympy.Pow,sympy.Function):
+            continue
+        try:
+            poly=sympy.Poly(left.base,var)
+        except sympy.PolynomialError:
+            continue
+        C=right.doit()
+        if poly.degree()!=1 or not C.is_Integer:
+            continue
+        A,B=poly.all_coeffs()
+        if not all(x.is_Integer and abs(x)<=999 for x in (A,B,C)):
+            continue
+        lo,hi=sympy.S.Zero,sympy.oo
+        lc,hc=True,False
+        if cmp in ("<","<="):
+            if C<0 or (C==0 and cmp=="<"):
+                return InequalityResult(sympy.S.EmptySet,[])
+            hi=C**2
+            hc=cmp=="<="
+        elif C>0 or (C==0 and cmp==">"):
+            lo=C**2
+            lc=cmp==">="
+        # Map the complete radicand interval back; SymPy preserves singleton
+        # and empty-set boundaries and normalizes infinite endpoints.
+        lower=(lo-B)/A
+        upper=(hi-B)/A
+        result=sympy.Interval(lower,upper,left_open=not lc,right_open=not hc) if A>0 else sympy.Interval(upper,lower,left_open=not hc,right_open=not lc)
+        return InequalityResult(result,[])
+    return None
+
+
 def compute_inequality(inequality: sympy.core.relational.Relational, variable: str) -> InequalityResult:
     """`/inequality` (spec, `InequalityRequest`). Usa
     `sympy.solve_univariate_inequality` (una sola variable, el caso común
@@ -252,6 +297,10 @@ def compute_inequality(inequality: sympy.core.relational.Relational, variable: s
     único símbolo libre de la expresión)."""
     var_symbol = _validate_variable(variable)
     warnings: List[str] = []
+
+    affine_result=_affine_radical_inequality(inequality,var_symbol)
+    if affine_result is not None:
+        return affine_result
 
     # IN-HI-07: the real positive acoth branch is decreasing; exclude x=1.
     arcoth = sympy.acoth(var_symbol)
