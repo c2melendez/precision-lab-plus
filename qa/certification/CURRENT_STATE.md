@@ -1,3 +1,15 @@
+## 2026-12-03 UTC — SCI: candidato consolidado PR65
+
+Reconciliación de padres f173bb9c9eccf16e268cbe239d5a6c4d7632f4bf (focal 526 passed) y d28a51af99a7cb57f9da3b97466ce01998ecefb0 (continuidad rev670). Preserva baseline aceptado, S19/S25/SG28/DIST, EV-D-01, gates shadow no activos, S25 independiente sin reuse, política combinada bloqueada por revisión S19. S19 histórico 396/400, run47129170063/job144367650441, cuatro pendientes; campaña previa47071491841 parsing-01 log 400 killed sin recibo. Candidato, no PASS; ejecutar gates por checkout nuevo.
+
+## 2026-12-03 UTC — SCI: reparación Plus verificada en alcance focal
+
+Run 47128907558/job144332872343 SUCCESS en f173bb9c9eccf16e268cbe239d5a6c4d7632f4bf: 526 passed, 4 xfailed, 276 positivos/264 sin mapa, 540 REVIEW; frontend job144332873065 SUCCESS. Artefacto 15734292889 digest ce4eb4adfad453e9e821b84c281e881e2160b0e1cd07cbff40f3dee630103c06 (metadatos/log; ZIP no inspeccionado localmente). Comparaciones Git confirman ancestros PR65/68/70; candidato 20 commits por delante de PR65 y 65 archivos respecto al corte canónico, requiere reconciliación y gates completos. No integrar por focal verde; no transferir PASS ni reiniciar S19 actual.
+
+## 2026-12-03 UTC — SCI: checkpoint LER #112, AST afín Plus y S19
+
+Lite #112 integrado en `7f00c5d5ddec49730894776f00d3c8b084a70050`, sin diferencias de archivos respecto del checkout PR probado; 18 workflows PR y 8 workflows push exitosos. LER canónico 47126731624/job144325071697: 344 pruebas; 276 REVIEW_TEST_OK, 264 REVIEW_NO_MAPPED_TEST, 0 PASS nuevos. Plus 47127299051/job144327132544: 517 passed, 1 failed (árbol afín no evaluado), 4 xfailed, 276 observaciones positivas, 540 REVIEW. Reparación candidata f173bb9c9eccf16e268cbe239d5a6c4d7632f4bf, run 47128907558 WAIT; no integración. S19 histórico 395/400, recibos 3/4 verificados por la validación previa del run 47129170063/job144333824310 SUCCESS; ejecución serial de índices 0,2,5,7; índice 6 aislado por exit137 tras 360.036 s, no reintentar sin diagnóstico. Campaña actual 47071491841 independiente. Macro 3451 IDs fuente, denominador contractual UNKNOWN, ventanas STEM-08 0/MEASURE. No transferir PASS ni modificar baseline aceptado.
+
 ## 2026-12-03 UTC — SCI: IN-R/M/T Lite integrado; límites LM-L/E/R en evaluación
 
 - Lite #102 integrado afb27fb06ac5a72e99ccc16fad7dfb6d3d9facd1, candidato e1585da4a23712566e0bffcad7970df70c5d0fb3, checkout 7cb9846fb015356d1f5e69887d943a2642ab164f, árbol idéntico. 16/16 workflows SUCCESS attempt 1; acumulativo 47037837196 (3346 passed,10 expected fail,34 TODO), LER 47037837097/job144018406605 (179 REVIEW_TEST_OK,361 REVIEW_NO_MAPPED_TEST), artefacto15687410291. +25 observaciones integradas; no PASS integral.
