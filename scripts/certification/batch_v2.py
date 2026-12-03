@@ -83,6 +83,14 @@ LER_MANIFEST = {
         "test_mixed_system_complete_real_tuples": [f"EC-M-{i:02d}" for i in range(15,19)],
         "test_radical_native_exact_roots": [f"EC-R-{i:02d}" for i in range(1,11)],
         "test_ec_r_11_principal_range": ["EC-R-11"],
+        "test_ec_t_scalar_exact": ["EC-T-07","EC-T-08","EC-T-11"],
+        "test_ec_t_06_cos_fixed_point": ["EC-T-06"],
+        "test_ec_t_09_hyperbolic_identity": ["EC-T-09"],
+        "test_ec_t_interval_http": ["EC-T-01","EC-T-02","EC-T-03","EC-T-04","EC-T-05","EC-T-10","EC-T-12"],
+        "test_ler_in_le_http": [f"IN-L-{i:02d}" for i in range(1,10)] + [f"IN-E-{i:02d}" for i in range(1,11)],
+        "test_ler_in_rmt_http": [f"IN-{family}-{i:02d}" for family,n in (("R",9),("M",9),("T",7)) for i in range(1,n+1)],
+        "test_ler_lm_le_r_http": [f"LM-{family}-{i:02d}" for family,n in (("L",15),("E",17),("R",15)) for i in range(1,n+1) if not (family=="E" and i in (2,5))],
+
     },
 }
 LER_ROW = re.compile(r"^\s*\|\s*\x60?([A-Z]{2}(?:-[A-Z]{1,3})?-\d{2,3})\x60?\s*\|")
@@ -192,7 +200,7 @@ def observations(xml, ids, matrix='MV153'):
         if matrix in ("TR324", "LER"):
             item["evidence_role"] = role
         if matrix == "LER" and matches:
-            if next(iter(matches)) in {"EV-L-12","EV-L-14","EV-T-11"}:
+            if next(iter(matches)) in {"EV-L-12","EV-L-14","EV-T-11","LM-E-15","LM-R-15"}:
                 item["evidence_role"] = "contract_negative"
             item["channel"] = "HTTP"
             item["layer"] = "native_backend"

@@ -1,7 +1,7 @@
 name: SCI LER native Plus consolidated regression
 on:
   push:
-    branches: [sci/ler-native-tr324-consolidated-20261202, sci/dep09-ler-observer-h1c-20261203]
+    branches: [sci/ler-native-tr324-consolidated-20261202, sci/dep09-ler-observer-h1c-20261203, sci/ler-reconcile-native-20261203]
     paths:
       - 'backend/tests/test_ler_ec_e_native.py'
       - 'backend/tests/test_log_matrix_ev_l01_l14.py'
@@ -12,6 +12,10 @@ on:
       - 'backend/app/**'
       - '.github/workflows/sci-ler-ec-e-native.yml'
       - 'frontend/package*.json'
+      - 'frontend/src/components/BasicMode.tsx'
+      - 'frontend/src/components/constrainedEquationIntent.ts'
+      - 'frontend/src/__tests__/BasicMode.test.tsx'
+      - 'frontend/src/__tests__/NaturalMathField.test.ts'
       - 'scripts/certification/batch_v2.py'
       - 'scripts/certification/test_batch_v2.py'
 permissions:
@@ -57,4 +61,27 @@ jobs:
             ler-plus-ec-le.xml
             ler-plus-observations.json
             ler-plus-adjudication-review.json
+          if-no-files-found: error
+
+  frontend-interval:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: bash ../scripts/certification/frontend-runner.sh install
+      - run: bash ../scripts/certification/frontend-runner.sh typecheck
+      - run: npx vitest run src/__tests__/BasicMode.test.tsx src/__tests__/NaturalMathField.test.ts --reporter=default --reporter=junit --outputFile.junit=../ler-plus-interval-ui.xml
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ler-plus-interval-ui
+          path: ler-plus-interval-ui.xml
           if-no-files-found: error

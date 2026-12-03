@@ -57,7 +57,7 @@ import { splitSystemLatex, splitFreeSystemLatex } from "./systemSplit";
 import { detectPiecewiseIntent } from "./piecewiseIntent";
 import { detectRelationIntent } from "./relationIntent";
 import { parseInlineBinding } from "./inlineBinding";
-import { detectConstrainedEquationIntent, satisfiesConstraint } from "./constrainedEquationIntent";
+import { detectConstrainedEquationIntent, satisfiesConstraint, hasLiteralIntervalSuffix, detectLiteralIntervalIntent } from "./constrainedEquationIntent";
 import { detectMatrixIntent } from "./matrixIntent";
 
 interface SubstitutionRow {
@@ -112,12 +112,13 @@ export function BasicMode() {
   const setPendingGraphResult = useUIStore((state) => state.setPendingGraphResult);
 
   const piecewiseIntent = detectPiecewiseIntent(latex);
+  const intervalSuffix = !piecewiseIntent && hasLiteralIntervalSuffix(latex);
   const constrainedIntent = piecewiseIntent ? null : detectConstrainedEquationIntent(latex);
   // Un sistema de varias filas tiene prioridad sobre la clasificación
   // de una relación aislada: "cases" con varias incógnitas no es una gráfica.
-  const candidateSystemRows = piecewiseIntent ? null : (splitSystemLatex(latex) ?? splitFreeSystemLatex(latex));
+  const candidateSystemRows = piecewiseIntent || intervalSuffix ? null : (splitSystemLatex(latex) ?? splitFreeSystemLatex(latex));
   const inlineBinding = parseInlineBinding(latex);
-  const relationIntent = piecewiseIntent || constrainedIntent || candidateSystemRows || inlineBinding
+  const relationIntent = piecewiseIntent || intervalSuffix || constrainedIntent || candidateSystemRows || inlineBinding
     ? null : detectRelationIntent(latex);
   const systemRows = piecewiseIntent || relationIntent || constrainedIntent ? null : candidateSystemRows;
 
@@ -345,6 +346,40 @@ export function BasicMode() {
       validateExponentSource(latex);
     } catch (error) {
       setValidationError(error instanceof Error ? error.message : "Exponente inválido.");
+      return;
+    }
+
+
+    // A literal interval belongs to /solve as a single request. Do not
+    // solve unbounded first and filter approximated results in the UI.
+    if (intervalSuffix) {
+      const intent = detectLiteralIntervalIntent(latex);
+      if (!intent || angleUnit !== "rad") {
+        setValidationError("Intervalo real literal inválido o fuera del alcance RAD.");
+        return;
+      }
+      const equation = latexToBackendSyntax(intent.equationLatex) + intent.suffix;
+      activeBasicRequest.current?.abort();
+      const controller = new AbortController();
+      activeBasicRequest.current = controller;
+      setBasicRequestActive(true);
+      setValidationError(null);
+      setLoading(true);
+      setErrorMessage(null);
+      try {
+        const result = /[<>]/.test(equation)
+          ? await submitAndRecord("/inequality", { inequality: equation, variable: intent.variable }, latex, { signal: controller.signal })
+          : await submitAndRecord("/solve", { equation, variable: intent.variable, angle_unit: angleUnit }, latex, { signal: controller.signal });
+        if (submissionId !== latestSubmissionRef.current) return;
+        setLastResult(result);
+        if (!result.success) setErrorMessage(result.error_message ?? "Ocurrió un error.");
+      } finally {
+        if (activeBasicRequest.current === controller) {
+          activeBasicRequest.current = null;
+          setBasicRequestActive(false);
+        }
+        if (submissionId === latestSubmissionRef.current) setLoading(false);
+      }
       return;
     }
 

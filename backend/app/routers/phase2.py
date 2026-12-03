@@ -205,6 +205,25 @@ async def inequality(payload: InequalityRequest, request: Request) -> MathRespon
         )
 
     try:
+        bounded = phase2_service.compute_bounded_inequality_literal(payload.inequality,payload.variable)
+        cube = re.fullmatch(r"\s*cbrt\(\s*([A-Za-z])\s*\)\s*(<=|>=|<|>)\s*([+-]?\d{1,2})\s*",payload.inequality)
+        if cube:
+            name,op,bound=cube.groups()
+            if name in ("e","i","z") or (payload.variable is not None and payload.variable!=name):
+                raise parsing.ParseSecurityError("Variable real inválida.")
+            n=sympy.Integer(bound)**3
+            solution=sympy.Interval(-sympy.oo,n,right_open=op=="<") if op in ("<","<=") else sympy.Interval(n,sympy.oo,left_open=op==">")
+            bounded=phase2_service.InequalityResult(solution,[])
+        if bounded is not None:
+            return MathResponse(success=True,operation=OperationType.INEQUALITY,
+                request_id=request.state.request_id,result_type=ResultType.SCALAR,
+                input_text=payload.inequality,result_text=str(bounded.solution_set),
+                result_latex=sympy.latex(bounded.solution_set),has_detailed_steps=False,
+                warnings=bounded.warnings,duration_ms=_duration_ms(request))
+    except parsing.ParseSecurityError as exc:
+        return _error(request,OperationType.INEQUALITY,ErrorCode.PARSE_ERROR,str(exc))
+
+    try:
         chained = parsing.parse_chained_inequalities(payload.inequality)
         parsed = None if chained else parsing.parse_inequality_tree(payload.inequality)
     except parsing.ParseSecurityError as exc:

@@ -91,7 +91,7 @@ class BatchV2Tests(unittest.TestCase):
         rows, digest = ler_fixture(ROOT)
         self.assertEqual(len(rows),540)
         self.assertEqual(digest,"bb7030e28f11b2bfb61b6c7d64e3d4e1c758702cc15d2d0cffc0304433fd4912")
-        self.assertEqual(sum(len(ids) for s in LER_MANIFEST.values() for ids in s.values()),123)
+        self.assertEqual(sum(len(ids) for s in LER_MANIFEST.values() for ids in s.values()),224)
         xml = """<testsuite>
         <testcase classname="tests.test_ler_ec_l_native" name="test_exact[EC-L-01]"/>
         <testcase classname="tests.test_ler_ec_l_native" name="test_ec_l_10_restricted_identity"/>
@@ -140,6 +140,29 @@ class BatchV2Tests(unittest.TestCase):
         self.assertEqual(row_state(mapped["EV-R-13"]),"FAIL_OBSERVED")
         self.assertEqual(row_state(mapped["EV-M-01"]),"REVIEW_SKIPPED")
         self.assertEqual(len(other),2)
+
+
+    def test_ler_recovered_native_families_are_strictly_scoped(self):
+        xml="""<testsuite>
+        <testcase classname="tests.test_ler_ec_e_native" name="test_ec_t_06_cos_fixed_point"/>
+        <testcase classname="tests.test_ler_ec_e_native" name="test_ler_in_le_http[IN-E-10]"/>
+        <testcase classname="tests.test_ler_ec_e_native" name="test_ler_in_rmt_http[IN-R-09]"/>
+        <testcase classname="tests.test_ler_ec_e_native" name="test_ler_lm_le_r_http[LM-R-15]"/>
+        <testcase classname="tests.test_ler_ec_e_native" name="test_ler_lm_le_r_http[LM-E-02]"/>
+        <testcase classname="tests.test_ler_ec_e_native" name="test_ler_in_le_http[IN-R-01]"/>
+        <testcase classname="tests.test_ler_ec_e_native" name="test_ler_lm_direction_controls[LM-R-01]"/>
+        </testsuite>"""
+        ids=["EC-T-06","IN-E-10","IN-R-09","LM-R-15","LM-E-02","IN-R-01","LM-R-01"]
+        with tempfile.TemporaryDirectory() as temp:
+            path=Path(temp)/"report.xml"
+            path.write_text(xml)
+            mapped,other=observations(path,ids,"LER")
+        for i in ids[:4]:
+            self.assertEqual(row_state(mapped[i]),"REVIEW_TEST_OK")
+        for i in ids[4:]:
+            self.assertEqual(row_state(mapped[i]),"REVIEW_NO_MAPPED_TEST")
+        self.assertEqual(mapped["LM-R-15"][0]["evidence_role"],"contract_negative")
+        self.assertEqual(len(other),3)
 
     def test_ler_report_never_certifies(self):
         from batch_v2 import report

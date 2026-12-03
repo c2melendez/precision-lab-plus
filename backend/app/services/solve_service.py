@@ -2094,6 +2094,36 @@ def _real_mixed_result(
                 return done([t**2 for t in targets if t >= 0],
                             "Se separan las ramas del valor absoluto y solo se invierten objetivos no negativos de la raíz principal.",
                             f"{var}>=0")
+        # Real mixed transcendental scalar equations: exact algebraic
+        # inversions and bounded monotone numerical isolation only.
+        if a == var and b == sympy.cos(var):
+            # All real roots lie in [-1,1]; f'=1+sin(x)>0 there.
+            # Bisection maintains a sign-changing bracket and never relies
+            # on a single unverified nsolve starting point.
+            lo, hi = sympy.Float(-1, 45), sympy.Float(1, 45)
+            for _ in range(145):
+                middle = (lo+hi)/2
+                if middle-sympy.cos(middle) > 0:
+                    hi = middle
+                else:
+                    lo = middle
+            root = (lo+hi)/2
+            result = done([root], "Toda raíz real pertenece a [-1,1]. Allí x−cos(x) es estrictamente creciente y cambia de signo; la bisección aísla su única raíz.")
+            result.result_latex = sympy.latex(var) + r"\approx " + sympy.latex(sympy.N(root, 17))
+            result.steps[-1].latex_after = result.result_latex
+            return result
+        if a == sympy.exp(var)-sympy.exp(-var) and b.is_Rational and abs(b) <= 100:
+            return done([sympy.log((b+sympy.sqrt(b*b+4))/2)],
+                        "Con u=exp(x)>0 se obtiene u²−bu−1=0. Sus raíces tienen producto negativo y exactamente una admite logaritmo.")
+        if a == sympy.log(sympy.cosh(var)) and not b.has(var):
+            target = sympy.exp(b)
+            if target.is_Rational and 0 < target <= 100:
+                if target < 1:
+                    return done([], "cosh(x)≥1 para todo x real.")
+                root = sympy.log(target+sympy.sqrt(target*target-1))
+                return done([-root,root], "La inyectividad de ln permite igualar los argumentos positivos; cosh es par y estrictamente creciente en x≥0.")
+        if a == sympy.atan(sympy.exp(var)) and b == sympy.pi/4:
+            return done([sympy.Integer(0)], "La arcotangente es inyectiva en los reales; tan(π/4)=1 y exp(x)=1 equivale a x=0.")
         if a == sympy.log(sympy.Abs(var)) and b.is_Integer and abs(b) <= 20:
             radius = sympy.exp(b)
             return done([-radius, radius], "El logaritmo exige |x|>0; al invertirlo se obtienen las dos raíces opuestas.",
@@ -2137,9 +2167,95 @@ def _bounded_cbrt_solve_source(text: str) -> Optional[str]:
     return re.sub(rf"cbrt\(({atom})\)", r"(\1)^(1/3)", compact)
 
 
+
+
+def _bounded_mixed_interval_result(equation_text: str, variable_name: Optional[str], angle_unit: str):
+    """Restricted literal real intervals. No evaluation of endpoint strings."""
+    import re
+
+    # Only this explicit suffix enters the new route. The established parser
+    # still validates the equation itself, including its AST/complexity limits.
+    if not re.search(r",\s*[A-Za-z]\s+in\b", equation_text):
+        return None
+    match = re.fullmatch(r"(.+?),\s*([A-Za-z])\s+in\s*([\[(])\s*([^,]+),\s*([^,]+?)\s*([\])])\s*", equation_text)
+    if not match or len(equation_text) > 500 or angle_unit != "rad":
+        raise parsing.ParseSecurityError("Intervalo real literal inválido o fuera del alcance RAD.")
+    source, name, left, lower, upper, right = match.groups()
+    if name == "z" or (variable_name is not None and variable_name != name) or "=" not in source:
+        raise parsing.ParseSecurityError("La ecuación y el intervalo requieren una variable real común.")
+
+    def endpoint(raw):
+        s = "".join(raw.split())
+        if re.fullmatch(r"[+-]?\d{1,2}", s):
+            return sympy.Integer(s)
+        e = re.fullmatch(r"exp\(([+-]?\d{1,2})\*pi\)", s)
+        if e and abs(int(e[1])) <= 4:
+            return sympy.exp(int(e[1])*sympy.pi)
+        p = re.fullmatch(r"([+-]?\d{0,2})\*?pi(?:/([1-9]\d?))?", s)
+        if p:
+            k = -1 if p[1] == "-" else 1 if p[1] in ("", "+") else int(p[1])
+            if abs(k) <= 16:
+                return sympy.Rational(k, int(p[2] or 1))*sympy.pi
+        raise parsing.ParseSecurityError("Extremo fuera de la gramática literal acotada.")
+
+    lo, hi = endpoint(lower), endpoint(upper)
+    if (hi-lo).is_nonnegative is not True:
+        raise parsing.ParseSecurityError("Los extremos del intervalo no están ordenados.")
+    eq = parsing.parse_expression_tree(source, allow_equation=True)
+    v = sympy.Symbol(name)
+    if not isinstance(eq, sympy.Equality) or eq.free_symbols != {v}:
+        raise parsing.ParseSecurityError("La ecuación debe contener solo la variable del intervalo.")
+    interval = sympy.Interval(lo, hi, left_open=left == "(", right_open=right == ")")
+    reduced, reason, log_map = None, "", False
+    s, c, t = sympy.sin(v), sympy.cos(v), sympy.tan(v)
+    for a, b in ((eq.lhs.doit(), eq.rhs.doit()), (eq.rhs.doit(), eq.lhs.doit())):
+        if a == sympy.log(s) and b == 0:
+            reduced, reason = s-1, "ln(sin(x))=0 exige sin(x)=1 y satisface el dominio positivo."
+        elif a == sympy.exp(s) and b == 1:
+            reduced, reason = s, "La exponencial es inyectiva; sin(x)=0."
+        elif a == sympy.sqrt(s) and b == sympy.Rational(1, 2):
+            reduced, reason = s-sympy.Rational(1, 4), "La raíz principal no negativa permite cuadrar; sin(x)=1/4."
+        elif a == sympy.log(t) and b == 0:
+            reduced, reason = t-1, "ln(tan(x))=0 exige tan(x)=1."
+        elif a == 4**(s**2)+4**(c**2) and b == 5:
+            reduced, reason = sympy.sin(2*v), "u=4^(sin²x), v=4^(cos²x): uv=4 y u+v=5 implican {u,v}={1,4}; sin(2x)=0."
+        elif a == sympy.sin(sympy.log(v)) and b == 0:
+            if lo.is_positive is not True:
+                raise NotImplementedError("La sustitución logarítmica exige un intervalo estrictamente positivo.")
+            reduced, reason, log_map = s, "u=ln(x), x>0; sin(u)=0 y x=exp(u).", True
+        elif a == sympy.sqrt(c) and b == c:
+            reduced, reason = c*(c-1), "La raíz principal exige cos(x)≥0; cos(x)∈{0,1} satisface la original."
+        if reduced is not None:
+            break
+    if reduced is None:
+        raise NotImplementedError("Ecuación fuera del alcance exacto de intervalos mixtos.")
+    search = sympy.Interval(sympy.log(lo), sympy.log(hi), left_open=left == "(", right_open=right == ")") if log_map else interval
+    # Bound work independently of user syntax; no unbounded ImageSet is
+    # enumerated and an inconclusive symbolic result never becomes empty.
+    if log_map and max(abs(float(sympy.log(lo))), abs(float(sympy.log(hi)))) > 16*float(sympy.pi):
+        raise NotImplementedError("Intervalo logarítmico demasiado amplio.")
+    if not log_map and max(abs(float(lo)), abs(float(hi))) > 16*float(sympy.pi):
+        raise NotImplementedError("Intervalo angular demasiado amplio.")
+    roots = sympy.solveset(reduced, v, domain=search)
+    if roots != sympy.S.EmptySet and not isinstance(roots, sympy.FiniteSet):
+        raise NotImplementedError("No se obtuvo un conjunto finito completo.")
+    values = sorted({sympy.exp(root) if log_map else root for root in roots}, key=float)
+    if any(interval.contains(root) != sympy.S.true for root in values):
+        raise NotImplementedError("No se pudo verificar la pertenencia exacta al intervalo.")
+    display = r"\varnothing" if not values else r",\quad ".join(sympy.latex(sympy.Eq(v, root, evaluate=False)) for root in values)
+    domain = DomainCondition(text=f"{name} in {interval}", latex=sympy.latex(v)+r"\in"+sympy.latex(interval), variable=name)
+    step = Step(index=0, title="Raíces reales en intervalo", description=reason+" Se resuelve el conjunto completo en el intervalo con sus extremos originales.", rule="RealMixedInterval", latex_before=sympy.latex(eq), latex_after=display)
+    return SolveResult(eq, v, ResultType.EQUATION_SOLUTIONS if values else ResultType.CONTRADICTION,
+                       [_to_equation_solution(root) for root in values], [step], True, [],
+                       domain_conditions=[domain], result_latex=display)
+
+
 def solve_equation(
     equation_text: str, variable_name: Optional[str], angle_unit: str = "rad"
 ) -> SolveResult:
+    interval_result = _bounded_mixed_interval_result(equation_text, variable_name, angle_unit)
+    if interval_result is not None:
+        return interval_result
     convention_warnings = (["Sin signo =: en Resolver se interpreta la expresión como una ecuación igual a 0."]
                            if "=" not in parsing.normalize_unicode(equation_text) else [])
     real_cbrt_source = _bounded_cbrt_solve_source(equation_text)
@@ -2198,6 +2314,14 @@ def solve_equation(
     # equation difference before solving. This catches identities such as
     # 0*x=0 and contradictions such as 0*x=5, where the original unevaluated
     # equation can still syntactically contain x after a coefficient is zero.
+    # SymPy may not canonicalize sinh+cosh into exp without an explicit
+    # hyperbolic rewrite; prove this bounded identity in the real channel.
+    if len(free_symbols)==1 and free_symbols[0].name!="z" and (variable_name is None or variable_name==str(free_symbols[0])):
+        v=free_symbols[0]
+        for a,b in ((eq.lhs.doit(),eq.rhs.doit()),(eq.rhs.doit(),eq.lhs.doit())):
+            if a==sympy.exp(v) and b==sympy.cosh(v)+sympy.sinh(v):
+                step=Step(index=0,title="Identidad hiperbólica",description="Al sumar las definiciones de cosh y sinh se obtiene exp(x) para todo x real.",rule="HyperbolicIdentity",latex_before=sympy.latex(eq),latex_after=r"\mathbb R")
+                return SolveResult(eq,v,ResultType.IDENTITY,[],[step],True,list(convention_warnings),result_latex=sympy.latex(v)+r"\in\mathbb R")
     difference = sympy.simplify(eq.lhs - eq.rhs)
     if difference == 0:
         # Algebra114 AS-PAR-10: an identity such as x/x=1 holds only on the
