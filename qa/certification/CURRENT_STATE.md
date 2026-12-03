@@ -1,3 +1,7 @@
+## 2026-12-03 UTC — SCI: checkpoint LER #112, AST afín Plus y S19
+
+Lite #112 integrado en `7f00c5d5ddec49730894776f00d3c8b084a70050`, sin diferencias de archivos respecto del checkout PR probado; 18 workflows PR y 8 workflows push exitosos. LER canónico 47126731624/job144325071697: 344 pruebas; 276 REVIEW_TEST_OK, 264 REVIEW_NO_MAPPED_TEST, 0 PASS nuevos. Plus 47127299051/job144327132544: 517 passed, 1 failed (árbol afín no evaluado), 4 xfailed, 276 observaciones positivas, 540 REVIEW. Reparación candidata f173bb9c9eccf16e268cbe239d5a6c4d7632f4bf, run 47128907558 WAIT; no integración. S19 histórico 395/400, recibos 3/4 verificados por la validación previa del run 47129170063/job144333824310 SUCCESS; ejecución serial de índices 0,2,5,7; índice 6 aislado por exit137 tras 360.036 s, no reintentar sin diagnóstico. Campaña actual 47071491841 independiente. Macro 3451 IDs fuente, denominador contractual UNKNOWN, ventanas STEM-08 0/MEASURE. No transferir PASS ni modificar baseline aceptado.
+
 ## 2026-12-03 UTC — SCI: IN-R/M/T Lite integrado; límites LM-L/E/R en evaluación
 
 - Lite #102 integrado afb27fb06ac5a72e99ccc16fad7dfb6d3d9facd1, candidato e1585da4a23712566e0bffcad7970df70c5d0fb3, checkout 7cb9846fb015356d1f5e69887d943a2642ab164f, árbol idéntico. 16/16 workflows SUCCESS attempt 1; acumulativo 47037837196 (3346 passed,10 expected fail,34 TODO), LER 47037837097/job144018406605 (179 REVIEW_TEST_OK,361 REVIEW_NO_MAPPED_TEST), artefacto15687410291. +25 observaciones integradas; no PASS integral.
