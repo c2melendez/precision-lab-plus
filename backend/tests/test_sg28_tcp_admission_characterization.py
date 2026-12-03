@@ -835,3 +835,74 @@ def test_server_clock_and_authenticated_owner_reject_client_time_spoofing(tmp_pa
         finally:
             server.shutdown()
             thread.join(timeout=5)
+
+
+def test_committed_expiry_grant_with_delayed_ack_denies_both_clients(tmp_path):
+    """Deterministic fault injection: a timeout is not proof of no durable grant.
+
+    Only a test fixture on loopback; no production or DIST acceptance.
+    """
+    db = str(tmp_path / "delayed-expiry-ack.sqlite")
+    with _connect(db) as con:
+        con.execute(
+            "CREATE TABLE active_lease(id INTEGER PRIMARY KEY, "
+            "owner TEXT NOT NULL, generation INTEGER NOT NULL, deadline REAL NOT NULL)"
+        )
+    assert _grant(db, "original", 0, 5) == 1
+    committed = threading.Event()
+    release_ack = threading.Event()
+
+    class DelayedAckHandler(AdmissionHandler):
+        def handle(self):
+            data = json.loads(self.rfile.readline().decode("utf-8"))
+            if data["op"] == "grant":
+                generation = _grant(self.server.db, data["owner"], data["now"], data["ttl"])
+                if data["owner"] == "delayed":
+                    assert generation == 2
+                    committed.set()
+                    # Hold the ACK until the client has returned a timeout.
+                    if not release_ack.wait(timeout=5):
+                        return
+                reply = {"granted": generation is not None, "generation": generation}
+            elif data["op"] == "release":
+                reply = {"released": _release(self.server.db, data["owner"], data["generation"])}
+            else:
+                reply = {"error": "unsupported operation"}
+            try:
+                self.wfile.write((json.dumps(reply) + "\n").encode("utf-8"))
+            except OSError:
+                pass  # The timed-out client may already have disconnected.
+
+    from concurrent.futures import ThreadPoolExecutor
+    with AdmissionServer(("127.0.0.1", 0), DelayedAckHandler) as server:
+        server.db = db
+        port = server.server_address[1]
+        worker = threading.Thread(target=server.serve_forever, daemon=True)
+        worker.start()
+        try:
+            with ThreadPoolExecutor(max_workers=1) as executor:
+                first = executor.submit(request, port, {"op": "grant", "owner": "delayed", "now": 5, "ttl": 5})
+                try:
+                    assert committed.wait(timeout=5)
+                    # The second client receives an explicit denial, while
+                    # the first has no acknowledged grant.
+                    second = request(port, {"op": "grant", "owner": "competitor", "now": 5, "ttl": 5})
+                    assert second == {"granted": False, "generation": None}
+                    result = first.result(timeout=5)
+                    assert result == {"granted": False, "error": "coordinator unavailable"}
+                finally:
+                    release_ack.set()
+            with _connect(db) as con:
+                durable = con.execute(
+                    "SELECT owner, generation, deadline FROM active_lease WHERE id=1"
+                ).fetchone()
+            assert durable == ("delayed", 2, 10)
+            print("SG28_DELAYED_ACK_WITNESS " + json.dumps(
+                {"first": result, "second": second, "durable_lease": durable}, sort_keys=True), flush=True)
+            assert request(port, {"op": "release", "owner": "original", "generation": 1}) == {"released": False}
+            assert request(port, {"op": "grant", "owner": "competitor", "now": 9, "ttl": 5}) == {"granted": False, "generation": None}
+            assert request(port, {"op": "grant", "owner": "competitor", "now": 10, "ttl": 5}) == {"granted": True, "generation": 3}
+        finally:
+            release_ack.set()
+            server.shutdown()
+            worker.join(timeout=5)
