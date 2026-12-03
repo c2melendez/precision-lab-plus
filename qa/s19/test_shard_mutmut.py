@@ -1,4 +1,6 @@
 import json
+import io
+from contextlib import redirect_stdout
 import tempfile
 import unittest
 from pathlib import Path
@@ -101,8 +103,16 @@ class ShardTests(unittest.TestCase):
         native={k:"killed" if k in selected else "not checked" for k in inventory}
         raw="\n".join(f"{k}: {v}" for k,v in native.items())
         output=self.directory/"out"
-        with mock.patch("shard_mutmut.identity",return_value=IDENTITY),mock.patch("shard_mutmut.subprocess.call",return_value=0) as call,mock.patch("shard_mutmut.export_results",return_value=raw):
+        # A synthetic receipt must never be emitted into the real campaign log.
+        # Capture its marker and check it locally instead.
+        synthetic_log=io.StringIO()
+        with redirect_stdout(synthetic_log),mock.patch("shard_mutmut.identity",return_value=IDENTITY),mock.patch("shard_mutmut.subprocess.call",return_value=0) as call,mock.patch("shard_mutmut.export_results",return_value=raw):
             run_shard("parsing-01",output,self.directory)
+        marker=synthetic_log.getvalue().strip()
+        self.assertTrue(marker.startswith("S19_SHARD "))
+        summary=json.loads(marker.removeprefix("S19_SHARD "))
+        self.assertEqual(summary["selected"],len(selected))
+        self.assertEqual(summary["counts"]["killed"],len(selected))
         self.assertEqual(call.call_args.args[0][-len(selected):],selected)
         r=json.loads((output/"shard.json").read_text())
         self.assertEqual(r["inventory"],native)

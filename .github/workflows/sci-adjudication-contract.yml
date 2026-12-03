@@ -1,9 +1,10 @@
 name: SCI adjudication contract regression
 on:
   push:
-    branches: [sci/dep-adjudication-20261203, sci/dep04-adjudication-scope-plus-20261203, sci/dep04-artifact-verification-20261203, sci/ler-lm-mt-plus-archive-20261203, sci/dep04-bind-contract-20261203, sci/ler-255-archive-20261203, sci/dep03-core-probe-20261203, sci/dep04-intake-plus-20261203, sci/dep04-historical-scope-plus-20261203, sci/dep04-layer-review-plus-20261203]
+    branches: [sci/dep-adjudication-20261203, sci/dep04-adjudication-scope-plus-20261203, sci/dep04-artifact-verification-20261203, sci/ler-lm-mt-plus-archive-20261203, sci/dep04-bind-contract-20261203, sci/ler-255-archive-20261203, sci/dep03-core-probe-20261203, sci/dep04-intake-plus-20261203, sci/dep04-historical-scope-plus-20261203, sci/dep04-layer-review-plus-20261203, sci/dep06-s19-log-provenance-20261203]
     paths:
       - 'scripts/certification/adjudicate.py'
+      - 'qa/s19/test_shard_mutmut.py'
       - 'scripts/certification/historical_ler_scope.py'
       - 'scripts/certification/historical_layer_review.py'
       - 'scripts/certification/test_historical_layer_review.py'
@@ -19,6 +20,7 @@ on:
   pull_request:
     paths:
       - 'scripts/certification/adjudicate.py'
+      - 'qa/s19/test_shard_mutmut.py'
       - 'scripts/certification/historical_ler_scope.py'
       - 'scripts/certification/historical_layer_review.py'
       - 'scripts/certification/test_historical_layer_review.py'
@@ -36,6 +38,7 @@ permissions:
   actions: read
 jobs:
   adjudication:
+    if: github.ref != 'refs/heads/sci/dep06-s19-log-provenance-20261203'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -151,4 +154,28 @@ jobs:
             ler-integrity.json
             historical-scope.json
             historical-layer-review.json
+          if-no-files-found: error
+
+  s19-synthetic-log-regression:
+    if: github.ref == 'refs/heads/sci/dep06-s19-log-provenance-20261203'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Verify partition logic without emitting synthetic evidence markers
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -m unittest discover -s qa/s19 -p test_shard_mutmut.py -v 2>&1 | tee shard-unit.log
+          if grep -q '^S19_SHARD ' shard-unit.log; then
+            echo 'Synthetic receipt escaped unit test'
+            exit 1
+          fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: s19-unit-log-not-campaign-evidence
+          path: shard-unit.log
           if-no-files-found: error
