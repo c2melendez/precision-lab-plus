@@ -1,6 +1,14 @@
-## 2026-12-03 UTC — SCI: candidato consolidado PR65
+## 2026-12-03 UTC — SCI Plus consolidated candidate only
 
-Reconciliación de padres f173bb9c9eccf16e268cbe239d5a6c4d7632f4bf (focal 526 passed) y d28a51af99a7cb57f9da3b97466ce01998ecefb0 (continuidad rev670). Preserva baseline aceptado, S19/S25/SG28/DIST, EV-D-01, gates shadow no activos, S25 independiente sin reuse, política combinada bloqueada por revisión S19. S19 histórico 396/400, run47129170063/job144367650441, cuatro pendientes; campaña previa47071491841 parsing-01 log 400 killed sin recibo. Candidato, no PASS; ejecutar gates por checkout nuevo.
+Canonical r672 preserved, candidate c0b53e9 incorporates boolean dispatch repair (55 focal pass), 29 LER witnesses (555 pass, 305 IDs positive) and DEP04 historical reconciliation (67/67, 20/20 run metadata verified). Preserve active S19 47152877197 and exact SHA requirements. No PASS transferred, no accepted baseline movement. Prior candidate state retained below.
+
+## 2026-12-03 UTC — SCI DEP04: intake contractual verificable y reparación literal Lite
+
+Intake bilateral 2d084d3 / 0191299: runs47164653547 y47164678341, jobs144461282501/144461370456 SUCCESS. Archivos nativos descargados y reconstruidos por CI: Lite 276 positivos /264 sin mapa y Plus 305/235; todos los positivos requieren autoridad estructurada. Cero menciones exactas en el subconjunto *ACCEPTANCE*.md inspeccionado; no implica ausencia de otras fuentes históricas. No PASS. Lite literal DV-M-03 corregido 5c2dbee (composición macro seguida de sqrt normalizada), run47164751544 382 passed +2 controles TR324, 305 positivos /235 sin mapa; PR115 abierto. Plus b7792fe 555 passed/4 xfailed, 305 positivos, candidato no integrado. S19 47152877197 sigue activo, parsing-01 sin recibo; histórico 396/400. Preservar baselines y autoridad, macro contractual UNKNOWN, STEM08 MEASURE sin nueva ventana.
+
+## 2026-12-03 UTC — SCI: regresión booleana Plus y ampliación LER M/R/T
+
+Lite #113 y #114 integrados, cola fuente 264 IDs, #114 13/13 workflows PR. Lite candidato 9af26c0 29 testigos nuevos, run47159531124 372 passed, 1 failed DV-M-03, 304 positivos/235 sin mapa. Corrección cuadrática positiva bbab86c run47159951359 falló por escape regex introducido; corrección 43e3909 run47160141032 WAIT. Plus PR65 5333b41, CI y acumulativo 4025 passed/6 failed por BooleanTrue.rel_op; S25 SUCCESS. Reparación focal 5512047 run47159222505 55 passed, no merge. Candidato 29 testigos HTTP b7792fe run47159744828 WAIT. S19 nuevo 47152877197 parsing-01 log 400 killed, shutdown sin recibo, otras particiones en curso. Histórico 396/400. Baselines intactos, 0 nuevos PASS, denominador contractual UNKNOWN; no transferir evidencia ni reiniciar campaña vigente.
 
 ## 2026-12-03 UTC — SCI: reparación Plus verificada en alcance focal
 
@@ -931,3 +939,19 @@ Plus SHA 55ba933dcff3dd1836f0e03f01d7c649c80093ed (fix: correct raw string escap
 Lite 304515c8b9536327f0e5a267875776c0369c0979: all gates SUCCESS. PASS_SCOPED funcional for LM-D-04.
 
 S19 REVIEW; S25, SG28/DIST y EV-D-01 BLOCKED; global OPEN. Siguiente acción: reconciliar continuity.json con SHA técnicos y huellas vigentes, revisar mutación sin duplicar y avanzar a LM-D-05. Do not duplicate runs.
+
+
+## Prior candidate record (historical)
+
+## 2026-12-03 UTC — SCI: candidato consolidado PR65
+
+Reconciliación de padres f173bb9c9eccf16e268cbe239d5a6c4d7632f4bf (focal 526 passed) y d28a51af99a7cb57f9da3b97466ce01998ecefb0 (continuidad rev670). Preserva baseline aceptado, S19/S25/SG28/DIST, EV-D-01, gates shadow no activos, S25 independiente sin reuse, política combinada bloqueada por revisión S19. S19 histórico 396/400, run47129170063/job144367650441, cuatro pendientes; campaña previa47071491841 parsing-01 log 400 killed sin recibo. Candidato, no PASS; ejecutar gates por checkout nuevo.
+
+## 2026-12-03 UTC — SCI: reparación Plus verificada en alcance focal
+
+Run 47128907558/job144332872343 SUCCESS en f173bb9c9eccf16e268cbe239d5a6c4d7632f4bf: 526 passed, 4 xfailed, 276 positivos/264 sin mapa, 540 REVIEW; frontend job144332873065 SUCCESS. Artefacto 15734292889 digest ce4eb4adfad453e9e821b84c281e881e2160b0e1cd07cbff40f3dee630103c06 (metadatos/log; ZIP no inspeccionado localmente). Comparaciones Git confirman ancestros PR65/68/70; candidato 20 commits por delante de PR65 y 65 archivos respecto al corte canónico, requiere reconciliación y gates completos. No integrar por focal verde; no transferir PASS ni reiniciar S19 actual.
+
+## 2026-12-03 UTC — SCI: checkpoint LER #112, AST afín Plus y S19
+
+Lite #112 integrado en `7f00c5d5ddec49730894776f00d3c8b084a70050`, sin diferencias de archivos respecto del checkout PR probado; 18 workflows PR y 8 workflows push exitosos. LER canónico 47126731624/job144325071697: 344 pruebas; 276 REVIEW_TEST_OK, 264 REVIEW_NO_MAPPED_TEST, 0 PASS nuevos. Plus 47127299051/job144327132544: 517 passed, 1 failed (árbol afín no evaluado), 4 xfailed, 276 observaciones positivas, 540 REVIEW. Reparación candidata f173bb9c9eccf16e268cbe239d5a6c4d7632f4bf, run 47128907558 WAIT; no integración. S19 histórico 395/400, recibos 3/4 verificados por la validación previa del run 47129170063/job144333824310 SUCCESS; ejecución serial de índices 0,2,5,7; índice 6 aislado por exit137 tras 360.036 s, no reintentar sin diagnóstico. Campaña actual 47071491841 independiente. Macro 3451 IDs fuente, denominador contractual UNKNOWN, ventanas STEM-08 0/MEASURE. No transferir PASS ni modificar baseline aceptado.
+
