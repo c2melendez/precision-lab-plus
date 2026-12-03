@@ -42,7 +42,7 @@ class ShardTests(unittest.TestCase):
 
     def test_partition_and_complete_union(self):
         report,inventory,rows=fixture(self.directory)
-        self.assertEqual([len(v) for k,v in report["partitions"].items() if k.startswith("parsing-")],[400,400,400,347])
+        self.assertEqual([len(v) for k,v in report["partitions"].items() if k.startswith("parsing-")],[97]*11+[96]*5)
         self.assertEqual(owners("app.services.solve_service.x_Class__method__mutmut_1"),["solve-public"])
         self.assertEqual(owners("app.schemas.responses.x_Result__method__mutmut_1"),["ast-responses"])
         result=aggregate(rows,SHA,self.directory)
@@ -61,8 +61,13 @@ class ShardTests(unittest.TestCase):
         groups = partition_members(plan,inventory)
         self.assertEqual(set().union(*groups.values()),set(inventory))
         self.assertEqual(sum(map(len,groups.values())),len(inventory))
-        self.assertTrue(all(len(v)<=400 for v in groups.values()))
-        self.assertTrue(all(len(v)<=200 for k,v in groups.items() if k.startswith("solve-h-")))
+        self.assertTrue(all(len(v)<=150 for v in groups.values()))
+        self.assertTrue(all(len(v)<=100 for k,v in groups.items() if not k.startswith(("ast-responses-","evaluate-"))))
+        self.assertEqual(next(iter(plan)).rsplit("-",1)[0],"solve-other-private")
+        # Round-robin spreads adjacent mutant names and balances each family.
+        parsing=[v for k,v in plan.items() if k.startswith("parsing-")]
+        self.assertLessEqual(max(map(len,parsing))-min(map(len,parsing)),1)
+        self.assertTrue(all(len(v)<=100 for k,v in groups.items() if k.startswith("solve-h-")))
         self.assertEqual(plan,plan_partitions(dict(reversed(list(inventory.items())))))
         bad = dict(plan)
         bad["solve-h-01"] = ["app.services.solve_service.x__h*"]

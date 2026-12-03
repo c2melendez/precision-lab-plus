@@ -1,0 +1,81 @@
+name: SCI S19 scheduler diagnostic (no mutation dispatch)
+on:
+  push:
+    branches: [sci/dep06-s19-parallel20-adaptive-20261203]
+    paths:
+      - 'qa/s19/shard_mutmut.py'
+      - 'qa/s19/test_shard_mutmut.py'
+      - '.github/workflows/s19-mutation.yml'
+      - '.github/workflows/sci-s19-scheduler-diagnostic.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  verify-scheduler:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: candidate
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: e8c13e1b424a2ca25df9db8ef26b658c6be79636
+          path: historical
+          persist-credentials: false
+      - name: Verify exact partition invariants and unchanged fail-closed aggregation
+        working-directory: candidate
+        run: python3 -m unittest discover -s qa/s19 -p test_shard_mutmut.py -v
+      - name: Download exact preflight bytes from source campaign
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/15750082475" > artifact.json
+          python3 - <<'PY'
+          import json
+          a=json.load(open("artifact.json"))
+          assert a["id"]==15750082475 and a["workflow_run"]["id"]==47152877197
+          assert a["expired"] is False and a["digest"]=="sha256:9bdecc14ad23a024f0a05217b25b3e1fdf5cf2aa537ddd92be054bed18779d86"
+          PY
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/15750082475/zip" > preflight.zip
+          echo '9bdecc14ad23a024f0a05217b25b3e1fdf5cf2aa537ddd92be054bed18779d86  preflight.zip' | sha256sum -c -
+          mkdir preflight
+          unzip -q preflight.zip -d preflight
+      - name: Compare legacy and proposed plan over authentic inventory
+        run: |
+          python3 - <<'PY'
+          import importlib.util,json,sys
+          from pathlib import Path
+          from collections import Counter
+          def load(name,path):
+              spec=importlib.util.spec_from_file_location(name,path)
+              module=importlib.util.module_from_spec(spec)
+              spec.loader.exec_module(module)
+              return module
+          old=load("old","historical/qa/s19/shard_mutmut.py")
+          new=load("new","candidate/qa/s19/shard_mutmut.py")
+          directory=Path("preflight")
+          report,inventory,legacy=old.load_preflight(directory)
+          assert report["identity"]["checkout"]=="e8c13e1b424a2ca25df9db8ef26b658c6be79636"
+          assert report["inventory_sha256"]=="1892f0276b7f970fd5cc0e3a9ba58bd1e98356b20bf8d707d4ab72a4348e3dc5"
+          assert len(inventory)==7769 and len(legacy)==26
+          plan=new.plan_partitions(inventory)
+          members=new.partition_members(plan,inventory)
+          assert set().union(*members.values())==set(inventory)
+          assert sum(map(len,members.values()))==len(inventory)
+          assert new.MODULES==old.MODULES and new.TERMINAL==old.TERMINAL and new.STATUSES==old.STATUSES
+          assert new.inventory_hash(inventory)==old.inventory_hash(inventory)
+          groups=Counter(k.rsplit("-",1)[0] for k in plan)
+          wf=Path("candidate/.github/workflows/s19-mutation.yml").read_text()
+          assert "max-parallel: ${{ fromJSON(inputs.backend_parallel || '20') }}" in wf
+          result={"authority":"SCHEDULER_DIAGNOSTIC_ONLY_NO_PASS_NO_REUSE","source_run":47152877197,"source_checkout":report["identity"]["checkout"],"inventory_sha256":report["inventory_sha256"],"mutants":len(inventory),"legacy_partitions":len(legacy),"proposed_partitions":len(plan),"old_parallel":2,"new_default_parallel":20,"largest_old":max(map(len,legacy.values())),"largest_new":max(map(len,plan.values())),"groups":dict(groups),"same_exact_inventory":True,"no_mutation_execution":True}
+          Path("schedule-review.json").write_text(json.dumps(result,indent=2)+"\n")
+          print("SCI_S19_SCHEDULE "+json.dumps(result,sort_keys=True))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: s19-scheduler-review-no-pass
+          path: schedule-review.json
+          if-no-files-found: error

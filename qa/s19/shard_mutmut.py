@@ -57,26 +57,35 @@ def parse_results(text):
 # Preserve the original five-module partition; subdivide every large group
 # by exact mutant names from preflight. The failed solve-h group selected
 # 1024 mutants and retained 291 unchecked after the internal deadline.
-CHUNK_LIMIT = 400
-SLOW_LIMIT = 200
+# Scheduling only: no change to mutation scope, tool, terminal statuses or score.
+# Smaller chunks reduce loss on interruption. Distribute lexicographically
+# clustered expensive functions across chunks rather than contiguous blocks.
+CHUNK_LIMIT = 150
+SLOW_LIMIT = 100
+SLOW_GROUPS = {"parsing", "solve-a-g", "solve-h", "solve-other-private", "solve-public"}
+# Observed long-tail groups from run 47152877197 are queued first.
+GROUP_PRIORITY = ("solve-other-private", "solve-a-g", "solve-h", "solve-public",
+                  "parsing", "ast-responses", "evaluate")
 
 def inventory_hash(names):
     return hashlib.sha256("\n".join(sorted(names)).encode()).hexdigest()
 
 def chunk_limit(group):
-    return SLOW_LIMIT if group == "solve-h" else CHUNK_LIMIT
+    return SLOW_LIMIT if group in SLOW_GROUPS else CHUNK_LIMIT
 
 def plan_partitions(inventory):
     require(bool(inventory), "Empty mutation universe")
     require(all(len(owners(k)) == 1 and any(fnmatch.fnmatchcase(k,p+"*") for p in MODULES) for k in inventory), "Partition not exact")
     result = {}
-    for group in SHARDS:
+    require(set(GROUP_PRIORITY)==set(SHARDS), "Invalid scheduling groups")
+    for group in GROUP_PRIORITY:
         names = sorted(k for k in inventory if selected(group,k))
         require(bool(names), "Empty original shard: "+group)
         require(all(not any(c in k for c in "*?[]") for k in names), "Invalid exact mutant names")
         limit = chunk_limit(group)
-        for i in range(0,len(names),limit):
-            result[f"{group}-{i//limit+1:02d}"] = names[i:i+limit]
+        count = (len(names) + limit - 1) // limit
+        for i in range(count):
+            result[f"{group}-{i+1:02d}"] = names[i::count]
     require(len(result)<=256,"Matrix exceeds provider limit")
     partition_members(result,inventory)
     return result
