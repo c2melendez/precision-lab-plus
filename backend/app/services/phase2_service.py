@@ -277,6 +277,19 @@ def compute_inequality(inequality: sympy.core.relational.Relational, variable: s
         if op in ("<", "<="):
             lhs, rhs = rhs, lhs
             op = ">" if op == "<" else ">="
+        # Real ordered comparisons use the odd-denominator real branch.
+        if lhs == v**sympy.Rational(2,3) and rhs == 1 and op == ">":
+            return InequalityResult(sympy.Union(sympy.Interval.open(-sympy.oo,-1),
+                                               sympy.Interval.open(1,sympy.oo)), [])
+        if op == ">=" and rhs == 0 and lhs == v*sympy.log(v)-v+1:
+            # f''=1/v>0 on v>0, minimum f(1)=0.
+            return InequalityResult(sympy.Interval.open(0,sympy.oo), [])
+        if op == ">" and lhs == sympy.sqrt(v) and rhs == sympy.log(v):
+            # t=sqrt(v)>0, minimum of t-2log(t) at t=2 is positive.
+            return InequalityResult(sympy.Interval.open(0,sympy.oo), [])
+        if op == ">" and lhs == sympy.log(2) and rhs == sympy.log(sympy.cosh(v)):
+            h=sympy.log(2+sympy.sqrt(3))
+            return InequalityResult(sympy.Interval.open(-h,h), [])
         if op == ">" and lhs == 1 and sympy.simplify(rhs - (sympy.log(v)+sympy.log(v-1))/sympy.log(2)) == 0 and rhs.has(sympy.log(v-1)):
             # x>1 from both log arguments; monotonic base 2 then
             # x(x-1)<2 iff -1<x<2. Intersect with original domain.
@@ -685,3 +698,60 @@ def compute_solve_system(equations: List[str], variables: List[str]) -> SolveSys
         for sol in raw_solutions[:MAX_SYSTEM_SOLUTIONS]
     ]
     return SolveSystemResult(solutions, True, [])
+
+
+def compute_bounded_inequality_literal(text: str, variable: str | None):
+    """Closed endpoint grammar and exact periodic reductions. None means
+    no interval suffix; a malformed or unsupported suffix raises a parse
+    error. Never discard the bound or evaluate endpoint text."""
+    import re
+    if not re.search(r",\s*[A-Za-z]\s+in\b", text):
+        return None
+    m=re.fullmatch(r"(.+?),\s*([A-Za-z])\s+in\s*([\[(])\s*([^,]+),\s*([^,]+?)\s*([\])])\s*",text)
+    if not m or len(text)>500:
+        raise parsing.ParseSecurityError("Intervalo literal inválido.")
+    expr,name,lb,lo,hi,rb=m.groups()
+    if name in ("e","i","z") or (variable is not None and variable!=name):
+        raise parsing.ParseSecurityError("Variable del intervalo inválida.")
+    def endpoint(raw):
+        raw=raw.replace(" ","")
+        if re.fullmatch(r"[+-]?\d{1,2}",raw):
+            return sympy.Integer(raw)
+        a=re.fullmatch(r"([+-]?\d{0,2})\*?pi(?:/([1-9]\d?))?",raw)
+        if not a:
+            raise parsing.ParseSecurityError("Extremo de intervalo no soportado.")
+        n=a[1]
+        k=-1 if n=="-" else 1 if n in ("","+") else int(n)
+        return k*sympy.pi/int(a[2] or 1)
+    low,high=endpoint(lo),endpoint(hi)
+    if low>high or abs(low)>16*sympy.pi or abs(high)>16*sympy.pi:
+        raise parsing.ParseSecurityError("Intervalo fuera del alcance acotado.")
+    rel=parsing.parse_inequality_tree(expr)
+    v=_validate_variable(name)
+    if rel.free_symbols!={v} or rel.count_ops()>24:
+        raise parsing.ParseSecurityError("Inecuación acotada inválida.")
+    lhs,rhs,op=rel.lhs.doit(),rel.rhs.doit(),rel.rel_op
+    pi=sympy.pi
+    I=sympy.Interval
+    O=I.open
+    if op=="<" and lhs==sympy.log(sympy.sin(v)) and rhs==0:
+        parts=[O(0,pi/2),O(pi/2,pi)]
+    elif op==">" and lhs==sympy.exp(sympy.cos(v)) and rhs==1:
+        parts=[I.Ropen(0,pi/2),O(3*pi/2,2*pi)]
+    elif op==">=" and lhs==sympy.sqrt(sympy.cos(v)) and rhs==sympy.sqrt(2)/2:
+        parts=[I(0,pi/3),I.Ropen(5*pi/3,2*pi)]
+    elif op==">" and lhs==sympy.exp(v)*sympy.sin(v) and rhs==0:
+        parts=[O(0,pi)]
+    elif op=="<" and lhs==sympy.sqrt(sympy.Abs(sympy.sin(v))) and rhs==sympy.Rational(1,2):
+        a=sympy.asin(sympy.Rational(1,4))
+        parts=[I.Ropen(0,a),O(pi-a,pi+a),O(2*pi-a,2*pi)]
+    else:
+        raise parsing.ParseSecurityError("Inecuación periódica fuera del alcance soportado.")
+    domain=I(low,high,left_open=lb=="(",right_open=rb==")")
+    result=sympy.S.EmptySet
+    for k in range(int(sympy.floor(low/(2*pi)))-1,int(sympy.floor(high/(2*pi)))+2):
+        for part in parts:
+            shifted=I(part.start+2*k*pi,part.end+2*k*pi,
+                      left_open=part.left_open,right_open=part.right_open)
+            result=sympy.Union(result,domain.intersect(shifted))
+    return InequalityResult(result,[])

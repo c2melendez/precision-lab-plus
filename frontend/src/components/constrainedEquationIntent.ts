@@ -69,7 +69,7 @@ export function hasLiteralIntervalSuffix(latex: string): boolean {
 export function detectLiteralIntervalIntent(latex: string): LiteralIntervalIntent | null {
   if (latex.length > 500) return null;
   const m = /^(.+?),\s*(?:\\quad\s*|\\,\s*|\\ \s*)*([A-Za-z])\s*(?:\\in(?![A-Za-z])|∈)\s*(?:\\left\s*)?([\[(])\s*([^,]+),\s*(.*?)\s*(?:\\right\s*)?([\])])\s*$/.exec(latex.trim());
-  if (!m || !m[1].includes("=") || m[2] === "z") return null;
+  if (!m || !/(?:[=<>≤≥]|\\(?:leq?|geq?)\b)/.test(m[1]) || m[2] === "z") return null;
   function endpoint(raw: string): string | null {
     const s = raw.replace(/\\left|\\right|\\quad|\\,|\s/g, "").replace(/\\pi|π/g, "pi")
       .replace(/\\frac\{([+-]?\d{0,2}pi)\}\{([1-9]\d?)\}/g, "$1/$2");

@@ -367,7 +367,9 @@ export function BasicMode() {
       setLoading(true);
       setErrorMessage(null);
       try {
-        const result = await submitAndRecord("/solve", { equation, variable: intent.variable, angle_unit: angleUnit }, latex, { signal: controller.signal });
+        const result = /[<>]/.test(equation)
+          ? await submitAndRecord("/inequality", { inequality: equation, variable: intent.variable }, latex, { signal: controller.signal })
+          : await submitAndRecord("/solve", { equation, variable: intent.variable, angle_unit: angleUnit }, latex, { signal: controller.signal });
         if (submissionId !== latestSubmissionRef.current) return;
         setLastResult(result);
         if (!result.success) setErrorMessage(result.error_message ?? "Ocurrió un error.");

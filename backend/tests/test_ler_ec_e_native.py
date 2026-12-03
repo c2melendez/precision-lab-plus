@@ -404,3 +404,21 @@ def test_ler_in_rmt_http(case,latex,expression,expected):
     assert isinstance(actual,sp.Set),body
     assert actual==expected or actual.symmetric_difference(expected)==sp.S.EmptySet,body
     assert body["result_latex"],body
+
+
+def test_ler_bounded_inequality_rejects_invalid_literal():
+    with TestClient(app) as client:
+        for source in ("ln(sin(x))<0, x in (foo,pi)",
+                       "ln(sin(x))<0, y in (0,pi)",
+                       "ln(sin(x))<0, x in (pi,0)"):
+            result=client.post("/api/v1/inequality",json={"inequality":source,"variable":"x"})
+            assert result.status_code==200,result.text
+            assert result.json()["success"] is False,result.text
+
+def test_ler_bounded_periodic_shift_and_closed_endpoint():
+    with TestClient(app) as client:
+        result=client.post("/api/v1/inequality",json={"inequality":"exp(cos(x))>1, x in [-2*pi,0]","variable":"x"})
+        body=result.json()
+        assert body["success"] is True,body
+        actual=sp.sympify(body["result_text"])
+        assert actual==sp.Union(_I.Ropen(-2*sp.pi,-3*sp.pi/2),_I.Lopen(-sp.pi/2,0))
