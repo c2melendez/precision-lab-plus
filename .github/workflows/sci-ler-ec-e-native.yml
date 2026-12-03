@@ -1,7 +1,7 @@
-name: SCI LER native Plus IN-R/M/T regression
+name: SCI LER native Plus LM-L/E/R regression
 on:
   push:
-    branches: [sci/ler-in-rmt-audit-20261202]
+    branches: [sci/ler-lm-ler-audit-20261202]
     paths:
       - 'backend/tests/test_ler_ec_e_native.py'
       - 'backend/app/**'

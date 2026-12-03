@@ -422,3 +422,79 @@ def test_ler_bounded_periodic_shift_and_closed_endpoint():
         assert body["success"] is True,body
         actual=sp.sympify(body["result_text"])
         assert actual==sp.Union(_I.Ropen(-2*sp.pi,-3*sp.pi/2),_I.Lopen(-sp.pi/2,0))
+
+
+# LER LM-L/E/R: source-derived exact results from Taylor coefficients,
+# growth comparison, rationalization, and independent one-sided limits.
+# Two parameter-dependent E rows are intentionally deferred, not xfailed.
+_LM_LE_R = [
+ ("LM-L-01","ln(1+x)/x","0","both",1),
+ ("LM-L-02","ln(1+3*x)/x","0","both",3),
+ ("LM-L-03","ln(x)/(x-1)","1","both",1),
+ ("LM-L-04","(x-ln(1+x))/x^2","0","both",sp.Rational(1,2)),
+ ("LM-L-05","ln(x)","0","right",-sp.oo),
+ ("LM-L-06","ln(abs(x))","0","both",-sp.oo),
+ ("LM-L-07","ln(x)/x","oo","both",0),
+ ("LM-L-08","ln(x)/sqrt(x)","oo","both",0),
+ ("LM-L-09","ln(x^2+1)/ln(x)","oo","both",2),
+ ("LM-L-10","x*ln(x)","0","right",0),
+ ("LM-L-11","ln(x+1)-ln(x)","oo","both",0),
+ ("LM-L-12","1/ln(x)-1/(x-1)","1","both",sp.Rational(1,2)),
+ ("LM-L-13","1/x-1/ln(1+x)","0","right",-sp.Rational(1,2)),
+ ("LM-L-14","ln(1+exp(x))/x","oo","both",1),
+ ("LM-L-15","ln(1+exp(x))/exp(x)","-oo","both",1),
+ ("LM-E-01","(exp(x)-1)/x","0","both",1),
+ ("LM-E-03","(exp(2*x)-1)/ln(1+3*x)","0","both",sp.Rational(2,3)),
+ ("LM-E-04","(exp(x)-1-x)/x^2","0","both",sp.Rational(1,2)),
+ ("LM-E-06","exp(x)","-oo","both",0),
+ ("LM-E-07","x^100/exp(x)","oo","both",0),
+ ("LM-E-08","exp(x)/x^100","oo","both",sp.oo),
+ ("LM-E-09","(2^x+3^x)/(3^x+4^x)","oo","both",0),
+ ("LM-E-10","x-ln(exp(x)+1)","oo","both",0),
+ ("LM-E-11","x*(exp(1/x)-1)","oo","both",1),
+ ("LM-E-12","x^2*(exp(1/x)-1-1/x)","oo","both",sp.Rational(1,2)),
+ ("LM-E-13","exp(-1/x)","0","right",0),
+ ("LM-E-14","exp(-1/x)","0","left",sp.oo),
+ ("LM-E-15","exp(-1/x)","0","both","DNE"),
+ ("LM-E-16","exp(-1/x^2)","0","both",0),
+ ("LM-E-17","exp(-1/x^2)/x^10","0","both",0),
+ ("LM-R-01","(sqrt(1+x)-1)/x","0","both",sp.Rational(1,2)),
+ ("LM-R-02","(cbrt(1+x)-1)/x","0","both",sp.Rational(1,3)),
+ ("LM-R-03","(sqrt(x)-2)/(x-4)","4","both",sp.Rational(1,4)),
+ ("LM-R-04","(cbrt(x)-2)/(x-8)","8","both",sp.Rational(1,12)),
+ ("LM-R-05","(sqrt(1+x)-sqrt(1-x))/x","0","both",1),
+ ("LM-R-06","(sqrt(1+x)-1-x/2)/x^2","0","both",-sp.Rational(1,8)),
+ ("LM-R-07","sqrt(x^2+x)-x","oo","both",sp.Rational(1,2)),
+ ("LM-R-08","sqrt(x^2+1)-sqrt(x^2-1)","oo","both",0),
+ ("LM-R-09","sqrt(x+sqrt(x))-sqrt(x)","oo","both",sp.Rational(1,2)),
+ ("LM-R-10","cbrt(x^3+x^2)-x","oo","both",sp.Rational(1,3)),
+ ("LM-R-11","sqrt(x^2+1)/x","oo","both",1),
+ ("LM-R-12","sqrt(x^2+1)/x","-oo","both",-1),
+ ("LM-R-13","sqrt(4*x^2+x)/(x+1)","-oo","both",-2),
+ ("LM-R-14","sqrt(x)*ln(x)","0","right",0),
+ ("LM-R-15","abs(x)/x","0","both","DNE"),
+]
+
+@pytest.mark.parametrize("case,expr,point,direction,expected",_LM_LE_R,ids=[v[0] for v in _LM_LE_R])
+def test_ler_lm_le_r_http(case,expr,point,direction,expected):
+    row=next(row for row in rows if f"| {case} |" in row)
+    assert r"\lim_" in row
+    with TestClient(app) as client:
+        response=client.post("/api/v1/limit",json={"expression":expr,"variable":"x","point":point,"direction":direction})
+    assert response.status_code==200,response.text
+    body=response.json()
+    assert body["success"] is True,body
+    if expected=="DNE":
+        assert body["result_text"]=="DNE",body
+    else:
+        actual=sp.sympify(body["result_text"])
+        assert actual==expected or (actual.is_finite is True and sp.simplify(actual-expected)==0),body
+    assert body["result_latex"],body
+
+@pytest.mark.parametrize("expr,side,expected",[("exp(-1/x)","left",sp.oo),("exp(-1/x)","right",0),("abs(x)/x","left",-1),("abs(x)/x","right",1)])
+def test_ler_lm_direction_controls(expr,side,expected):
+    with TestClient(app) as client:
+        response=client.post("/api/v1/limit",json={"expression":expr,"variable":"x","point":"0","direction":side})
+    body=response.json()
+    assert response.status_code==200 and body["success"] is True,body
+    assert sp.sympify(body["result_text"])==expected,body
