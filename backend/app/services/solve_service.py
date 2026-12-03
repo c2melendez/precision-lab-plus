@@ -257,6 +257,75 @@ def _sine_out_of_range_contradiction(
         return None
 
 
+def _direct_trig_out_of_range_contradiction(
+    eq: sympy.Eq, var: sympy.Symbol, angle_unit: str, warnings: List[str], function, title: str, rule: str
+) -> Optional[SolveResult]:
+    """Classify a simple real trig equation whose target is outside its range."""
+    if angle_unit != "rad" or var.name != "x":
+        return None
+    try:
+        direct = function(var)
+        difference = sympy.expand(eq.lhs - eq.rhs)
+        if difference.atoms(function) != {direct}:
+            return None
+        parameter = sympy.Symbol("_direct_trig_range_parameter", real=True)
+        reduced = sympy.expand(difference.xreplace({direct: parameter}))
+        if reduced.free_symbols != {parameter}:
+            return None
+        polynomial = sympy.Poly(reduced, parameter)
+        if polynomial.degree() != 1:
+            return None
+        slope, intercept = polynomial.all_coeffs()
+        if slope == 0 or not all(value.is_number and value.is_real is True for value in (slope, intercept)):
+            return None
+        target = sympy.simplify(-intercept / slope)
+        if target.is_real is not True:
+            return None
+        outside = sympy.simplify(target - 1).is_positive is True or sympy.simplify(target + 1).is_negative is True
+        if not outside:
+            return None
+        return SolveResult(eq, var, ResultType.CONTRADICTION, [], [Step(
+            index=0, title=title,
+            description="Para x real, esta función trigonométrica solo puede tomar valores entre -1 y 1; el valor solicitado queda fuera de ese intervalo.",
+            rule=rule, latex_before=sympy.latex(eq), latex_after=r"-1 \le f(x) \le 1 \;\Rightarrow\; \varnothing",
+        )], True, warnings)
+    except Exception:
+        return None
+
+
+def _secant_out_of_range_contradiction(
+    eq: sympy.Eq, var: sympy.Symbol, angle_unit: str, warnings: List[str]
+) -> Optional[SolveResult]:
+    """Reject ``sec(x)=c`` for real ``|c|<1`` without widening solve scope."""
+    if angle_unit != "rad" or var.name != "x":
+        return None
+    try:
+        direct = sympy.sec(var)
+        difference = sympy.expand(eq.lhs - eq.rhs)
+        if difference.atoms(sympy.sec) != {direct}:
+            return None
+        parameter = sympy.Symbol("_secant_range_parameter", real=True)
+        reduced = sympy.expand(difference.xreplace({direct: parameter}))
+        if reduced.free_symbols != {parameter}:
+            return None
+        polynomial = sympy.Poly(reduced, parameter)
+        if polynomial.degree() != 1:
+            return None
+        slope, intercept = polynomial.all_coeffs()
+        if slope == 0 or not all(value.is_number and value.is_real is True for value in (slope, intercept)):
+            return None
+        target = sympy.simplify(-intercept / slope)
+        if target.is_real is not True or sympy.simplify(abs(target) - 1).is_negative is not True:
+            return None
+        return SolveResult(eq, var, ResultType.CONTRADICTION, [], [Step(
+            index=0, title="Secante fuera del rango real",
+            description="Para x real, sec(x) pertenece a (-∞, -1] ∪ [1, ∞); no existe una solución real para ese valor.",
+            rule="SecantRangeContradiction", latex_before=sympy.latex(eq), latex_after=r"|\sec(x)| \ge 1 \;\Rightarrow\; \varnothing",
+        )], True, warnings)
+    except Exception:
+        return None
+
+
 def _cotangent_equals_one_interval_result(
     eq: sympy.Eq, var: sympy.Symbol, angle_unit: str, warnings: List[str]
 ) -> Optional[SolveResult]:
@@ -272,6 +341,25 @@ def _cotangent_equals_one_interval_result(
         return None
     try:
         difference = sympy.simplify(eq.lhs - eq.rhs)
+        # CL-12: cot(x)=0 iff cos(x)=0 and sin(x) != 0. Do not
+        # reciprocate the zero target; enumerate the exact two branches.
+        cotangent = sympy.cot(var)
+        if (eq.lhs == cotangent and eq.rhs == 0) or (eq.rhs == cotangent and eq.lhs == 0):
+            solutions = [sympy.pi / 2, 3 * sympy.pi / 2]
+            step = Step(
+                index=0,
+                title="Ceros de cotangente",
+                description="cos(x)=0 y sin(x)≠0; las dos raíces en [0,2π] son π/2 y 3π/2. La familia se repite cada π.",
+                rule="CotangentZeroInterval",
+                latex_before=sympy.latex(eq),
+                latex_after=r"\left\{\frac{\pi}{2},\frac{3\pi}{2}\right\}",
+            )
+            return SolveResult(
+                eq, var, ResultType.EQUATION_SOLUTIONS,
+                [_to_equation_solution(root) for root in solutions], [step], True,
+                warnings + ["Soluciones en [0, 2*pi]; se repiten cada pi."],
+            )
+
         expected = sympy.cot(var) - 1
         if sympy.simplify(difference - expected) != 0 and sympy.simplify(difference + expected) != 0:
             return None
@@ -2010,6 +2098,17 @@ def solve_equation(
     sine_range_result = _sine_out_of_range_contradiction(eq, var, angle_unit, warnings)
     if sine_range_result is not None:
         return sine_range_result
+
+    cosine_range_result = _direct_trig_out_of_range_contradiction(
+        eq, var, angle_unit, warnings, sympy.cos,
+        "Coseno fuera del rango real", "CosineRangeContradiction",
+    )
+    if cosine_range_result is not None:
+        return cosine_range_result
+
+    secant_range_result = _secant_out_of_range_contradiction(eq, var, angle_unit, warnings)
+    if secant_range_result is not None:
+        return secant_range_result
 
     cosh_range_result = _hyperbolic_cosine_below_one_contradiction(eq, var, angle_unit, warnings)
     if cosh_range_result is not None:

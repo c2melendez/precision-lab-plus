@@ -11,6 +11,7 @@
 import { useState } from "react";
 
 import type { EquationSolution, MathResponse } from "../api/client";
+import type { PresentedMathResponse } from "./degreePresentation";
 import { formatResultApprox, formatScientificLatex } from "./formatNumber";
 import { parseFracLatex, toMixedFracLatex } from "./fractionDisplay";
 import { MathRenderer } from "./MathRenderer";
@@ -33,7 +34,7 @@ function isFractionLatex(latex: string | null | undefined): boolean {
 }
 
 interface ResultPanelProps {
-  result: MathResponse | null;
+  result: PresentedMathResponse | null;
   isLoading: boolean;
 }
 
@@ -171,6 +172,7 @@ export function ResultPanel({ result, isLoading }: ResultPanelProps) {
 
   return (
     <div aria-live="polite" className="space-y-4 fade-in">
+      {result.degreeDisplay && <p aria-label="Ángulo en grados" className="text-sm text-muted">Ángulo en grados: ≈ {result.degreeDisplay}</p>}
       {matrixData && <MatrixResult matrix={matrixData} />}
       {solutionData && <SolutionListResult solutions={solutionData} />}
 
