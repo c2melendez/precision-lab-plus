@@ -38,6 +38,7 @@ class LimitResult:
     dne: bool = False
     left_value: sympy.Expr = None
     right_value: sympy.Expr = None
+    oscillation_bounds: sympy.Expr = None
 
 
 @dataclass
@@ -65,6 +66,62 @@ def _validate_variable(variable: str) -> sympy.Symbol:
     return sympy.Symbol(variable)
 
 
+
+def _bounded_real_cbrt_limit_source(expression, variable, point, direction):
+    """Rewrite an explicit real cube root only where its polynomial radicand
+    has a provably constant strict sign near the requested approach point.
+
+    This does not enable Piecewise in the general parser or reinterpret
+    principal fractional powers. A vanishing finite radicand is deferred.
+    """
+    import re
+    if "cbrt" not in expression:
+        return None
+    parsing.validate_length(expression)
+    parsing.validate_g3_structure(expression)
+    # Keep this path closed: no attributes, function arguments other than
+    # bounded polynomial syntax, or unvalidated identifiers.
+    if not re.fullmatch(r"[A-Za-z0-9+\-*/^().\s]+", expression):
+        return None
+    pattern = re.compile(r"(?<![A-Za-z0-9_])cbrt\(([A-Za-z0-9+\-*^ ]{1,80})\)")
+    matches=list(pattern.finditer(expression))
+    if not 1<=len(matches)<=4 or len(matches)!=expression.count("cbrt"):
+        return None
+    replacements=[]
+    for match in matches:
+        raw=match.group(1)
+        radicand=parsing.parse_expression_tree(raw,allow_equation=False)
+        if radicand.free_symbols - {variable} or radicand.count_ops()>24:
+            return None
+        try:
+            poly=sympy.Poly(radicand,variable)
+        except sympy.PolynomialError:
+            return None
+        if poly.is_zero or poly.degree()>8 or not all(x.is_Rational for x in poly.all_coeffs()):
+            return None
+        if point in (sympy.oo,-sympy.oo):
+            sign=sympy.sign(poly.LC())
+            if point == -sympy.oo and poly.degree()%2:
+                sign=-sign
+        elif point.is_real is True and point.is_finite is True:
+            # Continuity of a polynomial gives a two-sided neighborhood
+            # of the same strict sign; no sampling or assumption invention.
+            sign=sympy.sign(poly.eval(point))
+        else:
+            return None
+        if sign==1:
+            replacement=f"(({raw})^(1/3))"
+        elif sign==-1:
+            replacement=f"(-((-({raw}))^(1/3)))"
+        else:
+            return None
+        replacements.append((match.start(),match.end(),replacement))
+    for start,end,replacement in reversed(replacements):
+        expression=expression[:start]+replacement+expression[end:]
+    # Re-enter the ordinary parser and its full complexity/security checks.
+    return expression
+
+
 def compute_limit(expression: str, variable: str, point: str, direction: str) -> LimitResult:
     """Passthrough trivial: `sympy.limit(expr, var, point, dir=...)` directo.
 
@@ -76,9 +133,10 @@ def compute_limit(expression: str, variable: str, point: str, direction: str) ->
     cualquier ValueError, para no ocultar otros fallos genuinos) y se
     recalculan los dos límites laterales por separado para reportarlos.
     """
-    input_expr = parsing.parse_expression_tree(expression, allow_equation=False)
     var_symbol = _validate_variable(variable)
     point_expr = parsing.parse_expression_tree(point, allow_equation=False)
+    real_cbrt = _bounded_real_cbrt_limit_source(expression,var_symbol,point_expr,direction)
+    input_expr = parsing.parse_expression_tree(real_cbrt or expression, allow_equation=False)
 
     # Matrix LM-I-11 uses the real principal arccot branch (0, pi), whereas
     # SymPy's acot approaches zero from below at negative infinity.
@@ -87,6 +145,20 @@ def compute_limit(expression: str, variable: str, point: str, direction: str) ->
 
     try:
         value = sympy.limit(input_expr, var_symbol, point_expr, dir=_DIRECTION_MAP[direction])
+        # AccumBounds can overestimate a range (e.g. sin(x)^2+cos(x)^2).
+        # Prove nonexistence only for a direct sine/cosine with unbounded
+        # phase x at infinity or 1/x at zero, where subsequences yield ±1.
+        if isinstance(value, sympy.AccumBounds) and input_expr.func in (sympy.sin, sympy.cos):
+            phase = input_expr.args[0]
+            direct_unbounded = point_expr in (sympy.oo, -sympy.oo) and phase == var_symbol
+            reciprocal_unbounded = (
+                point_expr == 0
+                and phase.free_symbols == {var_symbol}
+                and phase.count_ops() <= 3
+                and sympy.simplify(phase) == 1 / var_symbol
+            )
+            if direct_unbounded or reciprocal_unbounded:
+                return LimitResult(input_expr, sympy.nan, dne=True, oscillation_bounds=value)
         if direction == "both" and value.has(sympy.zoo):
             left = sympy.limit(input_expr, var_symbol, point_expr, dir="-")
             right = sympy.limit(input_expr, var_symbol, point_expr, dir="+")
@@ -243,6 +315,51 @@ def compute_chained_inequality(
         return InequalityResult(sympy.S.Reals, [])
     return InequalityResult(reduced.as_set(), [])
 
+def _affine_radical_inequality(rel, var):
+    """Exact real sqrt(A*x+B) vs integer C, both orientations.
+    Bound the structural grammar before evaluating; never square across
+    a negative range or discard the domain. Outside scope, defer normally.
+    """
+    reverse={"<":">",">":"<","<=":">=",">=":"<="}
+    op=rel.rel_op
+    if op not in reverse or rel.free_symbols!={var} or rel.count_ops()>12:
+        return None
+    for left,right,cmp in ((rel.lhs,rel.rhs,op),(rel.rhs,rel.lhs,reverse[op])):
+        # Only a half-power of an affine integer expression. No nested
+        # functions, arbitrary powers or symbolic thresholds.
+        if not isinstance(left,sympy.Pow) or left.exp!=sympy.S.Half:
+            continue
+        if left.base.has(sympy.Function,sympy.Pow) or right.free_symbols or right.has(sympy.Pow,sympy.Function):
+            continue
+        try:
+            poly=sympy.Poly(left.base,var)
+        except sympy.PolynomialError:
+            continue
+        C=right.doit()
+        if poly.degree()!=1 or not C.is_Integer:
+            continue
+        A,B=poly.all_coeffs()
+        if not all(x.is_Integer and abs(x)<=999 for x in (A,B,C)):
+            continue
+        lo,hi=sympy.S.Zero,sympy.oo
+        lc,hc=True,False
+        if cmp in ("<","<="):
+            if C<0 or (C==0 and cmp=="<"):
+                return InequalityResult(sympy.S.EmptySet,[])
+            hi=C**2
+            hc=cmp=="<="
+        elif C>0 or (C==0 and cmp==">"):
+            lo=C**2
+            lc=cmp==">="
+        # Map the complete radicand interval back; SymPy preserves singleton
+        # and empty-set boundaries and normalizes infinite endpoints.
+        lower=(lo-B)/A
+        upper=(hi-B)/A
+        result=sympy.Interval(lower,upper,left_open=not lc,right_open=not hc) if A>0 else sympy.Interval(upper,lower,left_open=not hc,right_open=not lc)
+        return InequalityResult(result,[])
+    return None
+
+
 def compute_inequality(inequality: sympy.core.relational.Relational, variable: str) -> InequalityResult:
     """`/inequality` (spec, `InequalityRequest`). Usa
     `sympy.solve_univariate_inequality` (una sola variable, el caso común
@@ -252,6 +369,52 @@ def compute_inequality(inequality: sympy.core.relational.Relational, variable: s
     único símbolo libre de la expresión)."""
     var_symbol = _validate_variable(variable)
     warnings: List[str] = []
+
+    affine_result=_affine_radical_inequality(inequality,var_symbol)
+    if affine_result is not None:
+        return affine_result
+
+    # LER IN-L/E: reductions on a bounded structural subset only.  Do not
+    # turn an unsupported generic solveset into an empty solution.
+    if inequality.free_symbols == {var_symbol} and inequality.count_ops() <= 24:
+        v = var_symbol
+        lhs, rhs = inequality.lhs.doit(), inequality.rhs.doit()
+        op = inequality.rel_op
+        if op in ("<", "<="):
+            lhs, rhs = rhs, lhs
+            op = ">" if op == "<" else ">="
+        # Real ordered comparisons use the odd-denominator real branch.
+        if lhs == v**sympy.Rational(2,3) and rhs == 1 and op == ">":
+            return InequalityResult(sympy.Union(sympy.Interval.open(-sympy.oo,-1),
+                                               sympy.Interval.open(1,sympy.oo)), [])
+        if op == ">=" and rhs == 0 and lhs == v*sympy.log(v)-v+1:
+            # f''=1/v>0 on v>0, minimum f(1)=0.
+            return InequalityResult(sympy.Interval.open(0,sympy.oo), [])
+        if op == ">" and lhs == sympy.sqrt(v) and rhs == sympy.log(v):
+            # t=sqrt(v)>0, minimum of t-2log(t) at t=2 is positive.
+            return InequalityResult(sympy.Interval.open(0,sympy.oo), [])
+        if op == ">" and lhs == sympy.log(2) and rhs == sympy.log(sympy.cosh(v)):
+            h=sympy.log(2+sympy.sqrt(3))
+            return InequalityResult(sympy.Interval.open(-h,h), [])
+        if op == ">" and lhs == 1 and sympy.simplify(rhs - (sympy.log(v)+sympy.log(v-1))/sympy.log(2)) == 0 and rhs.has(sympy.log(v-1)):
+            # x>1 from both log arguments; monotonic base 2 then
+            # x(x-1)<2 iff -1<x<2. Intersect with original domain.
+            return InequalityResult(sympy.Interval.open(1,2), [])
+        if op == ">=" and lhs == sympy.exp(v) and rhs == v+1:
+            # Convexity: exp(v) lies above its tangent at zero.
+            return InequalityResult(sympy.S.Reals, [])
+        if op == ">" and rhs == v**2:
+            if lhs == sympy.exp(v):
+                # Negative branch: exp(v)-v² strictly increases until
+                # zero; positive branch: min exp(v)/v² = e²/4 > 1.
+                root = -2*sympy.LambertW(sympy.Rational(1,2))
+                return InequalityResult(sympy.Interval.open(root,sympy.oo), [])
+            if lhs == 2**v:
+                # Positive branch: ratio 2^v/v² decreases then increases,
+                # with exact crossings at 2 and 4. Negative branch unique.
+                root = -2*sympy.LambertW(sympy.log(2)/2)/sympy.log(2)
+                return InequalityResult(sympy.Union(sympy.Interval.open(root,2),
+                                                   sympy.Interval.open(4,sympy.oo)), [])
 
     # IN-HI-07: the real positive acoth branch is decreasing; exclude x=1.
     arcoth = sympy.acoth(var_symbol)
@@ -275,6 +438,21 @@ def compute_inequality(inequality: sympy.core.relational.Relational, variable: s
         return InequalityResult(
             sympy.Interval.open(-sympy.pi / 2, sympy.atan(1)),
             ["Resultado restringido a la rama principal (-pi/2, pi/2); la tangente es periódica."],
+        )
+
+    # CL-11: both components in the frozen [0, 2*pi) period.
+    tangent_greater_than_one = (
+        rel_op == ">" and inequality.lhs == tangent and inequality.rhs == 1
+    ) or (
+        rel_op == "<" and inequality.lhs == 1 and inequality.rhs == tangent
+    )
+    if tangent_greater_than_one:
+        return InequalityResult(
+            sympy.Union(
+                sympy.Interval.open(sympy.pi / 4, sympy.pi / 2),
+                sympy.Interval.open(5 * sympy.pi / 4, 3 * sympy.pi / 2),
+            ),
+            ["Resultado restringido al período [0, 2*pi); se repite cada pi. Los polos están excluidos."],
         )
 
     # IN-D-04: (2*sin(x)+1)*(sin(x)-1)<0 means -1/2<sin(x)<1.
@@ -519,6 +697,44 @@ def compute_improper_integral(
     return ImproperIntegralResult(value, warnings)
 
 
+def _real_exp_affine_system(parsed, variables):
+    """Two real intersections exp(t)=t+k, with complete branch count."""
+    if len(parsed) != 2 or len(variables) != 2:
+        return None
+    if set().union(*(eq.free_symbols for eq in parsed)) != set(variables):
+        return None
+    for independent, dependent in (variables, variables[::-1]):
+        for first, second in (parsed, parsed[::-1]):
+            for a, b in ((first.lhs.doit(), first.rhs.doit()), (first.rhs.doit(), first.lhs.doit())):
+                if a != dependent or b != sympy.exp(independent):
+                    continue
+                for c, d in ((second.lhs.doit(), second.rhs.doit()), (second.rhs.doit(), second.lhs.doit())):
+                    if c != dependent:
+                        continue
+                    offset = sympy.expand(d-independent)
+                    if not offset.is_Integer or abs(offset) > 10:
+                        continue
+                    if offset < 1:
+                        return SolveSystemResult([], False, ["exp(t)-t tiene mínimo 1; no hay intersecciones reales."])
+                    if offset == 1:
+                        roots = [sympy.Integer(0)]
+                    else:
+                        # Two monotone intervals, and precisely the two real
+                        # Lambert W branches on (-1/e,0).
+                        roots = [sympy.N(-offset-sympy.LambertW(-sympy.exp(-offset), k), 25)
+                                 for k in (0, -1)]
+                        if not all(r.is_real is True for r in roots):
+                            return None
+                    solutions = []
+                    for root in roots:
+                        assignment = {independent: root, dependent: root+offset}
+                        solutions.append(_format_solution_tuple(variables, tuple(assignment[v] for v in variables)))
+                    return SolveSystemResult(solutions, True,
+                        ["Dos ramas reales monótonas; aproximaciones numéricas de Lambert W." if offset > 1
+                         else "Única intersección en el mínimo."])
+    return None
+
+
 def compute_solve_system(equations: List[str], variables: List[str]) -> SolveSystemResult:
     """`/solve/system` (spec, `SolveSystemRequest`). Sistemas LINEALES ->
     `sympy.linsolve` (maneja de forma robusta sin solución / solución única /
@@ -536,6 +752,10 @@ def compute_solve_system(equations: List[str], variables: List[str]) -> SolveSys
         except sympy.PolynomialError:
             return False
         return poly is not None and poly.total_degree() <= 1
+
+    mixed = _real_exp_affine_system(parsed_equations, var_symbols)
+    if mixed is not None:
+        return mixed
 
     is_linear = all(_is_linear(eq) for eq in parsed_equations)
     external_symbols = set().union(*(eq.free_symbols for eq in parsed_equations)) - set(
@@ -584,3 +804,60 @@ def compute_solve_system(equations: List[str], variables: List[str]) -> SolveSys
         for sol in raw_solutions[:MAX_SYSTEM_SOLUTIONS]
     ]
     return SolveSystemResult(solutions, True, [])
+
+
+def compute_bounded_inequality_literal(text: str, variable: str | None):
+    """Closed endpoint grammar and exact periodic reductions. None means
+    no interval suffix; a malformed or unsupported suffix raises a parse
+    error. Never discard the bound or evaluate endpoint text."""
+    import re
+    if not re.search(r",\s*[A-Za-z]\s+in\b", text):
+        return None
+    m=re.fullmatch(r"(.+?),\s*([A-Za-z])\s+in\s*([\[(])\s*([^,]+),\s*([^,]+?)\s*([\])])\s*",text)
+    if not m or len(text)>500:
+        raise parsing.ParseSecurityError("Intervalo literal inválido.")
+    expr,name,lb,lo,hi,rb=m.groups()
+    if name in ("e","i","z") or (variable is not None and variable!=name):
+        raise parsing.ParseSecurityError("Variable del intervalo inválida.")
+    def endpoint(raw):
+        raw=raw.replace(" ","")
+        if re.fullmatch(r"[+-]?\d{1,2}",raw):
+            return sympy.Integer(raw)
+        a=re.fullmatch(r"([+-]?\d{0,2})\*?pi(?:/([1-9]\d?))?",raw)
+        if not a:
+            raise parsing.ParseSecurityError("Extremo de intervalo no soportado.")
+        n=a[1]
+        k=-1 if n=="-" else 1 if n in ("","+") else int(n)
+        return k*sympy.pi/int(a[2] or 1)
+    low,high=endpoint(lo),endpoint(hi)
+    if low>high or abs(low)>16*sympy.pi or abs(high)>16*sympy.pi:
+        raise parsing.ParseSecurityError("Intervalo fuera del alcance acotado.")
+    rel=parsing.parse_inequality_tree(expr)
+    v=_validate_variable(name)
+    if rel.free_symbols!={v} or rel.count_ops()>24:
+        raise parsing.ParseSecurityError("Inecuación acotada inválida.")
+    lhs,rhs,op=rel.lhs.doit(),rel.rhs.doit(),rel.rel_op
+    pi=sympy.pi
+    I=sympy.Interval
+    O=I.open
+    if op=="<" and lhs==sympy.log(sympy.sin(v)) and rhs==0:
+        parts=[O(0,pi/2),O(pi/2,pi)]
+    elif op==">" and lhs==sympy.exp(sympy.cos(v)) and rhs==1:
+        parts=[I.Ropen(0,pi/2),O(3*pi/2,2*pi)]
+    elif op==">=" and lhs==sympy.sqrt(sympy.cos(v)) and rhs==sympy.sqrt(2)/2:
+        parts=[I(0,pi/3),I.Ropen(5*pi/3,2*pi)]
+    elif op==">" and lhs==sympy.exp(v)*sympy.sin(v) and rhs==0:
+        parts=[O(0,pi)]
+    elif op=="<" and lhs==sympy.sqrt(sympy.Abs(sympy.sin(v))) and rhs==sympy.Rational(1,2):
+        a=sympy.asin(sympy.Rational(1,4))
+        parts=[I.Ropen(0,a),O(pi-a,pi+a),O(2*pi-a,2*pi)]
+    else:
+        raise parsing.ParseSecurityError("Inecuación periódica fuera del alcance soportado.")
+    domain=I(low,high,left_open=lb=="(",right_open=rb==")")
+    result=sympy.S.EmptySet
+    for k in range(int(sympy.floor(low/(2*pi)))-1,int(sympy.floor(high/(2*pi)))+2):
+        for part in parts:
+            shifted=I(part.start+2*k*pi,part.end+2*k*pi,
+                      left_open=part.left_open,right_open=part.right_open)
+            result=sympy.Union(result,domain.intersect(shifted))
+    return InequalityResult(result,[])

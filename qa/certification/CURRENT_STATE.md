@@ -1,3 +1,7 @@
+## 2026-12-03 UTC — SCI: candidato consolidado PR65
+
+Reconciliación de padres f173bb9c9eccf16e268cbe239d5a6c4d7632f4bf (focal 526 passed) y d28a51af99a7cb57f9da3b97466ce01998ecefb0 (continuidad rev670). Preserva baseline aceptado, S19/S25/SG28/DIST, EV-D-01, gates shadow no activos, S25 independiente sin reuse, política combinada bloqueada por revisión S19. S19 histórico 396/400, run47129170063/job144367650441, cuatro pendientes; campaña previa47071491841 parsing-01 log 400 killed sin recibo. Candidato, no PASS; ejecutar gates por checkout nuevo.
+
 ## 2026-12-03 UTC — SCI: reparación Plus verificada en alcance focal
 
 Run 47128907558/job144332872343 SUCCESS en f173bb9c9eccf16e268cbe239d5a6c4d7632f4bf: 526 passed, 4 xfailed, 276 positivos/264 sin mapa, 540 REVIEW; frontend job144332873065 SUCCESS. Artefacto 15734292889 digest ce4eb4adfad453e9e821b84c281e881e2160b0e1cd07cbff40f3dee630103c06 (metadatos/log; ZIP no inspeccionado localmente). Comparaciones Git confirman ancestros PR65/68/70; candidato 20 commits por delante de PR65 y 65 archivos respecto al corte canónico, requiere reconciliación y gates completos. No integrar por focal verde; no transferir PASS ni reiniciar S19 actual.

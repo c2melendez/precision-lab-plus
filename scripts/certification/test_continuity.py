@@ -53,6 +53,34 @@ class ContinuityTests(unittest.TestCase):
         self.assertEqual(result['state_status'], 'REFRESH')
         self.assertIsNone(result['next_action'])
 
+    def test_reconciled_head_separate_from_accepted_baseline(self):
+        self.trees['head']['src/math.ts'][2] = 'new reviewed work'
+        self.state['reconciled_head_sha'] = 'head'
+        result = plan(self.state, self.live, self.trees.__getitem__, self.now)
+        self.assertEqual(result['state_status'], 'CURRENT')
+        self.assertEqual(result['accepted_baseline_sha'], 'old')
+        self.assertEqual(result['next_action']['id'], 'SY-X-04')
+        self.assertEqual(result['gates'][0]['decision'], 'RUN')
+        self.trees['later'] = copy.deepcopy(self.trees['head'])
+        self.trees['later']['src/math.ts'][2] = 'unreviewed change'
+        self.live['head_sha'] = 'later'
+        self.assertIsNone(plan(self.state, self.live, self.trees.__getitem__, self.now)['next_action'])
+
+    def test_missing_reconciled_head_fails_closed(self):
+        self.state['reconciled_head_sha'] = 'missing'
+        self.assertEqual(plan(self.state, self.live, self.trees.__getitem__, self.now)['state_status'], 'REFRESH')
+
+    def test_shadow_scope_never_changes_active_decision(self):
+        gate = self.state['gates']['unit']
+        old = fingerprint(self.base, gate, self.state['prose_only_paths'])
+        gate['shadow_inputs'] = ['src/*', '.github/workflows/test.yml']
+        self.assertEqual(fingerprint(self.base, gate, self.state['prose_only_paths']), old)
+        self.trees['head']['qa/certification/cases.jsonl'][2] = 'changed'
+        result = plan(self.state, self.live, self.trees.__getitem__, self.now)['gates'][0]
+        self.assertEqual(result['decision'], 'RUN')
+        self.assertFalse(result['shadow_scope_active'])
+        self.assertEqual(result['shadow_input_fingerprint'], fingerprint(self.base, dict(gate, inputs=gate['shadow_inputs']), self.state['prose_only_paths']))
+
     def test_external_security_evidence_not_reused(self):
         self.state['gates']['unit']['allow_reuse'] = False
         self.assertEqual(self.decision(), 'REVIEW')

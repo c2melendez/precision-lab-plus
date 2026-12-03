@@ -581,3 +581,24 @@ describe("BasicMode", () => {
   });
 
 });
+
+
+describe("LER EC-T interval routing", () => {
+  it("preserves both closed endpoints and routes exactly once to /solve", async () => {
+    render(<BasicMode />);
+    const literal = String.raw`e^{\sin x}=1,\quad x\in[0,2\pi]`;
+    fireEvent.change(screen.getByLabelText("Expresión"), { target: { value: literal } });
+    fireEvent.submit(screen.getByLabelText("Expresión").closest("form")!);
+    await waitFor(() => expect(mockedCallApi).toHaveBeenCalledTimes(1));
+    expect(mockedCallApi).toHaveBeenCalledWith("/solve", {
+      equation: String.raw`e^{\sin x}=1, x in [0,2*pi]`, variable: "x", angle_unit: "rad",
+    }, expect.objectContaining({ signal: expect.any(AbortSignal) }));
+  });
+  it("rejects malformed interval instead of dropping the restriction", () => {
+    render(<BasicMode />);
+    fireEvent.change(screen.getByLabelText("Expresión"), { target: { value: String.raw`e^{\sin x}=1,x\in[foo,2\pi]` } });
+    fireEvent.submit(screen.getByLabelText("Expresión").closest("form")!);
+    expect(mockedCallApi).not.toHaveBeenCalled();
+    expect(screen.getByRole("alert")).toHaveTextContent("Intervalo real literal inválido");
+  });
+});

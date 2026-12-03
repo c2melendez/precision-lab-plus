@@ -33,6 +33,7 @@ class DerivativeRequest(BaseModel):
     expression: str = Field(..., min_length=1, max_length=500)
     variable: str = "x"
     order: int = Field(1, ge=1, le=5)
+    real_point: Optional[str] = Field(None, min_length=1, max_length=100)
 
 
 class IntegralRequest(BaseModel):

@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 
 import type { MathResponse } from "../api/client";
 import { ResultPanel } from "../components/ResultPanel";
+import { withDegreePresentation } from "../components/degreePresentation";
 
 const baseResult: MathResponse = {
   success: true,
@@ -356,5 +357,22 @@ describe("ResultPanel", () => {
       const text = container.textContent?.replace(/\s+/g, "") ?? "";
       expect(text).toContain("-28");
     });
+  });
+});
+
+
+describe("TR324 GR-05..07 display degrees without changing the native result",()=>{
+  it.each([["asin(1/2)",Math.PI/6,30],["atan(1)",Math.PI/4,45],["acot(-1)",3*Math.PI/4,135]] as const)(
+    "%s displays the principal angle", (expression,radians,expected)=>{
+      const native={...baseResult,result_approx:radians,result_text:String(radians)};
+      const presented=withDegreePresentation(native,expression,true);
+      expect(presented.result_approx).toBe(radians);
+      expect(presented.result_text).toBe(native.result_text);
+      render(<ResultPanel result={presented} isLoading={false}/>);
+      expect(screen.getByLabelText("Ángulo en grados")).toHaveTextContent(expected+"°");
+      expect(withDegreePresentation(native,expression,false).degreeDisplay).toBeUndefined();
+    });
+  it.each(["sinh(1)","sin(30)","asin(1/2)+1","pi/2-atan(-1)"])("does not label %s as an angle",expression=>{
+    expect(withDegreePresentation(baseResult,expression,true).degreeDisplay).toBeUndefined();
   });
 });

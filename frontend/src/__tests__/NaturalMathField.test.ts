@@ -86,3 +86,30 @@ describe("latexToBackendSyntax — Fase 10 (funciones de estadística)", () => {
     expect(latexToBackendSyntax("xyz")).toBe("x y z");
   });
 });
+
+
+// The same frozen interval shapes as the HTTP witnesses. Exercise the real
+// MathLive-to-backend converter separately from the mocked routing test.
+import { detectLiteralIntervalIntent } from "../components/constrainedEquationIntent";
+
+describe("LER EC-T literal interval channel", () => {
+  const cases = [
+    [String.raw`\ln(\sin x)=0,\quad x\in(0,\pi)`, ", x in (0,1*pi)"],
+    [String.raw`e^{\sin x}=1,\quad x\in[0,2\pi]`, ", x in [0,2*pi]"],
+    [String.raw`\sqrt{\sin x}=\frac{1}{2},\quad x\in[0,\pi]`, ", x in [0,1*pi]"],
+    [String.raw`\ln(\tan x)=0,\quad x\in\left(0,\frac{\pi}{2}\right)`, ", x in (0,1*pi/2)"],
+    [String.raw`4^{\sin^{2}x}+4^{\cos^{2}x}=5,\quad x\in[0,2\pi)`, ", x in [0,2*pi)"],
+    [String.raw`\sin\left(\ln x\right)=0,\quad x\in\left[1,e^{2\pi}\right]`, ", x in [1,exp(2*pi)]"],
+    [String.raw`\sqrt{\cos x}=\cos x,\quad x\in[0,2\pi)`, ", x in [0,2*pi)"],
+  ];
+  it.each(cases)("preserves literal interval %s", (literal, suffix) => {
+    const intent = detectLiteralIntervalIntent(literal);
+    expect(intent).not.toBeNull();
+    expect(intent!.suffix).toBe(suffix);
+    expect(intent!.variable).toBe("x");
+    const converted = latexToBackendSyntax(intent!.equationLatex);
+    expect(converted).toContain("=");
+    expect(converted).not.toContain("\\in");
+    expect(converted + intent!.suffix).toContain(suffix);
+  });
+});

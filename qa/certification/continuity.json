@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": 670,
+  "revision": 671,
   "repository": "c2melendez/precision-lab-plus",
   "canonical_branch": "qa/syntax-audit-in625-a1",
   "technical_baseline_sha": "fe90cd2729a09fabfe7a2d5a22223902b20cd496",
@@ -20,7 +20,14 @@
       "inputs": [
         "*"
       ],
-      "acceptance_revision": "2026-10-16-continuity-v1"
+      "acceptance_revision": "2026-10-16-continuity-v1",
+      "shadow_inputs": [
+        "frontend/*",
+        "backend/*",
+        ".github/workflows/in625-h1d-reentry.yml",
+        "scripts/certification/*",
+        "qa/certification/*.md"
+      ]
     },
     "security": {
       "workflow": ".github/workflows/certification-dependency-gates.yml",
@@ -28,13 +35,25 @@
         "*"
       ],
       "acceptance_revision": "2026-10-16-continuity-v1",
+      "allow_reuse": false,
+      "dispatch_policy": {
+        "status": "BLOCKED",
+        "reason": "PLUS-S19-EQUIVALENCE-REVIEW-R304: combined security remains blocked until explicit local authority resolves S19"
+      }
+    },
+    "s25": {
+      "workflow": ".github/workflows/s25-security.yml",
+      "inputs": [
+        "*"
+      ],
+      "acceptance_revision": "SCI-S25-native-fresh-v1",
       "allow_reuse": false
     }
   },
   "next_action": {
-    "id": "SCI-DEP-DERIVATIVE-S19-RECONCILIATION",
+    "id": "SCI-DEP-PLUS-PR65-CONSOLIDATED-GATES",
     "status": "IN_PROGRESS",
-    "action": "Focal f173bb9/47128907558 SUCCESS 526 passed, 4 xfailed; consolidar PR65/68/70 conservando continuidad canónica y gates integrales; verificar recuperación 47129170063 (0,2,5,7) y diagnosticar índice 6; campaña actual 47071491841 independiente, no reiniciar."
+    "action": "Verificar gates del nuevo candidato PR65 exacto; reconciliar resultados sin transferir PASS. S19 histórico 396/400, diagnosticar cuatro nombres; campaña previa 47071491841 conserva particiones completas y parsing-01 sin recibo; no repetir checkout previo completo."
   },
   "blockers": [
     {
@@ -77,7 +96,7 @@
     "qa/certification/GLOBAL_CERTIFICATION_DASHBOARD.md",
     "qa/certification/BATCH_80_01.md"
   ],
-  "updated_utc": "2026-12-03T14:41:00.757Z",
+  "updated_utc": "2026-12-03T16:35:55Z",
   "evidence": {
     "cumulative": {
       "gate": "cumulative",
@@ -1723,6 +1742,20 @@
       "contractual_denominator": null,
       "global_percentage": null
     },
+    "sci_dep_control_plane": {
+      "status": "CORREGIDA_CANDIDATA",
+      "scope": [
+        "SCI-DEP-01 shadow",
+        "SCI-DEP-02",
+        "SCI-DEP-05 scoped S25",
+        "SCI-DEP-10 exact-run guard"
+      ],
+      "audited_base": "29aa79d02c8623dc56157d2eaa32bd4b0edc175d",
+      "accepted_baseline_preserved": "fe90cd2729a09fabfe7a2d5a22223902b20cd496",
+      "shadow_active": false,
+      "certification_pass_count": 0,
+      "next": "Review consolidated PR65 exact candidate gates; do not activate shadow or transfer accepted evidence."
+    },
     "sci_dep_checkpoint_derivative_s19_20261203": {
       "authority": "REVIEW_ONLY_NO_NEW_PASS",
       "lite": {
@@ -1821,6 +1854,43 @@
         "decision": "MEASURE",
         "new_integral_pass_accredited": 0
       }
+    },
+    "sci_dep_plus_pr65_consolidation": {
+      "status": "CANDIDATE_REVIEW_REQUIRED",
+      "candidate_parent": "f173bb9c9eccf16e268cbe239d5a6c4d7632f4bf",
+      "canonical_parent": "d28a51af99a7cb57f9da3b97466ce01998ecefb0",
+      "pr": 65,
+      "ancestor_prs": [
+        65,
+        68,
+        70
+      ],
+      "focal_run": 47128907558,
+      "historical_recovery": {
+        "run": 47129170063,
+        "job": 144367650441,
+        "partition_recovered": 396,
+        "partition_total": 400,
+        "remaining_indices": [
+          0,
+          5,
+          6,
+          7
+        ],
+        "artifact": 15741675081,
+        "acceptance": "REVIEW_REQUIRED"
+      },
+      "prior_s19": {
+        "run": 47071491841,
+        "checkout": "936ac04ac7cc5932106811c1729c2f34580f827c",
+        "missing_shard": "parsing-01",
+        "missing_job": 144134844249,
+        "log_selected": 400,
+        "log_killed": 400,
+        "receipt": "MISSING",
+        "authority": "NO_PASS"
+      },
+      "baseline_preserved": "fe90cd2729a09fabfe7a2d5a22223902b20cd496"
     }
   },
   "pending_tr324_v2": {
@@ -2417,5 +2487,6 @@
         "certification_pass_count": 0
       }
     }
-  }
+  },
+  "reconciled_head_sha": "29aa79d02c8623dc56157d2eaa32bd4b0edc175d"
 }

@@ -9,6 +9,7 @@ from pathlib import Path
 import gzip
 import re
 
+import pytest
 import sympy as sp
 from fastapi.testclient import TestClient
 
@@ -42,70 +43,54 @@ def test_ev_e_source_rows_present():
         assert _row(case_id), f"{case_id} row missing"
 
 
-def test_ev_e_exact_values():
-    exact = [
-        ("e^0", 1),
-        ("2^10", 1024),
-        ("2^(-3)", sp.Rational(1, 8)),
-        ("8^(2/3)", 4),
-        ("27^(-1/3)", sp.Rational(1, 3)),
-        ("e^(ln(2)+ln(3))", 6),
-        ("e^(I*pi)", -1),
-    ]
+EXACT = {
+    "EV-E-01": ("e^0", 1),
+    "EV-E-03": ("2^10", 1024),
+    "EV-E-04": ("2^(-3)", sp.Rational(1, 8)),
+    "EV-E-05": ("8^(2/3)", 4),
+    "EV-E-06": ("27^(-1/3)", sp.Rational(1, 3)),
+    "EV-E-10": ("e^(ln(2)+ln(3))", 6),
+    "EV-E-13": ("e^(I*pi)", -1),
+}
+APPROX = {
+    "EV-E-02": ("e^(-1)", "0.367879441", 0.367879441),
+    "EV-E-07": ("2^(sqrt(2))", "2.665144143", 2.665144143),
+    "EV-E-08": ("pi^E", "22.459157718", 22.459157718),
+    "EV-E-09": ("e^pi-pi", "19.999099979", 19.999099979),
+    "EV-E-12": ("(1+1/1000)^1000", "2.716923932", 2.716923932),
+}
+IDS = [f"EV-E-{i:02d}" for i in range(1,15)]
+
+@pytest.mark.parametrize("case_id", IDS, ids=IDS)
+def test_ev_case(case_id):
+    assert _row(case_id), case_id
     with TestClient(app) as client:
-        for expression, expected in exact:
+        if case_id in EXACT:
+            expression, expected = EXACT[case_id]
             payload = _evaluate(client, expression)
-            assert sp.simplify(_value(payload) - expected) == 0, (expression, payload)
-
-
-def test_ev_e_approximations():
-    # (id, expresion, referencia congelada, valor): el oraculo del test debe
-    # aparecer literalmente en la fila congelada de la matriz.
-    references = [
-        ("EV-E-02", "e^(-1)", "0.367879441", 0.367879441),
-        ("EV-E-07", "2^(sqrt(2))", "2.665144143", 2.665144143),
-        ("EV-E-08", "pi^E", "22.459157718", 22.459157718),
-        ("EV-E-09", "e^pi-pi", "19.999099979", 19.999099979),
-        ("EV-E-12", "(1+1/1000)^1000", "2.716923932", 2.716923932),
-    ]
-    plain_decimal = re.compile(r"-?\d+(\.\d+)?([eE][+-]?\d+)?")
-    with TestClient(app) as client:
-        for case_id, expression, frozen, reference in references:
+            assert sp.simplify(_value(payload) - expected) == 0, payload
+            if case_id == "EV-E-10":
+                assert chr(96) + "6" + chr(96) in _row(case_id)
+                assert payload["result_text"] == "6", payload
+                assert payload["result_approx"] == 6.0, payload
+        elif case_id in APPROX:
+            expression, frozen, reference = APPROX[case_id]
             assert frozen in _row(case_id), case_id
             payload = _evaluate(client, expression)
-            # Protocolo, regla 2: una salida que solo imprima el decimal no
-            # certifica la fila; la forma exacta debe conservarse.
-            assert not plain_decimal.fullmatch(payload["result_text"].strip()), (
-                case_id,
-                payload,
-            )
-            assert abs(payload["result_approx"] - reference) <= 5e-10, (expression, payload)
-
-        # EV-E-11: the exact form exp(100) is kept; the reference is relative
-        # and also rounded to nine decimals, hence the same 5e-10 tolerance.
-        assert "2.688117142" in _row("EV-E-11")
-        payload = _evaluate(client, "e^100")
-        assert "exp(" in payload["result_text"], payload
-        assert abs(payload["result_approx"] / 1e43 - 2.688117142) <= 5e-10, payload
-
-
-def test_ev_e10_sum_of_logs_is_exact_six():
-    assert "`6`" in _row("EV-E-10")
-    with TestClient(app) as client:
-        payload = _evaluate(client, "e^(ln(2)+ln(3))")
-    assert payload["result_text"] == "6", payload
-    assert payload["result_approx"] == 6.0, payload
+            assert payload["success"] is True, payload
+            assert not re.fullmatch(r"-?\d+(\.\d+)?([eE][+-]?\d+)?", payload["result_text"].strip()), payload
+            assert abs(payload["result_approx"] - reference) <= 5e-10, payload
+        elif case_id == "EV-E-11":
+            assert "2.688117142" in _row(case_id)
+            payload = _evaluate(client, "e^100")
+            assert payload["success"] is True, payload
+            assert "exp(" in payload["result_text"], payload
+            assert abs(payload["result_approx"] / 1e43 - 2.688117142) <= 5e-10, payload
+        elif case_id == "EV-E-14":
+            # Declared convention; this is not proof of UI disclosure.
+            payload = _evaluate(client, "0^0")
+            assert sp.simplify(_value(payload) - 1) == 0, payload
+        else:
+            pytest.fail(f"Unimplemented frozen witness {case_id}")
 
 
-def test_ev_e13_complex_exponential_is_minus_one():
-    with TestClient(app) as client:
-        payload = _evaluate(client, "e^(I*pi)")
-    assert sp.simplify(_value(payload) - (-1)) == 0, payload
-
-
-def test_ev_e14_zero_to_zero_declared_convention():
-    # The row admits "1 por convención declarada"; the convention is recorded
-    # in qa/certification/MANUAL_CAPABILITY_GAPS.md.
-    with TestClient(app) as client:
-        payload = _evaluate(client, "0^0")
-    assert sp.simplify(_value(payload) - 1) == 0, payload

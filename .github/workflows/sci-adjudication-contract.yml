@@ -1,0 +1,65 @@
+name: SCI adjudication contract regression
+on:
+  push:
+    branches: [sci/dep-adjudication-20261203, sci/dep04-adjudication-scope-plus-20261203, sci/dep04-artifact-verification-20261203, sci/ler-lm-mt-plus-archive-20261203, sci/dep04-bind-contract-20261203, sci/ler-255-archive-20261203, sci/dep03-core-probe-20261203]
+    paths:
+      - 'scripts/certification/adjudicate.py'
+      - 'scripts/certification/ler_archive_verify.py'
+      - 'scripts/certification/test_ler_archive_verify.py'
+      - 'scripts/certification/test_adjudicate.py'
+      - 'scripts/certification/core_receipt.py'
+      - 'scripts/certification/test_core_receipt.py'
+      - '.github/workflows/sci-adjudication-contract.yml'
+  pull_request:
+    paths:
+      - 'scripts/certification/adjudicate.py'
+      - 'scripts/certification/ler_archive_verify.py'
+      - 'scripts/certification/test_ler_archive_verify.py'
+      - 'scripts/certification/test_adjudicate.py'
+      - 'scripts/certification/core_receipt.py'
+      - 'scripts/certification/test_core_receipt.py'
+      - '.github/workflows/sci-adjudication-contract.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  adjudication:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m unittest discover -s scripts/certification -p 'test_adjudicate.py' -v
+      - run: python -m unittest discover -s scripts/certification -p 'test_core_receipt.py' -v
+
+  ler-archive-integrity:
+    if: github.ref == 'refs/heads/sci/ler-255-archive-20261203'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: harness
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 9c4e05bb42a59c6f182b83e2e35da790f8789c36
+          path: target
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Test integrity verifier against frozen source and negative controls
+        working-directory: harness
+        run: python -m unittest discover -s scripts/certification -p test_ler_archive_verify.py -v
+      - name: Verify actual native archive bytes and reconstruct JUnit observations
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          python harness/scripts/certification/ler_archive_verify.py --target target --product plus --run 47103301738 --job 144242384609 --artifact 15717022578 --head 9c4e05bb42a59c6f182b83e2e35da790f8789c36 --checkout 9c4e05bb42a59c6f182b83e2e35da790f8789c36 --event push --branch sci/ler-lm-mt-final-plus-20261203 --digest 9c2094c48de658bee5836a1810c65a662d30b73712eefecc7fbd956e15230b55 --output ler-integrity.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ler-plus-archive-integrity-not-pass
+          path: ler-integrity.json
+          if-no-files-found: error

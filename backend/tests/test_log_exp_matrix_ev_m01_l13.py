@@ -10,6 +10,7 @@ from pathlib import Path
 import gzip
 import re
 
+import pytest
 import sympy as sp
 from fastapi.testclient import TestClient
 
@@ -61,48 +62,33 @@ def test_ev_m_source_rows_present():
         assert _row(case_id), f"{case_id} row missing"
 
 
-def test_ev_m_exact_values():
-    exact = [
-        ("EV-M-01", 2),
-        ("EV-M-02", 9),
-        ("EV-M-03", sp.Rational(3, 2)),
-        ("EV-M-04", 1),
-        ("EV-M-08", 4),
-        ("EV-M-12", 3),
-        ("EV-M-13", 0),
-    ]
-    with TestClient(app) as client:
-        for case_id, expected in exact:
-            payload = _evaluate(client, EXPRESSIONS[case_id])
-            assert sp.simplify(_value(payload) - expected) == 0, (case_id, payload)
+EXACT = {
+    "EV-M-01": 2, "EV-M-02": 9, "EV-M-03": sp.Rational(3, 2),
+    "EV-M-04": 1, "EV-M-08": 4, "EV-M-12": 3, "EV-M-13": 0,
+}
+APPROX = {
+    "EV-M-05": ("2.080083823", 2.080083823),
+    "EV-M-06": ("0.541341133", 0.541341133),
+    "EV-M-07": ("0.367879441", 0.367879441),
+    "EV-M-09": ("1.632526919", 1.632526919),
+    "EV-M-10": ("0.481211825", 0.481211825),
+    "EV-M-11": ("2.618033989", 2.618033989),
+}
+IDS = [f"EV-M-{i:02d}" for i in range(1,14)]
 
-
-def test_ev_m_approximations():
-    # (id, referencia congelada, valor): el oraculo del test debe aparecer
-    # literalmente en la fila congelada de la matriz.
-    references = [
-        ("EV-M-05", "2.080083823", 2.080083823),
-        ("EV-M-06", "0.541341133", 0.541341133),
-        ("EV-M-07", "0.367879441", 0.367879441),
-        ("EV-M-09", "1.632526919", 1.632526919),
-        ("EV-M-10", "0.481211825", 0.481211825),
-        ("EV-M-11", "2.618033989", 2.618033989),
-    ]
-    plain_decimal = re.compile(r"-?\d+(\.\d+)?([eE][+-]?\d+)?")
+@pytest.mark.parametrize("case_id", IDS, ids=IDS)
+def test_ev_case(case_id):
+    assert _row(case_id), case_id
     with TestClient(app) as client:
-        for case_id, frozen, reference in references:
-            assert frozen in _row(case_id), case_id
-            payload = _evaluate(client, EXPRESSIONS[case_id])
-            # Protocolo, regla 2: una salida que solo imprima el decimal no
-            # certifica la fila; la forma exacta debe conservarse.
-            assert not plain_decimal.fullmatch(payload["result_text"].strip()), (
-                case_id,
-                payload,
-            )
-            assert abs(payload["result_approx"] - reference) <= 5e-10, (
-                case_id,
-                payload,
-            )
+        payload = _evaluate(client, EXPRESSIONS[case_id])
+    if case_id in EXACT:
+        assert sp.simplify(_value(payload) - EXACT[case_id]) == 0, (case_id, payload)
+    else:
+        frozen, reference = APPROX[case_id]
+        assert frozen in _row(case_id), case_id
+        assert payload["success"] is True, payload
+        assert not re.fullmatch(r"-?\d+(\.\d+)?([eE][+-]?\d+)?", payload["result_text"].strip()), payload
+        assert abs(payload["result_approx"] - reference) <= 5e-10, payload
 
 
 def test_ev_m02_scaled_logarithm_identity():

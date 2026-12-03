@@ -49,12 +49,26 @@ class RoutingTests(unittest.TestCase):
         for profile, (workflow, job, _, steps) in scope.PROFILES.items():
             current = (ROOT / ".github/workflows" / workflow).read_text()
             old = subprocess.check_output(["git", "show", f"HEAD:.github/workflows/{workflow}"], cwd=ROOT, text=True)
-            self.assertEqual(scope.job_contract(current, job), scope.job_contract(old, job), profile)
+            self.assertEqual(scope.profile_contract(current, profile), scope.profile_contract(old, profile), profile)
             for step in steps:
                 self.assertIn(step, scope.job_contract(current, job))
         lite = scope.job_contract((ROOT / ".github/workflows/s19-mutation.yml").read_text(), "lite-frontend-stryker")
         self.assertIn("6cbec7645b73ad18875d4472182c704eb35228b0", lite)
         self.assertIn("@stryker-mutator/core@10.0.0", lite)
+
+    def test_backend_partition_contract_covers_shard_preflight_and_aggregate(self):
+        workflow = (ROOT / ".github/workflows/s19-mutation.yml").read_text()
+        shard = scope.job_contract(workflow, "plus-backend-mutmut-shard")
+        self.assertIn("Verify mutation-specific backend tests", shard)
+        self.assertIn("Run bounded mutation shard and preserve full status inventory", shard)
+        self.assertIn("Execute one real mutant and verify complete export",
+                      scope.job_contract(workflow, "plus-backend-mutmut-preflight"))
+        baseline = scope.profile_contract(workflow, "mutation_backend")
+        for text in ("Run bounded mutation shard", "Execute one real mutant",
+                     "scope=focused"):
+            changed = workflow.replace(text, text + " changed")
+            self.assertNotEqual(baseline, scope.profile_contract(changed, "mutation_backend"))
+        self.assertTrue(scope.affected(["qa/s19/shard_mutmut.py"], "mutation_backend"))
 
     def test_source_ref_or_command_change_is_not_discarded_as_routing(self):
         value = "jobs:\n  sample:\n    if: inputs.run\n    needs: validate-request\n    steps:\n      - run: original\n"
@@ -131,6 +145,21 @@ class EvidenceTests(unittest.TestCase):
     def test_duplicate_jobs_are_review_not_pass(self):
         self.run["jobs"] *= 2
         self.assertEqual(self.decide()[0], "REVIEW")
+
+    def test_focused_only_backend_success_is_not_full_reuse(self):
+        profile = "mutation_backend"
+        self.job["name"] = "mutation / plus-backend-mutmut"
+        self.job["steps"] = [
+            {"name": name, "status": "completed", "conclusion": conclusion}
+            for name, conclusion in zip(scope.PROFILES[profile][3],
+                                        ("success", "skipped", "skipped"))
+        ]
+        review = {**self.review, "profile": profile}
+        self.assertEqual(scope.mutation_decision([self.run], [review], profile, self.fp)[0], "RUN")
+        for step in self.job["steps"]:
+            step["conclusion"] = "success"
+        self.assertEqual(scope.mutation_decision([self.run], [], profile, self.fp)[0], "REVIEW")
+        self.assertEqual(scope.mutation_decision([self.run], [review], profile, self.fp)[0], "REUSE")
 
     def test_duplicate_required_steps_are_not_evidence(self):
         self.job["steps"] *= 2

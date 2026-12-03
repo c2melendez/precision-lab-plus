@@ -1,0 +1,88 @@
+name: SCI LER native Plus consolidated regression
+on:
+  push:
+    branches: [sci/ler-native-tr324-consolidated-20261202, sci/dep09-ler-observer-h1c-20261203, sci/ler-reconcile-native-20261203, sci/ler-lm-mt-plus-20261203, sci/ler-lm-mt-final-plus-20261203, sci/ler-derivatives-plus-20261203]
+    paths:
+      - 'backend/tests/test_ler_ec_e_native.py'
+      - 'backend/tests/test_ler_derivatives_le.py'
+      - 'backend/tests/test_log_matrix_ev_l01_l14.py'
+      - 'backend/tests/test_log_exp_matrix_ev_e01_l14.py'
+      - 'backend/tests/test_log_exp_matrix_ev_m01_l13.py'
+      - 'backend/tests/test_log_exp_matrix_ev_t01_l12.py'
+      - 'backend/tests/test_radical_matrix_ev_r01_l14.py'
+      - 'backend/app/**'
+      - '.github/workflows/sci-ler-ec-e-native.yml'
+      - 'frontend/package*.json'
+      - 'frontend/src/components/BasicMode.tsx'
+      - 'frontend/src/components/constrainedEquationIntent.ts'
+      - 'frontend/src/__tests__/BasicMode.test.tsx'
+      - 'frontend/src/__tests__/NaturalMathField.test.ts'
+      - 'scripts/certification/batch_v2.py'
+      - 'scripts/certification/test_batch_v2.py'
+permissions:
+  contents: read
+jobs:
+  observe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: backend
+    env:
+      CORS_ORIGINS: http://localhost:5173
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: backend/requirements.txt
+      - run: pip install -r requirements.txt -r requirements-qa.txt
+      - name: Verify source and observation contract
+        working-directory: .
+        run: python -m unittest discover -s scripts/certification -p test_batch_v2.py -v
+      - name: Execute native tests and generate observations
+        run: |
+          set +e
+          pytest -q tests/test_log_matrix_ev_l01_l14.py tests/test_log_exp_matrix_ev_e01_l14.py tests/test_log_exp_matrix_ev_m01_l13.py tests/test_log_exp_matrix_ev_t01_l12.py tests/test_radical_matrix_ev_r01_l14.py tests/test_ler_ec_l_native.py tests/test_ler_ec_e_native.py tests/test_ler_derivatives_le.py tests/test_solve.py tests/test_trigonometry_cl_gr_batch.py tests/test_trig_degree_and_alias_parity.py tests/test_algebra114_as_par06.py tests/test_algebra114_as_rad.py tests/test_edcx_ed_b4_01_l34.py --junitxml=../ler-plus-ec-le.xml
+          status=$?
+          set -e
+          cd ..
+          set +e
+          python scripts/certification/batch_v2.py --matrix LER --product plus --xml ler-plus-ec-le.xml --output ler-plus-observations.json --sha "$GITHUB_SHA" --run "$GITHUB_RUN_ID" --attempt "$GITHUB_RUN_ATTEMPT" --exit-code "$status"
+          observed=$?
+          python scripts/certification/adjudicate.py --observation ler-plus-observations.json --xml ler-plus-ec-le.xml --output ler-plus-adjudication-review.json
+          review=$?
+          if [ "$observed" -ne 0 ] || [ "$review" -ne 0 ]; then exit 1; fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ler-plus-ec-le-native
+          path: |
+            ler-plus-ec-le.xml
+            ler-plus-observations.json
+            ler-plus-adjudication-review.json
+          if-no-files-found: error
+
+  frontend-interval:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: bash ../scripts/certification/frontend-runner.sh install
+      - run: bash ../scripts/certification/frontend-runner.sh typecheck
+      - run: npx vitest run src/__tests__/BasicMode.test.tsx src/__tests__/NaturalMathField.test.ts --reporter=default --reporter=junit --outputFile.junit=../ler-plus-interval-ui.xml
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ler-plus-interval-ui
+          path: ler-plus-interval-ui.xml
+          if-no-files-found: error

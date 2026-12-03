@@ -2,9 +2,9 @@ name: Certification Runner
 
 # Versión 2. Cambios respecto a la versión anterior:
 # - Despacha el workflow de CI del gate elegido sobre la rama canónica QA y espera su resultado.
-# - Gates: cumulative y h1d en Lite y Plus; security solo en Lite.
+# - Gates resolved by local state; Plus additionally exposes native S25.
 # - target_repo=both es aceptado en ambas ramas para el despacho bilateral de Bridge.
-# - security en Plus queda bloqueado hasta resolver S19 (PLUS-S19-EQUIVALENCE-REVIEW-R304).
+# - Combined security dispatch follows local policy; independent S25 is fresh and not a combined acceptance.
 # - Registra cada ejecución en qa/certification/runner/<run_id>.json sin [skip ci]; paths-ignore filtra los registros.
 # - dry_run=true (por defecto): valida gate y política, calcula la huella. No despacha ni publica.
 # - dry_run=false: despacha, espera, registra y publica el JSON.
@@ -25,7 +25,11 @@ on:
         required: true
         default: cumulative
         type: choice
-        options: [cumulative, h1d, security]
+        options: [cumulative, h1d, security, s25]
+      revalidation_reason:
+        description: "Motivo explícito de revalidación o recuperación tras diagnóstico"
+        required: false
+        type: string
       dry_run:
         description: "true: solo planifica. false: despacha, espera y publica el resultado"
         required: false
@@ -55,6 +59,7 @@ jobs:
       GH_TOKEN: ${{ github.token }}
       REPO: ${{ github.repository }}
       GATE: ${{ inputs.gate || 'cumulative' }}
+      REVALIDATION_REASON: ${{ inputs.revalidation_reason || '' }}
     steps:
       - name: Resolve canonical branch from default-branch README
         run: |
@@ -90,18 +95,9 @@ jobs:
         if: ${{ github.event_name == 'workflow_dispatch' }}
         run: |
           set -euo pipefail
-          python3 - <<'PY'
-          import json, os, sys
-          repo, gate = os.environ["REPO"], os.environ["GATE"]
-          gates = json.load(open("qa/certification/continuity.json"))["gates"]
-          if gate not in gates:
-              sys.exit(f"Gate '{gate}' no está en continuity.json")
-          if gate == "security" and repo.endswith("-plus"):
-              sys.exit("security en Plus está bloqueado hasta resolver S19 (PLUS-S19-EQUIVALENCE-REVIEW-R304). No se despacha nada.")
-          with open(os.environ["GITHUB_ENV"], "a") as env_file:
-              env_file.write(f"GATE_WORKFLOW={gates[gate]['workflow']}\n")
-          print(f"Gate {gate} -> {gates[gate]['workflow']}")
-          PY
+          GATE_WORKFLOW="$(python3 scripts/certification/runner_policy.py resolve "$GATE")"
+          echo "GATE_WORKFLOW=$GATE_WORKFLOW" >> "$GITHUB_ENV"
+          echo "Gate $GATE -> $GATE_WORKFLOW"
 
       - name: Dry-run summary
         if: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run == true }}
@@ -115,17 +111,19 @@ jobs:
         run: |
           set -euo pipefail
           WF_FILE="$(basename "$GATE_WORKFLOW")"
-          EXISTING_RUN_ID="$(gh run list --repo "$REPO" --workflow "$WF_FILE" --branch "$CANONICAL_BRANCH" --limit 50 \
-            --json databaseId,headSha,status,createdAt,event \
-            --jq "[.[] | select(.headSha == \"$BASE_SHA\" and (.status == \"queued\" or .status == \"in_progress\" or .status == \"waiting\"))] | sort_by(.createdAt) | .[0].databaseId // empty")"
-          if [ -n "$EXISTING_RUN_ID" ]; then
-            echo "RUN_ID=$EXISTING_RUN_ID" >> "$GITHUB_ENV"
-            echo "DECISION=WAIT_EXISTING" >> "$GITHUB_ENV"
-            echo "DISPATCHED_URL=$(gh run view "$EXISTING_RUN_ID" --repo "$REPO" --json url --jq .url)" >> "$GITHUB_ENV"
-            echo "Se encontró un gate equivalente activo en el mismo SHA: $EXISTING_RUN_ID. Se esperará esa corrida, sin duplicarla."
-          else
-            echo "No existe una corrida activa del gate sobre $BASE_SHA; puede evaluarse el dispatch."
+          gh run list --repo "$REPO" --workflow "$WF_FILE" --branch "$CANONICAL_BRANCH" --limit 100 \
+            --json databaseId,headSha,status,conclusion,createdAt,event > "$RUNNER_TEMP/gate-history.json"
+          read -r DECISION ORIGIN <<< "$(python3 scripts/certification/runner_policy.py decide "$RUNNER_TEMP/gate-history.json" "$BASE_SHA" "$REVALIDATION_REASON")"
+          echo "DECISION=$DECISION" >> "$GITHUB_ENV"
+          if [ "$DECISION" != "RUN" ]; then
+            echo "RUN_ID=$ORIGIN" >> "$GITHUB_ENV"
+            echo "DISPATCHED_URL=$(gh run view "$ORIGIN" --repo "$REPO" --json url --jq .url)" >> "$GITHUB_ENV"
+            if [ "$DECISION" != "WAIT_EXISTING" ]; then
+              echo "DISPATCHED_STATUS=$(gh run view "$ORIGIN" --repo "$REPO" --json status --jq .status)" >> "$GITHUB_ENV"
+              echo "DISPATCHED_CONCLUSION=$(gh run view "$ORIGIN" --repo "$REPO" --json conclusion --jq '.conclusion // ""')" >> "$GITHUB_ENV"
+            fi
           fi
+          echo "Decision $DECISION; origin ${ORIGIN:-none}; no acceptance implied."
 
       - name: Wait for the equivalent active gate run
         if: ${{ always() && github.event_name == 'workflow_dispatch' && inputs.dry_run != true && env.DECISION == 'WAIT_EXISTING' }}
@@ -152,7 +150,7 @@ jobs:
           set -euo pipefail
           WF_FILE="$(basename "$GATE_WORKFLOW")"
           START="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
-          REASON="certification-runner run=${GITHUB_RUN_ID} gate=${GATE} sha=${BASE_SHA}"
+          REASON="certification-runner run=${GITHUB_RUN_ID} gate=${GATE} sha=${BASE_SHA} reason=${REVALIDATION_REASON}"
           gh workflow run "$WF_FILE" --repo "$REPO" --ref "$CANONICAL_BRANCH" -f reason="$REASON"
           RUN_ID=""
           for _ in $(seq 1 24); do

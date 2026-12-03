@@ -60,8 +60,10 @@ async def derivative(payload: DerivativeRequest, request: Request) -> MathRespon
 
     try:
         result = derivative_service.compute_derivative(
-            payload.expression, payload.variable, payload.order
+            payload.expression, payload.variable, payload.order, payload.real_point
         )
+    except derivative_service.RealDerivativeDomainError as exc:
+        return _error(request, OperationType.DERIVATIVE, ErrorCode.DOMAIN_ERROR, str(exc))
     except parsing.ParseSecurityError as exc:
         return _error(request, OperationType.DERIVATIVE, ErrorCode.PARSE_ERROR, str(exc))
     except ComplexityLimitError as exc:

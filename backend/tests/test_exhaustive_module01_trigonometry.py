@@ -28,8 +28,11 @@ def test_module01_known_values(expression, expected):
     assert body["success"] is True, body
     assert body["result_approx"] == pytest.approx(expected, abs=1e-10)
 
+# Existing numerical witnesses; explicit frozen TR324 IDs for the collector.
 @pytest.mark.parametrize("expression,expected", [
-    ("sin(30)", 0.5), ("cos(60)", 0.5), ("tan(45)", 1.0),
+    pytest.param("sin(30)", 0.5, id="GR-01"),
+    pytest.param("cos(60)", 0.5, id="GR-02"),
+    pytest.param("tan(45)", 1.0, id="GR-03"),
 ])
 def test_module01_degrees(expression, expected):
     response = client.post("/api/v1/evaluate", json={"expression": expression, "angle_unit": "deg"})
