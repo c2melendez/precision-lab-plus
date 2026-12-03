@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": 666,
+  "revision": 667,
   "repository": "c2melendez/precision-lab-plus",
   "canonical_branch": "qa/syntax-audit-in625-a1",
   "technical_baseline_sha": "fe90cd2729a09fabfe7a2d5a22223902b20cd496",
@@ -77,7 +77,7 @@
     "qa/certification/GLOBAL_CERTIFICATION_DASHBOARD.md",
     "qa/certification/BATCH_80_01.md"
   ],
-  "updated_utc": "2026-12-03T05:06:15Z",
+  "updated_utc": "2026-12-03T08:10:01Z",
   "evidence": {
     "cumulative": {
       "gate": "cumulative",
@@ -1559,6 +1559,55 @@
         "LM-E-05"
       ],
       "status": "IN_PROGRESS"
+    },
+    "sci_dep_macro_pace": {
+      "status": "SOURCE_CENSUS_VERIFIED_CONTRACTUAL_SCOPE_REVIEW_REQUIRED",
+      "source_case_count": 3451,
+      "raw_id_table_rows": 3457,
+      "recording_examples": 6,
+      "cohort_sha256": "d5e9392c5efc83bcce4bf05d7c2f657aafc2b15799323c8968751bb68578b766",
+      "contractual_denominator": null,
+      "contractual_pass_count": null,
+      "global_percentage": null,
+      "pace": {
+        "decision": "MEASURE",
+        "windows": 0,
+        "coordinator_sha": "ae4df88d5017e101a597bbe612e1c0e1454fc4f8",
+        "pace_blob": "abf3d1284f5c9cde6c86c3b264d0291cce6cb8fa"
+      },
+      "lite": {
+        "candidate": "4b74fb7c4a52d3302aa1e29bc5dd681fed6ba4fb",
+        "run": 47064031512,
+        "job": 144106314977,
+        "artifact_id": 15698421639,
+        "artifact_sha256": "94c5fac1d15930c6e320a843ee656889d1a1ef833555027e84748f20e96342bd",
+        "tests": 5,
+        "producer_run": 47056828035,
+        "consumer_run": 47056827911,
+        "producer_core_seconds": 99,
+        "consumer_core_seconds": 0,
+        "guard_seconds": 2,
+        "phases_omitted": 4
+      },
+      "plus": {
+        "candidate": "f1f1fc2353cd37428645c099f7e2e8e835ff5948",
+        "run": 47064060585,
+        "job": 144106414678,
+        "artifact_id": 15699130944,
+        "artifact_sha256": "74a1b25e4d30fe566d9baf40a8b4d11d8c31f0655c77877239c0a3110d16f625",
+        "tests": 5,
+        "producer_run": 47056838708,
+        "consumer_run": 47056838573,
+        "producer_core_seconds": 146,
+        "consumer_core_seconds": 138,
+        "guard_seconds": 93,
+        "phases_omitted": 0,
+        "guard_correction": "cae8674dc3dd8dc1d77bb295a696307bedb48dcf"
+      },
+      "active_development_hours": null,
+      "causal_savings_seconds": null,
+      "artifact_verified_locally": false,
+      "certification_pass_delta": null
     }
   },
   "pending_tr324_v2": {
