@@ -66,6 +66,45 @@ def _validate_variable(variable: str) -> sympy.Symbol:
     return sympy.Symbol(variable)
 
 
+
+def _normalize_local_real_cube_roots(expression: str, variable: sympy.Symbol, point: sympy.Expr) -> str:
+    """Real cbrt is locally a signed fractional power if the radicand
+    has a provably constant nonzero sign in a punctured neighbourhood.
+    Restrict to polynomial arguments and use the existing secure parser.
+    Do not permit arbitrary Piecewise ASTs or change the global branch."""
+    import re
+    if len(expression)>500 or "cbrt(" not in expression:
+        return expression
+    def convert(match):
+        source=match[1]
+        radicand=parsing.parse_expression_tree(source,allow_equation=False).doit()
+        if radicand.free_symbols-{variable}:
+            return match[0]
+        try:
+            poly=sympy.Poly(radicand,variable)
+        except sympy.PolynomialError:
+            return match[0]
+        if poly.is_zero or poly.degree()>16:
+            return match[0]
+        if point in (sympy.oo,-sympy.oo):
+            sign=sympy.sign(poly.LC())
+            if point==-sympy.oo and poly.degree()%2:
+                sign=-sign
+        elif point.is_real is True and point.is_finite is True:
+            sign=sympy.sign(poly.eval(point))
+        else:
+            return match[0]
+        if sign==1:
+            return "(("+source+")^(1/3))"
+        if sign==-1:
+            return "(-(( -("+source+"))^(1/3)))"
+        return match[0]
+    # No nested calls, attribute access, or arbitrary operators in this
+    # narrow normalization path. The resulting full expression is parsed
+    # and security-validated below as usual.
+    return re.sub(r"(?<![A-Za-z0-9_])cbrt\(([A-Za-z0-9+\-*/^ ]{1,100})\)",convert,expression)
+
+
 def compute_limit(expression: str, variable: str, point: str, direction: str) -> LimitResult:
     """Passthrough trivial: `sympy.limit(expr, var, point, dir=...)` directo.
 
@@ -77,9 +116,10 @@ def compute_limit(expression: str, variable: str, point: str, direction: str) ->
     cualquier ValueError, para no ocultar otros fallos genuinos) y se
     recalculan los dos límites laterales por separado para reportarlos.
     """
-    input_expr = parsing.parse_expression_tree(expression, allow_equation=False)
     var_symbol = _validate_variable(variable)
     point_expr = parsing.parse_expression_tree(point, allow_equation=False)
+    expression = _normalize_local_real_cube_roots(expression,var_symbol,point_expr)
+    input_expr = parsing.parse_expression_tree(expression, allow_equation=False)
 
     # Matrix LM-I-11 uses the real principal arccot branch (0, pi), whereas
     # SymPy's acot approaches zero from below at negative infinity.
