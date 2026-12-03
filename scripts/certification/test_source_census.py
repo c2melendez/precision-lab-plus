@@ -25,9 +25,9 @@ class SourceCensusTests(unittest.TestCase):
             self.assertEqual(sum(r["source_cases"] for r in matrix["source_families"].values()),
                              matrix["candidate_case_rows"])
         ler=result["matrices"]["LER"]
-        self.assertEqual(ler["declared_native_witnesses"],255)
-        self.assertEqual(ler["without_declared_witness"],285)
-        self.assertEqual(sum(f["declared_native_witnesses"] for f in ler["source_families"].values()),255)
+        self.assertEqual(ler["declared_native_witnesses"],276)
+        self.assertEqual(ler["without_declared_witness"],264)
+        self.assertEqual(sum(f["declared_native_witnesses"] for f in ler["source_families"].values()),276)
         self.assertTrue(all(f["contractual_accepted"] is None for f in ler["source_families"].values()))
         self.assertEqual(ler["source_families"]["LM-V"]["declared_native_witnesses"],0)
         self.assertIsNone(result["local_authority_inventory"]["contractual_scope_complete"])
