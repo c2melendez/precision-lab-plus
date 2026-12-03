@@ -64,6 +64,7 @@ def trig_fixture(root):
 # Exact pytest suite/function/ID manifest. Only reviewed native HTTP witnesses.
 # Do not infer coverage from a range, source-only test or another matrix's IDs.
 LER_MANIFEST = {
+    "test_ler_derivatives_mrt": {"test_literal_derivative": ["DV-M-01","DV-M-02","DV-M-03","DV-M-04","DV-M-05","DV-M-06","DV-M-07","DV-M-09","DV-M-10","DV-R-01","DV-R-03","DV-R-04","DV-R-05","DV-R-07","DV-R-08","DV-T-01","DV-T-02","DV-T-03","DV-T-04","DV-T-05","DV-T-06","DV-T-07","DV-T-08","DV-T-09","DV-T-10","DV-T-11","DV-T-12","DV-T-14","DV-T-15"]},
     "test_ler_derivatives_le": {"test_literal_derivative": ["DV-L-01","DV-L-03","DV-L-04","DV-L-05","DV-L-06","DV-L-07","DV-L-08","DV-L-09","DV-L-10","DV-L-11","DV-L-12","DV-L-13","DV-E-01","DV-E-03","DV-E-04","DV-E-05","DV-E-06","DV-E-07","DV-E-08","DV-E-09","DV-E-10"]},
     "test_log_matrix_ev_l01_l14": {"test_ev_case": [f"EV-L-{i:02d}" for i in range(1,15)]},
     "test_log_exp_matrix_ev_e01_l14": {"test_ev_case": [f"EV-E-{i:02d}" for i in range(1,15)]},
