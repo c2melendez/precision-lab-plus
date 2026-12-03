@@ -1,5 +1,6 @@
 """TR324 CL/GR native HTTP diagnostics; no full-channel acceptance."""
 import gzip
+import math
 from pathlib import Path
 
 import pytest
@@ -52,7 +53,11 @@ def test_degree_numeric_channel(row):
     anchor(case_id, literal, expected)
     body = request("evaluate", {"expression": expression, "angle_unit": "deg"})
     assert body["success"] is True, body
-    assert body["result_approx"] == pytest.approx(value, abs=1e-9, rel=0), body
+    # La fuente usa grados para expresar el ángulo principal, pero el canal
+    # numérico público conserva las inversas en radianes (sección 3). La
+    # presentación puede convertir esa forma exacta sin alterar el contrato.
+    expected_numeric = value if case_id == "GR-09" else math.radians(value)
+    assert body["result_approx"] == pytest.approx(expected_numeric, abs=1e-9, rel=0), body
     if case_id == "GR-09":
         rad = request("evaluate", {"expression": expression, "angle_unit": "rad"})
         assert rad["success"] is True

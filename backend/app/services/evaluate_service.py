@@ -465,6 +465,7 @@ def evaluate(
             lambda node: sympy.pi / 2 - sympy.atan(node.args[0]),
         )
 
+
     if expr.free_symbols:
         # Variables libres sin sustituir -> resultado simbólico (sección 6).
         return EvaluateResult(expr=expr, input_expr=input_expr, is_numeric=False, sum_bound=sum_bound, binomial_variable=binomial_variable, permutation_alias=permutation_alias)
@@ -507,6 +508,18 @@ def evaluate(
                     raise DomainErrorResult(
                         "acosh no está definida fuera del dominio real [1, +∞)."
                     )
+
+    # Preserve existing complex contracts while rejecting the two explicit
+    # numeric inputs that are outside their real principal domains.
+    for node in sympy.preorder_traversal(expr):
+        if isinstance(node, sympy.asech):
+            argument = node.args[0]
+            if argument.is_number and argument.is_real and (argument <= 0 or argument > 1):
+                raise DomainErrorResult("asech no está definida fuera del dominio real (0, 1].")
+        if isinstance(node, sympy.acoth):
+            argument = node.args[0]
+            if argument.is_number and argument.is_real and (-1 <= argument <= 1):
+                raise DomainErrorResult("acoth no está definida fuera del dominio real (-∞, -1) ∪ (1, ∞).")
 
     # Diagnose a zero denominator while the original power structure is
     # still available; evalf may collapse it to an uninformative zoo/nan.
