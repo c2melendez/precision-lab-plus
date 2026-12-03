@@ -1,5 +1,7 @@
 """SG28 test-only TCP admission fixture; not a production or multi-host coordinator."""
 import json
+import logging
+import time
 import socket
 import socketserver
 import threading
@@ -78,6 +80,7 @@ class AdmissionServer(socketserver.ThreadingTCPServer):
 
 def request(port, payload):
     # Fail closed: a broken network connection never authorizes computation.
+    started = time.monotonic()
     try:
         with socket.create_connection(("127.0.0.1", port), timeout=1.5) as conn:
             conn.settimeout(1.5)
@@ -111,7 +114,13 @@ def request(port, payload):
         else:
             return {"granted": False, "error": "invalid coordinator response"}
         return result
-    except (OSError, ValueError, json.JSONDecodeError):
+    except (OSError, ValueError, json.JSONDecodeError) as exc:
+        # Diagnostic only: retain the exact fail-closed response and timeout.
+        logging.getLogger(__name__).warning(
+            "fixture TCP op=%s owner=%s error=%s elapsed=%.3fs",
+            payload.get("op"), payload.get("owner"), type(exc).__name__,
+            time.monotonic() - started,
+        )
         return {"granted": False, "error": "coordinator unavailable"}
 
 
@@ -657,7 +666,9 @@ def test_spawned_clients_compete_at_expiry_after_lost_ack_restart(tmp_path):
                     results = [future.result(timeout=20) for future in futures]
             assert len({pid for pid, _, _ in results}) == 2
             winners = [(owner, result) for _, owner, result in results if result["granted"]]
-            assert len(winners) == 1
+            with _connect(db) as con:
+                persisted = con.execute("SELECT owner, generation, deadline FROM active_lease WHERE id=1").fetchone()
+            assert len(winners) == 1, {"client_results": results, "persisted_lease": persisted}
             assert winners[0][1] == {"granted": True, "generation": 2}
             # Exercise the stale release from a different process, not the
             # parent test runner that issued the initial grant.

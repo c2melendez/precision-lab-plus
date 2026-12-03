@@ -5,6 +5,7 @@ on:
   push:
     branches:
       - qa/syntax-audit-in625-a1
+      - sci/sg28-lost-ack-diagnostic-20261203
     paths:
       - 'backend/app/services/interruptible.py'
       - 'backend/tests/test_in625_sg28_interruptible.py'
@@ -18,9 +19,11 @@ on:
       - 'backend/tests/test_in625_sg28_request_cancellation.py'
       - 'backend/tests/test_in625_sg28_loopback_http.py'
       - '.github/workflows/in625-sg28-backend-cancellation.yml'
+      - 'backend/tests/test_sg28_tcp_admission_characterization.py'
 
 jobs:
   sg28-backend-isolation:
+    if: github.ref != 'refs/heads/sci/sg28-lost-ack-diagnostic-20261203'
     runs-on: ubuntu-latest
     timeout-minutes: 8
     defaults:
@@ -37,3 +40,42 @@ jobs:
           pip install -r requirements.txt -r requirements-qa.txt
       - name: SG28 subprocess timeout and recovery
         run: python -m pytest tests/test_in625_sg28_interruptible.py tests/test_in625_sg28_request_cancellation.py tests/test_in625_sg28_loopback_http.py -q
+
+  sg28-tcp-diagnosis:
+    # Focal disposable fixture diagnosis. Not a new product gate and not DIST.
+    if: github.ref == 'refs/heads/sci/sg28-lost-ack-diagnostic-20261203'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: backend/requirements.txt
+      - run: pip install -r requirements.txt -r requirements-qa.txt
+      - name: Characterize TCP fixture and lost-ACK race without weakening assertions
+        shell: bash
+        run: |
+          mkdir -p ../sg28-diagnostic
+          set +e
+          python -m pytest tests/test_sg28_tcp_admission_characterization.py -q --junitxml=../sg28-diagnostic/full.xml
+          full=$?
+          failure=$full
+          for trial in 1 2 3 4 5; do
+            python -m pytest tests/test_sg28_tcp_admission_characterization.py::test_spawned_clients_compete_at_expiry_after_lost_ack_restart -q --junitxml="../sg28-diagnostic/race-$trial.xml"
+            rc=$?
+            echo "trial=$trial exit=$rc"
+            if [ "$rc" -ne 0 ]; then failure=1; fi
+          done
+          echo "full_exit=$full diagnostic_exit=$failure"
+          exit "$failure"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: sg28-loopback-diagnostic-not-dist
+          path: sg28-diagnostic/
+          if-no-files-found: error
