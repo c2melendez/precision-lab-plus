@@ -5,6 +5,7 @@ on:
   push:
     branches:
       - qa/syntax-audit-in625-a1
+      - sci/sg28-expiry-diagnostic-20261203
     paths:
       - 'backend/app/services/interruptible.py'
       - 'backend/tests/test_in625_sg28_interruptible.py'
@@ -17,6 +18,7 @@ on:
       - 'backend/app/schemas/requests.py'
       - 'backend/tests/test_in625_sg28_request_cancellation.py'
       - 'backend/tests/test_in625_sg28_loopback_http.py'
+      - 'backend/tests/test_sg28_tcp_admission_characterization.py'
       - '.github/workflows/in625-sg28-backend-cancellation.yml'
 
 jobs:
@@ -30,10 +32,14 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
-          python-version: '3.11'
+          python-version: ${{ github.ref == 'refs/heads/sci/sg28-expiry-diagnostic-20261203' && '3.12' || '3.11' }}
       - name: Install backend testing requirements
         run: |
           python -m pip install --upgrade pip
           pip install -r requirements.txt -r requirements-qa.txt
       - name: SG28 subprocess timeout and recovery
         run: python -m pytest tests/test_in625_sg28_interruptible.py tests/test_in625_sg28_request_cancellation.py tests/test_in625_sg28_loopback_http.py -q
+
+      - name: Characterize SG28 expiry and transport on actual fixture
+        if: github.ref == 'refs/heads/sci/sg28-expiry-diagnostic-20261203'
+        run: python -m pytest tests/test_sg28_tcp_admission_characterization.py -vv -s --maxfail=1

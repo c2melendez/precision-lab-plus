@@ -657,8 +657,19 @@ def test_spawned_clients_compete_at_expiry_after_lost_ack_restart(tmp_path):
                     results = [future.result(timeout=20) for future in futures]
             assert len({pid for pid, _, _ in results}) == 2
             winners = [(owner, result) for _, owner, result in results if result["granted"]]
-            assert len(winners) == 1
+            # Capture transport replies and durable state before asserting the
+            # invariant. Distinguish a committed-but-unacknowledged grant from
+            # no grant and duplicate grants; never retry or relax K=1.
+            with _connect(db) as con:
+                persisted_at_expiry = con.execute(
+                    "SELECT owner, generation, deadline FROM active_lease WHERE id=1"
+                ).fetchone()
+            diagnostic = {"clients": results, "durable_lease": persisted_at_expiry,
+                          "logical_now": 5, "expected_generation": 2}
+            print("SG28_EXPIRY_DIAGNOSTIC " + json.dumps(diagnostic, sort_keys=True), flush=True)
+            assert len(winners) == 1, diagnostic
             assert winners[0][1] == {"granted": True, "generation": 2}
+            assert persisted_at_expiry == (winners[0][0], 2, 10), diagnostic
             # Exercise the stale release from a different process, not the
             # parent test runner that issued the initial grant.
             with ctx.Pool(processes=1) as isolated:
