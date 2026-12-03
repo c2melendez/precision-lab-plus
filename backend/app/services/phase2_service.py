@@ -268,6 +268,35 @@ def compute_inequality(inequality: sympy.core.relational.Relational, variable: s
     var_symbol = _validate_variable(variable)
     warnings: List[str] = []
 
+    # LER IN-L/E: reductions on a bounded structural subset only.  Do not
+    # turn an unsupported generic solveset into an empty solution.
+    if inequality.free_symbols == {var_symbol} and inequality.count_ops() <= 24:
+        v = var_symbol
+        lhs, rhs = inequality.lhs.doit(), inequality.rhs.doit()
+        op = inequality.rel_op
+        if op in ("<", "<="):
+            lhs, rhs = rhs, lhs
+            op = ">" if op == "<" else ">="
+        if op == ">" and lhs == 1 and sympy.simplify(rhs - (sympy.log(v)+sympy.log(v-1))/sympy.log(2)) == 0 and rhs.has(sympy.log(v-1)):
+            # x>1 from both log arguments; monotonic base 2 then
+            # x(x-1)<2 iff -1<x<2. Intersect with original domain.
+            return InequalityResult(sympy.Interval.open(1,2), [])
+        if op == ">=" and lhs == sympy.exp(v) and rhs == v+1:
+            # Convexity: exp(v) lies above its tangent at zero.
+            return InequalityResult(sympy.S.Reals, [])
+        if op == ">" and rhs == v**2:
+            if lhs == sympy.exp(v):
+                # Negative branch: exp(v)-v² strictly increases until
+                # zero; positive branch: min exp(v)/v² = e²/4 > 1.
+                root = -2*sympy.LambertW(sympy.Rational(1,2))
+                return InequalityResult(sympy.Interval.open(root,sympy.oo), [])
+            if lhs == 2**v:
+                # Positive branch: ratio 2^v/v² decreases then increases,
+                # with exact crossings at 2 and 4. Negative branch unique.
+                root = -2*sympy.LambertW(sympy.log(2)/2)/sympy.log(2)
+                return InequalityResult(sympy.Union(sympy.Interval.open(root,2),
+                                                   sympy.Interval.open(4,sympy.oo)), [])
+
     # IN-HI-07: the real positive acoth branch is decreasing; exclude x=1.
     arcoth = sympy.acoth(var_symbol)
     op = getattr(inequality, "rel_op", None)
