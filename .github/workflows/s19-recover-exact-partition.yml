@@ -1,4 +1,4 @@
-name: SCI S19 recover remaining 35 exact names
+name: SCI S19 recover remaining 25 exact names with partial checkpoint
 on:
   push:
     branches: [sci/s19-recovery-46940337143-exact]
@@ -57,18 +57,24 @@ jobs:
           run-id: 47065192435
           github-token: ${{ github.token }}
           path: third
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: s19-recovered-exact-*
+          run-id: 47075756152
+          github-token: ${{ github.token }}
+          path: fourth
       - name: Validate actual prior receipts and choose only missing names
         id: plan
         working-directory: target/backend
         run: |
           set -euo pipefail
-          matrix="$(python ../../harness/qa/s19/recover_exact_partition.py plan ../../preflight ../../prior ../../previous ../../second ../../third)"
+          matrix="$(python ../../harness/qa/s19/recover_exact_partition.py plan ../../preflight ../../prior ../../previous ../../second ../../third ../../fourth)"
           echo "matrix=$matrix" >> "$GITHUB_OUTPUT"
           echo "$matrix"
   recover:
     needs: validate-prior
     runs-on: ubuntu-latest
-    timeout-minutes: 35
+    timeout-minutes: 25
     strategy:
       fail-fast: false
       max-parallel: 2
@@ -117,6 +123,7 @@ jobs:
           retention-days: 14
   aggregate:
     needs: [validate-prior, recover]
+    if: always() && needs.validate-prior.result == 'success'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -144,6 +151,7 @@ jobs:
           github-token: ${{ github.token }}
           path: prior
       - uses: actions/download-artifact@v4
+        continue-on-error: true
         with:
           pattern: s19-recovered-exact-*
           path: recovered
@@ -165,9 +173,15 @@ jobs:
           run-id: 47065192435
           github-token: ${{ github.token }}
           path: third
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: s19-recovered-exact-*
+          run-id: 47075756152
+          github-token: ${{ github.token }}
+          path: fourth
       - name: Reconcile exact original inventory with recovered actual receipts
         working-directory: target/backend
-        run: python ../../harness/qa/s19/recover_exact_partition.py combine ../../prior ../../recovered ../../preflight ../../aggregate/aggregate.json ../../previous ../../second ../../third
+        run: python ../../harness/qa/s19/recover_exact_partition.py combine ../../prior ../../recovered ../../preflight ../../aggregate/aggregate.json ../../previous ../../second ../../third ../../fourth
       - uses: actions/upload-artifact@v4
         with:
           name: s19-recovered-aggregate-review-required
