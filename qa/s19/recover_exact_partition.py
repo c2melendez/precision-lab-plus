@@ -28,7 +28,7 @@ FOURTH_INDICES = {4,5}
 FIFTH_RUN = "47092780014"
 FIFTH_INDICES = {0,1,3,4,5,8,9,11,12}
 SIXTH_RUN = "47101441150"
-RECOVERY_CHUNK = 8
+RECOVERY_CHUNK = 1
 
 sys.path.insert(0, str(Path.cwd().parent / "qa/s19"))
 from shard_mutmut import (identity, load_preflight, partition_members, require,
@@ -90,10 +90,27 @@ def sixth_chunks(plan):
     require(len(remaining)==8 and len(set(remaining))==8,"Unexpected sixth partition")
     return [[name] for name in remaining]
 
+SEVENTH_RUN = "47106338522"
+
 def chunks(plan):
-    # Stats and generation are shared overhead, not per-mutant runtime.
-    # Preserve the exact missing names; run one native batch.
-    return [[name for group in sixth_chunks(plan) for name in group]]
+    # Each result gets its own provider artifact before another mutant starts.
+    # The first two exact names are a bounded pilot, not a new full campaign.
+    # Retain all eight groups for partial aggregation; unlaunched = incomplete.
+    return sixth_chunks(plan)
+
+def validate_seventh_aggregate(directory,plan):
+    rows=load_rows(directory,"aggregate.json")
+    require(len(rows)==1,"Missing shared-batch aggregate")
+    row=rows[0]
+    require(row["schema"]==1 and row["status"]=="RECOVERY_INCOMPLETE_NO_PASS" and
+            row["source_run"]==SOURCE_RUN and row["checkout"]==TARGET and
+            row["inventory_sha256"]==DIGEST and str(row["recovery_run"])==SEVENTH_RUN and
+            row["recovery_attempt"]=="1","Wrong shared-batch provenance")
+    require(row["partition_recovered"]==392 and row["total_partition_names"]==400 and
+            row["remaining_names"]==[name for group in chunks(plan) for name in group] and
+            row["completed_chunks"]==[] and row["incomplete_chunks"]==[0] and
+            row["aggregate_score"] is None and row["acceptance"]=="REVIEW_REQUIRED",
+            "Shared-batch has additional evidence; reconcile before execution")
 
 def validate_sixth_incomplete(directory,preflight,expected,plan):
     rows=load_rows(directory,"recovery.json")
@@ -119,13 +136,13 @@ def recover(index, output, preflight_dir):
     require(0<=index<len(groups),"Invalid recovery index")
     names=groups[index]
     output.mkdir(parents=True,exist_ok=True)
-    # The 90s diagnostic exhausted generation/stats before executing
-    # mutants. Allow a bounded shared preparation window and unchanged
-    # native mutation semantics. Outer timeout remains incomplete.
+    # Measured preparation took up to 152 seconds in the shared batch.
+    # Isolate a single exact mutant with enough native wall time, then
+    # immediately export and upload the complete native receipt.
     import time
     started=time.monotonic()
     print("S19_EXACT_NAMES "+json.dumps(names),flush=True)
-    rc=subprocess.call(["timeout","--signal=INT","--kill-after=30s","12m","mutmut","run",*names])
+    rc=subprocess.call(["timeout","--signal=INT","--kill-after=30s","6m","mutmut","run",*names])
     print("S19_NATIVE_EXIT "+json.dumps({"exit_code":rc,"elapsed_seconds":round(time.monotonic()-started,3),"names":len(names)}),flush=True)
     (output/"mutmut-exit-code.txt").write_text(str(rc)+"\n")
     raw=export_results()
@@ -276,7 +293,7 @@ def combine(prior_dir,recovery_dir,preflight_dir,output,previous_dir,second_dir,
     result=aggregate(prior+[composite],TARGET,preflight_dir)
     result["recovery_provenance"]={"source_run":SOURCE_RUN,"source_failed_job":SOURCE_JOB,
                                    "recovery_run":os.environ["GITHUB_RUN_ID"],"recovery_attempt":os.environ["GITHUB_RUN_ATTEMPT"],
-                                   "restored_partition":MISSING,"previous_recovery_run":PREVIOUS_RUN,"previous_chunks":sorted(PREVIOUS_INDICES),"second_recovery_run":SECOND_RUN,"second_chunks":sorted(SECOND_INDICES),"third_recovery_run":THIRD_RUN,"third_chunks":sorted(THIRD_INDICES),"fourth_recovery_run":FOURTH_RUN,"fourth_chunks":sorted(FOURTH_INDICES),"fifth_recovery_run":FIFTH_RUN,"fifth_chunks":sorted(FIFTH_INDICES),"sixth_incomplete_run":SIXTH_RUN,"chunks":len(groups),"acceptance":"REVIEW_REQUIRED"}
+                                   "restored_partition":MISSING,"previous_recovery_run":PREVIOUS_RUN,"previous_chunks":sorted(PREVIOUS_INDICES),"second_recovery_run":SECOND_RUN,"second_chunks":sorted(SECOND_INDICES),"third_recovery_run":THIRD_RUN,"third_chunks":sorted(THIRD_INDICES),"fourth_recovery_run":FOURTH_RUN,"fourth_chunks":sorted(FOURTH_INDICES),"fifth_recovery_run":FIFTH_RUN,"fifth_chunks":sorted(FIFTH_INDICES),"sixth_incomplete_run":SIXTH_RUN,"seventh_incomplete_run":SEVENTH_RUN,"chunks":len(groups),"acceptance":"REVIEW_REQUIRED"}
     output.parent.mkdir(parents=True,exist_ok=True)
     output.write_text(json.dumps(result,indent=2,sort_keys=True)+"\n")
     print("S19_RECOVERED_AGGREGATE "+json.dumps({k:v for k,v in result.items() if k!="mutants"}))
@@ -284,21 +301,23 @@ def combine(prior_dir,recovery_dir,preflight_dir,output,previous_dir,second_dir,
 def main():
     p=argparse.ArgumentParser()
     sub=p.add_subparsers(dest="action",required=True)
-    a=sub.add_parser("plan");a.add_argument("preflight",type=Path);a.add_argument("prior",type=Path);a.add_argument("previous",type=Path);a.add_argument("second",type=Path);a.add_argument("third",type=Path);a.add_argument("fourth",type=Path);a.add_argument("fifth",type=Path);a.add_argument("sixth",type=Path)
+    a=sub.add_parser("plan");a.add_argument("preflight",type=Path);a.add_argument("prior",type=Path);a.add_argument("previous",type=Path);a.add_argument("second",type=Path);a.add_argument("third",type=Path);a.add_argument("fourth",type=Path);a.add_argument("fifth",type=Path);a.add_argument("sixth",type=Path);a.add_argument("seventh",type=Path)
     a=sub.add_parser("recover");a.add_argument("index",type=int);a.add_argument("output",type=Path);a.add_argument("preflight",type=Path)
-    a=sub.add_parser("combine");a.add_argument("prior",type=Path);a.add_argument("recovered",type=Path);a.add_argument("preflight",type=Path);a.add_argument("output",type=Path);a.add_argument("previous",type=Path);a.add_argument("second",type=Path);a.add_argument("third",type=Path);a.add_argument("fourth",type=Path);a.add_argument("fifth",type=Path);a.add_argument("sixth",type=Path)
+    a=sub.add_parser("combine");a.add_argument("prior",type=Path);a.add_argument("recovered",type=Path);a.add_argument("preflight",type=Path);a.add_argument("output",type=Path);a.add_argument("previous",type=Path);a.add_argument("second",type=Path);a.add_argument("third",type=Path);a.add_argument("fourth",type=Path);a.add_argument("fifth",type=Path);a.add_argument("sixth",type=Path);a.add_argument("seventh",type=Path)
     args=p.parse_args()
     if args.action=="plan":
         pf,expected,plan,members=context(args.preflight)
         validate_prior(load_rows(args.prior,"shard.json"),pf,expected,plan,members)
         prior_restored(args.previous,args.second,args.third,args.fourth,args.fifth,pf,expected,plan)
         validate_sixth_incomplete(args.sixth,pf,expected,plan)
-        print(json.dumps({"index":list(range(len(chunks(plan))))}))
+        validate_seventh_aggregate(args.seventh,plan)
+        print(json.dumps({"index":[0,1]}))
     elif args.action=="recover":
         recover(args.index,args.output,args.preflight)
     else:
         pf,expected,plan,_=context(args.preflight)
         validate_sixth_incomplete(args.sixth,pf,expected,plan)
+        validate_seventh_aggregate(args.seventh,plan)
         combine(args.prior,args.recovered,args.preflight,args.output,args.previous,args.second,args.third,args.fourth,args.fifth)
 
 if __name__=="__main__":
