@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": 673,
+  "revision": 674,
   "repository": "c2melendez/precision-lab-plus",
   "canonical_branch": "qa/syntax-audit-in625-a1",
   "technical_baseline_sha": "fe90cd2729a09fabfe7a2d5a22223902b20cd496",
@@ -32,9 +32,9 @@
     }
   },
   "next_action": {
-    "id": "SCI-DEP04-HISTORICAL-SCOPE-ADJUDICATION",
+    "id": "SCI-DEP04-UI-EV-L-04-AND-STRUCTURED-AUTHORITY",
     "status": "IN_PROGRESS",
-    "action": "Preserve consolidated f2bcdb9; do not restart active S19 47152877197. After terminal result, reconcile parsing-01 receipt and compare applicable inputs; update PR65 only with canonical lease and gates. Historical 67/67 refs verified, no new acceptance."
+    "action": "Inspect corrected literal UI run47227844475 for EV-L-04 request/response, repair converter family or parser as evidence dictates, verify native HTTP/UI; reconcile latest candidate and PR65 after S19 47152877197 terminal. Preserve actual preflight 7769, separate historical recovery, no synthetic receipt."
   },
   "blockers": [
     {
@@ -77,7 +77,7 @@
     "qa/certification/GLOBAL_CERTIFICATION_DASHBOARD.md",
     "qa/certification/BATCH_80_01.md"
   ],
-  "updated_utc": "2026-12-03T21:57:08Z",
+  "updated_utc": "2026-12-03T23:29:17Z",
   "evidence": {
     "cumulative": {
       "gate": "cumulative",
@@ -2014,6 +2014,120 @@
         "historical metadata only, no raw historical logs reviewed in this intervention",
         "new historical report ZIP metadata only; original native archive bytes reconstructed in CI",
         "no transfer of historical PASS_SCOPED or new acceptance"
+      ]
+    },
+    "sci_dep04_layer_ui_dep06_20261203": {
+      "authority": "EVIDENCE_REVIEW_NO_PASS_NO_REUSE",
+      "lite": {
+        "merged_prs": [
+          116,
+          117
+        ],
+        "pr116_merge": "1ac02cdcd872874a616c3b93b7ea9c37fdd4af83",
+        "pr116_tested_tree": "bd2d317ebc0cc2ab557321ffb0f967d101e73491",
+        "pr116_workflows": 14,
+        "pr116_postmerge_success": 5,
+        "pr117_merge": "8c907cef5fd4c22fdbc0a2b3ccdd4f8d7bdd4a51",
+        "pr117_tested_tree": "7258d1cbe730a257a076e46c72c7b59d1c01078b",
+        "pr117_workflows": 15,
+        "canonical_ler_run": 47226898916,
+        "job": 144683460979,
+        "artifact": 15784835639,
+        "artifact_digest": "99e11cfdc7952aa2a53b0a9d85ea5744fcd9c746e3ada076f6962a011b59190b",
+        "native_passed": 382,
+        "positive": 305,
+        "unmapped": 235,
+        "historical_layer_run": 47221231955,
+        "historical_layer_job": 144663705552,
+        "historical_layer_artifact": 15780662881,
+        "historical_layer_artifact_digest": "1a850f0d1de66eab78fdfd74d59dedc37b27ff5a01c49439330dc59f420461dc",
+        "historic_cumulative_raw_logs": 5,
+        "current_witness_ids": 67,
+        "regression_tests": 32,
+        "ui_initial": {
+          "sha": "082942a3c348aab4f91ec6592daa8bc699240ce1",
+          "run": 47227261743,
+          "job": 144684740823,
+          "artifact": 15784143089,
+          "passed": 6,
+          "failed": 24,
+          "cause": "harness selector for default plain numeric span, not established product defects"
+        },
+        "ui_repair": {
+          "sha": "57fb7569ea5922ba1896b02450e8b063dbc27629",
+          "run": 47227984649,
+          "status": "WAIT"
+        },
+        "canonical_scientific_run": 47226898656,
+        "canonical_scientific_status": "WAIT"
+      },
+      "plus": {
+        "native_candidate": "e83fa3c49b035e9a19c158ea0063f73d7e07310d",
+        "native_run": 47221590201,
+        "native_job": 144664942406,
+        "native_artifact": 15782671644,
+        "native_artifact_digest": "8f81fc35d3194c9eaf68be5b3bf4722db4567262a6fcbfb86f0633e5825be62b",
+        "native_passed": 555,
+        "expected_fail": 4,
+        "positive": 305,
+        "unmapped": 235,
+        "historical_layer_run": 47221251928,
+        "historical_layer_job": 144663775319,
+        "historical_layer_artifact": 15782635976,
+        "historical_layer_artifact_digest": "568a3c17ff152d8f2ef42e9d4575bd4e388dd2a6d4bf88cbdbef8682eca7546d",
+        "historic_cumulative_raw_logs": 5,
+        "current_witness_ids": 67,
+        "regression_tests": 32,
+        "ui_initial": {
+          "sha": "7192a9bfa9ae156982d332382ebb89fbe4d4b986",
+          "run": 47227280762,
+          "job": 144684808353,
+          "artifact": 15784283314,
+          "passed": 18,
+          "failed": 12,
+          "cause": "9 harness KaTeX HTML text-order failures, 3 native literal HTTP EV-L-04 failures not yet diagnosed"
+        },
+        "ui_repair": {
+          "sha": "237e822d954b0a9a6e644042f7098e96a5641bd1",
+          "run": 47227844475,
+          "status": "WAIT"
+        },
+        "s19": {
+          "source_run": 47152877197,
+          "source_checkout": "e8c13e1b424a2ca25df9db8ef26b658c6be79636",
+          "preflight_job": 144420181298,
+          "preflight_artifact": 15750082475,
+          "preflight_artifact_digest": "9bdecc14ad23a024f0a05217b25b3e1fdf5cf2aa537ddd92be054bed18779d86",
+          "inventory": 7769,
+          "inventory_sha256": "1892f0276b7f970fd5cc0e3a9ba58bd1e98356b20bf8d707d4ab72a4348e3dc5",
+          "failed_job": 144424287403,
+          "correction": "S19_SHARD selected400 killed400 log at 16:45:45 was emitted by mocked unit test before actual pip install and native mutation run. Native progress reached about 310/7769 global progress display before shutdown; no exact per-mutant terminal receipt. Do not accept 400 or 310.",
+          "active_job": 144424296743,
+          "active_status": "WAIT",
+          "synthetic_marker_repair": "09929013e87ea1c7d9090d8501653a50fbb28893",
+          "regression_run": 47227626852,
+          "regression_job": 144686014825,
+          "regression_artifact": 15783803744,
+          "regression_artifact_digest": "48402fb0c859393ad60a67d6aa9780a78d3d8f2961a715936298db35535d21cf",
+          "unit_tests_passed": 7,
+          "score": null,
+          "historical_recovery_396_of_400_separate": true
+        }
+      },
+      "macro": {
+        "source_ids": 3451,
+        "contractual_denominator": null,
+        "contractual_accepted_count": null,
+        "new_pass": 0,
+        "eligible_pace_windows": 0,
+        "pace_decision": "MEASURE",
+        "pace_note": "Prior verified STEM08 observation empty; no new contractual window. No new local pace execution claimed."
+      },
+      "limitations": [
+        "no current structured acceptance authority granted; historical scoped decisions preserved",
+        "UI artifact metadata only; failures read from job logs",
+        "S19 native failed shard no receipt, active full run not restarted",
+        "UI candidates not integrated"
       ]
     }
   },
