@@ -7,6 +7,7 @@ numerical parity assertions in that test.
 """
 from pathlib import Path
 import gzip
+import math
 
 import pytest
 import sympy as sp
@@ -61,10 +62,15 @@ def test_ev_case(case_id):
             payload = _evaluate(client, expression)
             assert sp.simplify(_value(payload) - expected) == 0, payload
         elif case_id == "EV-L-05":
+            assert "0.693147181" in _row(case_id)
+            assert abs(math.log(2)-0.693147181) <= 5e-10
             payload = _evaluate(client, "ln(2)")
+            assert _value(payload) == sp.log(2), payload
             assert payload["success"] is True, payload
             assert abs(payload["result_approx"] - 0.693147181) <= 5e-10, payload
         elif case_id == "EV-L-08":
+            assert "1.584962501" in _row(case_id)
+            assert abs(math.log2(3)-1.584962501) <= 5e-10
             payload = _evaluate(client, "log(3,2)")
             assert payload["success"] is True, payload
             assert abs(payload["result_approx"] - 1.584962501) <= 5e-10, payload
@@ -75,6 +81,8 @@ def test_ev_case(case_id):
             assert sp.simplify(_value(ascii_payload) - 2) == 0, ascii_payload
             assert sp.simplify(_value(latex_payload) - 2) == 0, latex_payload
         elif case_id == "EV-L-11":
+            assert "115.12925465" in _row(case_id)
+            assert abs(50*math.log(10)-115.12925465) <= 5e-9
             payload = _evaluate(client, "ln(10^50)")
             assert abs(payload["result_approx"] - 115.12925465) <= 5e-8, payload
             assert sp.simplify(_value(payload) - 50 * sp.log(10)) == 0, payload
