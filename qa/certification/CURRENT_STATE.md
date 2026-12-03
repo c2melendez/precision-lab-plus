@@ -1,3 +1,7 @@
+## 2026-12-03 UTC — SCI: regresión booleana Plus y ampliación LER M/R/T
+
+Lite #113 y #114 integrados, cola fuente 264 IDs, #114 13/13 workflows PR. Lite candidato 9af26c0 29 testigos nuevos, run47159531124 372 passed, 1 failed DV-M-03, 304 positivos/235 sin mapa. Corrección cuadrática positiva bbab86c run47159951359 falló por escape regex introducido; corrección 43e3909 run47160141032 WAIT. Plus PR65 5333b41, CI y acumulativo 4025 passed/6 failed por BooleanTrue.rel_op; S25 SUCCESS. Reparación focal 5512047 run47159222505 55 passed, no merge. Candidato 29 testigos HTTP b7792fe run47159744828 WAIT. S19 nuevo 47152877197 parsing-01 log 400 killed, shutdown sin recibo, otras particiones en curso. Histórico 396/400. Baselines intactos, 0 nuevos PASS, denominador contractual UNKNOWN; no transferir evidencia ni reiniciar campaña vigente.
+
 ## 2026-12-03 UTC — SCI: reparación Plus verificada en alcance focal
 
 Run 47128907558/job144332872343 SUCCESS en f173bb9c9eccf16e268cbe239d5a6c4d7632f4bf: 526 passed, 4 xfailed, 276 positivos/264 sin mapa, 540 REVIEW; frontend job144332873065 SUCCESS. Artefacto 15734292889 digest ce4eb4adfad453e9e821b84c281e881e2160b0e1cd07cbff40f3dee630103c06 (metadatos/log; ZIP no inspeccionado localmente). Comparaciones Git confirman ancestros PR65/68/70; candidato 20 commits por delante de PR65 y 65 archivos respecto al corte canónico, requiere reconciliación y gates completos. No integrar por focal verde; no transferir PASS ni reiniciar S19 actual.
