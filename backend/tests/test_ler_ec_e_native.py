@@ -291,3 +291,68 @@ def test_ec_t_interval_boundaries_and_fail_closed():
             ("exp(sin(x))=1, x in [0,99*pi]","x","rad"),
         ]:
             assert call(expr,var,angle)["success"] is False
+
+
+# IN-L/E: exact sets are derived independently from monotonicity,
+# positive log arguments and algebraic substitutions, not from the
+# production inequality solver. Approximate source boundaries have a
+# separate numerical endpoint check; they must not replace exact sets.
+_I = sp.Interval
+_O = sp.Interval.open
+_INF = sp.oo
+_LER_IN_LE = [
+ ("IN-L-01",r"\ln x>1","ln(x)>1",_O(sp.E,_INF)),
+ ("IN-L-02",r"\log_{1/2}x>2","log(x,1/2)>2",_O(0,sp.Rational(1,4))),
+ ("IN-L-03",r"\ln(x-1)\le 0","ln(x-1)<=0",_I.Lopen(1,2)),
+ ("IN-L-04",r"\log_{2}x+\log_{2}(x-1)<1","log(x,2)+log(x-1,2)<1",_O(1,2)),
+ ("IN-L-05",r"(\ln x)^{2}-\ln x-2<0","ln(x)^2-ln(x)-2<0",_O(sp.exp(-1),sp.exp(2))),
+ ("IN-L-06",r"\ln\left(x^{2}-4\right)\ge 0","ln(x^2-4)>=0",sp.Union(_I(-_INF,-sp.sqrt(5)),_I(sp.sqrt(5),_INF))),
+ ("IN-L-07",r"\lvert\ln x\rvert<1","abs(ln(x))<1",_O(sp.exp(-1),sp.E)),
+ ("IN-L-08",r"x\ln x<0","x*ln(x)<0",_O(0,1)),
+ ("IN-L-09",r"\frac{\ln x}{x}>0","ln(x)/x>0",_O(1,_INF)),
+ ("IN-E-01",r"e^{x}>2","exp(x)>2",_O(sp.log(2),_INF)),
+ ("IN-E-02",r"2^{x}\le 8","2^x<=8",_I(-_INF,3)),
+ ("IN-E-03",r"\left(\frac{1}{2}\right)^{x}<\frac{1}{4}","(1/2)^x<1/4",_O(2,_INF)),
+ ("IN-E-04",r"e^{2x}-3e^{x}+2<0","exp(2*x)-3*exp(x)+2<0",_O(0,sp.log(2))),
+ ("IN-E-05",r"4^{x}-2^{x+1}-8>0","4^x-2^(x+1)-8>0",_O(2,_INF)),
+ ("IN-E-06",r"e^{-x^{2}}>\frac{1}{e}","exp(-x^2)>1/e",_O(-1,1)),
+ ("IN-E-07",r"xe^{x}<0","x*exp(x)<0",_O(-_INF,0)),
+ ("IN-E-08",r"e^{x}\ge x+1","exp(x)>=x+1",sp.S.Reals),
+ ("IN-E-09",r"e^{x}>x^{2}","exp(x)>x^2",_O(-2*sp.LambertW(sp.Rational(1,2)),_INF)),
+ ("IN-E-10",r"2^{x}>x^{2}","2^x>x^2",sp.Union(_O(-2*sp.LambertW(sp.log(2)/2)/sp.log(2),2),_O(4,_INF))),
+]
+
+def _ler_interval_components(value):
+    if value == sp.S.Reals:
+        return [_I(-_INF,_INF)]
+    if isinstance(value, sp.Interval):
+        return [value]
+    if isinstance(value, sp.Union) and all(isinstance(v,sp.Interval) for v in value.args):
+        return sorted(value.args,key=lambda v:float(v.start))
+    raise AssertionError(f"Expected an explicit complete interval set, got {value}")
+
+@pytest.mark.parametrize("case,latex,expression,expected",_LER_IN_LE,ids=[v[0] for v in _LER_IN_LE])
+def test_ler_in_le_http(case,latex,expression,expected):
+    assert latex in next(row for row in rows if f"| {case} |" in row)
+    with TestClient(app) as client:
+        response=client.post("/api/v1/inequality",json={"inequality":expression,"variable":"x"})
+    assert response.status_code==200,response.text
+    body=response.json()
+    assert body["success"] is True,body
+    actual_text=body["result_text"]
+    assert actual_text and len(actual_text)<2000,body
+    # Only evaluate an internal test response; never use this in production.
+    actual=sp.sympify(actual_text,locals={"Reals":sp.S.Reals,"EmptySet":sp.S.EmptySet})
+    if case not in ("IN-E-09","IN-E-10"):
+        assert actual==expected or actual.symmetric_difference(expected)==sp.S.EmptySet,body
+    else:
+        a,b=_ler_interval_components(actual),_ler_interval_components(expected)
+        assert len(a)==len(b),body
+        for found,wanted in zip(a,b):
+            assert found.left_open==wanted.left_open and found.right_open==wanted.right_open,body
+            for v,w in zip((found.start,found.end),(wanted.start,wanted.end)):
+                if w in (-_INF,_INF):
+                    assert v==w,body
+                else:
+                    assert abs(float(v)-float(w))<1e-8,body
+    assert body["result_latex"],body
