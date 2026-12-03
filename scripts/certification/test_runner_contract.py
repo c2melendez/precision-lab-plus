@@ -78,10 +78,12 @@ class RunnerBridgeContractTests(unittest.TestCase):
         self.assertIn("CANONICAL_BRANCH=$CANONICAL", self.workflow)
         self.assertIn("ref: ${{ env.CANONICAL_BRANCH }}", self.workflow)
 
-    def test_plus_security_gate_remains_blocked(self):
+    def test_gate_policy_and_completed_run_guard_are_used(self):
+        self.assertIn("runner_policy.py resolve", self.workflow)
+        self.assertIn("runner_policy.py decide", self.workflow)
+        self.assertIn("revalidation_reason:", self.workflow)
         if REPO_KIND == "plus":
-            self.assertIn('gate == "security" and repo.endswith("-plus")', self.workflow)
-            self.assertIn("No se despacha nada", self.workflow)
+            self.assertIn("options: [cumulative, h1d, security, s25]", self.workflow)
 
 
 if __name__ == "__main__":

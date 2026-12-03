@@ -20,7 +20,14 @@
       "inputs": [
         "*"
       ],
-      "acceptance_revision": "2026-10-16-continuity-v1"
+      "acceptance_revision": "2026-10-16-continuity-v1",
+      "shadow_inputs": [
+        "frontend/*",
+        "backend/*",
+        ".github/workflows/in625-h1d-reentry.yml",
+        "scripts/certification/*",
+        "qa/certification/*.md"
+      ]
     },
     "security": {
       "workflow": ".github/workflows/certification-dependency-gates.yml",
@@ -28,6 +35,18 @@
         "*"
       ],
       "acceptance_revision": "2026-10-16-continuity-v1",
+      "allow_reuse": false,
+      "dispatch_policy": {
+        "status": "BLOCKED",
+        "reason": "PLUS-S19-EQUIVALENCE-REVIEW-R304: combined security remains blocked until explicit local authority resolves S19"
+      }
+    },
+    "s25": {
+      "workflow": ".github/workflows/s25-security.yml",
+      "inputs": [
+        "*"
+      ],
+      "acceptance_revision": "SCI-S25-native-fresh-v1",
       "allow_reuse": false
     }
   },
@@ -1722,6 +1741,20 @@
       "artifact_zip_verified_locally": false,
       "contractual_denominator": null,
       "global_percentage": null
+    },
+    "sci_dep_control_plane": {
+      "status": "CORREGIDA_CANDIDATA",
+      "scope": [
+        "SCI-DEP-01 shadow",
+        "SCI-DEP-02",
+        "SCI-DEP-05 scoped S25",
+        "SCI-DEP-10 exact-run guard"
+      ],
+      "audited_base": "29aa79d02c8623dc56157d2eaa32bd4b0edc175d",
+      "accepted_baseline_preserved": "fe90cd2729a09fabfe7a2d5a22223902b20cd496",
+      "shadow_active": false,
+      "certification_pass_count": 0,
+      "next": "Review consolidated PR65 exact candidate gates; do not activate shadow or transfer accepted evidence."
     }
   },
   "pending_tr324_v2": {
@@ -2318,5 +2351,6 @@
         "certification_pass_count": 0
       }
     }
-  }
+  },
+  "reconciled_head_sha": "29aa79d02c8623dc56157d2eaa32bd4b0edc175d"
 }

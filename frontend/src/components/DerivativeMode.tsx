@@ -20,6 +20,7 @@ export function DerivativeMode() {
   const [mathField, setMathField] = useState<MathfieldElement | null>(null);
   const [variable, setVariable] = useState("x");
   const [order, setOrder] = useState(1);
+  const [realPoint, setRealPoint] = useState("");
   const [dependentVariable, setDependentVariable] = useState("y");
   const [independentVariable, setIndependentVariable] = useState("x");
   const [validationError, setValidationError] = useState<string | null>(null);
@@ -95,6 +96,7 @@ export function DerivativeMode() {
           expression: trimmedExpression,
           variable: trimmedVariable,
           order,
+          ...(realPoint.trim() ? { real_point: realPoint.trim() } : {}),
         },
         `d/d${trimmedVariable} [${trimmedExpression}]`,
       );
@@ -191,6 +193,14 @@ export function DerivativeMode() {
             />
           </div>
         </div>
+      )}
+
+      {!isImplicit && (
+        <label className="block text-sm text-muted">
+          Evaluar en (real, opcional)
+          <input value={realPoint} onChange={e=>setRealPoint(e.target.value)}
+            placeholder="1/2" className="ml-2 w-24 rounded border border-paper-line bg-paper-soft px-2 py-1" />
+        </label>
       )}
 
       {validationError && (
