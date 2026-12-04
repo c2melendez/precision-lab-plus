@@ -1654,3 +1654,92 @@ def test_sci_dep08_real_mixed_scope_negatives(family):
     a, b = cases[family]
     for eq in (sympy.Eq(a, b, evaluate=False), sympy.Eq(b, a, evaluate=False)):
         assert solve_service._real_mixed_result(eq, x, []) is None
+
+
+
+# SCI-DEP-08: completeness and boundary witnesses for the residual bounded
+# interval family. Expected roots are derived from periodic families and
+# the stated interval, not from solveset or a solver snapshot.
+@pytest.mark.parametrize("source,name,suffix,lo,hi,left_open,right_open,expected", [
+    ("sqrt(sin(x))=1/2", "x", "[-2*pi,2*pi]", -2*sympy.pi, 2*sympy.pi, False, False,
+     [sympy.asin(sympy.Rational(1,4))-2*sympy.pi, -sympy.pi-sympy.asin(sympy.Rational(1,4)), sympy.asin(sympy.Rational(1,4)), sympy.pi-sympy.asin(sympy.Rational(1,4))]),
+    ("1/2=sqrt(sin(x))", "x", "[-pi,0]", -sympy.pi, 0, False, False, []),
+    ("4^(sin(x)^2)+4^(cos(x)^2)=5", "x", "[-pi,pi)", -sympy.pi, sympy.pi, False, True,
+     [k*sympy.pi/2 for k in range(-2,2)]),
+    ("5=4^(sin(x)^2)+4^(cos(x)^2)", "x", "(0,pi/2)", 0, sympy.pi/2, True, True, []),
+    ("sqrt(cos(x))=cos(x)", "x", "[-pi,2*pi]", -sympy.pi, 2*sympy.pi, False, False,
+     [-sympy.pi/2, 0, sympy.pi/2, 3*sympy.pi/2, 2*sympy.pi]),
+    ("cos(x)=sqrt(cos(x))", "x", "(0,pi/2]", 0, sympy.pi/2, True, False, [sympy.pi/2]),
+    ("exp(sin(x))=1", "x", "[pi,pi]", sympy.pi, sympy.pi, False, False, [sympy.pi]),
+    ("exp(sin(x))=1", "x", "[pi,pi)", sympy.pi, sympy.pi, False, True, []),
+    ("ln(tan(x))=0", "x", "[-3*pi/4,pi/4)", -3*sympy.pi/4, sympy.pi/4, False, True, [-3*sympy.pi/4]),
+    ("sin(ln(x))=0", "x", "[exp(-2*pi),exp(2*pi)]", sympy.exp(-2*sympy.pi), sympy.exp(2*sympy.pi), False, False,
+     [sympy.exp(k*sympy.pi) for k in range(-2,3)]),
+    ("0=sin(ln(x))", "x", "(exp(-1*pi),1]", sympy.exp(-sympy.pi), 1, True, False, [1]),
+    ("exp(sin(y))=1", "y", "[-1,1]", -1, 1, False, False, [0]),
+    ("ln(sin(x))=0", "x", "[+pi/99,16*pi]", sympy.pi/99, 16*sympy.pi, False, False,
+     [(4*k+1)*sympy.pi/2 for k in range(8)]),
+])
+def test_sci_dep08_interval_completeness(source,name,suffix,lo,hi,left_open,right_open,expected):
+    interval = sympy.Interval(lo, hi, left_open=left_open, right_open=right_open)
+    # An explicit hint and an inferred hint must identify the same variable.
+    for hint in (None,name):
+        result = solve_service._bounded_mixed_interval_result(f"{source}, {name} in {suffix}", hint, "rad")
+        assert result is not None
+        assert result.variable == sympy.Symbol(name)
+        assert result.result_type.value == ("equation_solutions" if expected else "contradiction")
+        assert len(result.solutions) == len(expected)
+        for solution, root in zip(result.solutions, expected):
+            value = sympy.sympify(solution.text)
+            assert not solution.is_complex and sympy.simplify(value-root) == 0
+            assert interval.contains(value) is sympy.S.true
+        assert len(result.domain_conditions) == 1
+        domain = result.domain_conditions[0]
+        assert domain.variable == name and domain.text == f"{name} in {interval}"
+        assert domain.latex == sympy.latex(sympy.Symbol(name))+r"\in"+sympy.latex(interval)
+        assert result.has_detailed_steps is True and result.warnings == []
+        assert len(result.steps) == 1
+        step = result.steps[0]
+        assert step.index == 0 and step.rule == "RealMixedInterval"
+        assert step.latex_before == sympy.latex(result.input_eq)
+        assert step.latex_after == result.result_latex
+
+
+@pytest.mark.parametrize("equation,exception", [
+    ("exp(sin(z))=1, z in [0,pi]", "security"),
+    ("exp(sin(y))=1, x in [0,pi]", "security"),
+    ("exp(sin(x)), x in [0,pi]", "security"),
+    ("exp(sin(x))=1, x in [0,17*pi]", "security"),
+    ("sin(ln(x))=0, x in [1,exp(5*pi)]", "security"),
+    ("exp(sin(x))=1, x in [0,pi/100]", "security"),
+    ("sin(ln(x))=0, x in [0,1]", "unsupported"),
+    ("exp(sin(x))=1, x in [-99,99]", "unsupported"),
+    ("exp(sin(x))=2, x in [0,pi]", "unsupported"),
+])
+def test_sci_dep08_interval_rejects_outside_scope(equation,exception):
+    expected = solve_service.parsing.ParseSecurityError if exception == "security" else NotImplementedError
+    with pytest.raises(expected):
+        solve_service._bounded_mixed_interval_result(equation,None,"rad")
+
+
+def test_sci_dep08_interval_no_suffix_does_not_intercept():
+    assert solve_service._bounded_mixed_interval_result("exp(sin(x))=1","x","rad") is None
+
+
+@pytest.mark.parametrize("kind", ["nonfinite", "outside", "outside_log_map"])
+def test_sci_dep08_interval_inconclusive_solver_fails_closed(monkeypatch,kind):
+    # Fault injection into the existing symbolic dependency, not a claim
+    # that these are normal SymPy outputs. Never silently discard bad roots.
+    x = sympy.Symbol("x")
+    if kind == "nonfinite":
+        raw = sympy.ImageSet(sympy.Lambda(x,x*sympy.pi),sympy.S.Integers)
+        equation = "exp(sin(x))=1, x in [0,pi]"
+    elif kind == "outside":
+        raw = sympy.FiniteSet(2*sympy.pi)
+        equation = "exp(sin(x))=1, x in [0,pi]"
+    else:
+        raw = sympy.FiniteSet(-sympy.pi)
+        equation = "sin(ln(x))=0, x in [1,exp(1*pi)]"
+    monkeypatch.setattr(sympy,"solveset",lambda *args,**kwargs:raw)
+    with pytest.raises(NotImplementedError):
+        solve_service._bounded_mixed_interval_result(equation,"x","rad")
