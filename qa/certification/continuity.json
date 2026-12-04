@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": 684,
+  "revision": 685,
   "repository": "c2melendez/precision-lab-plus",
   "canonical_branch": "qa/syntax-audit-in625-a1",
   "technical_baseline_sha": "fe90cd2729a09fabfe7a2d5a22223902b20cd496",
@@ -34,7 +34,7 @@
   "next_action": {
     "id": "SCI-AUDIT-MANDATE-V1-3-IMPLEMENTATION",
     "status": "IN_PROGRESS",
-    "action": "Recover and validate three exact native receipts from warm generation campaign; inspect PR74 fresh gates and PR73 terminal S19, verify UI artifact; collect Lite independent normalization JUnit and pursue targeted mutation sensitivity on comparable checkout; advance eligible macro adjudication without PASS transfer."
+    "action": "Inspect PR74 CI/S19 and PR121 fresh controls, reconcile existing 222 historical acceptance-named documents into explicit source-backed candidate authority without approval fabrication; prioritize eligible per-ID receipts; diagnose remaining 3 S19 mutants only on changed resource/isolation preconditions, preserve historical union."
   },
   "blockers": [
     {
@@ -77,7 +77,7 @@
     "qa/certification/GLOBAL_CERTIFICATION_DASHBOARD.md",
     "qa/certification/BATCH_80_01.md"
   ],
-  "updated_utc": "2026-12-04T10:12:39Z",
+  "updated_utc": "2026-12-04T10:31:26Z",
   "evidence": {
     "cumulative": {
       "gate": "cumulative",
@@ -2842,6 +2842,96 @@
         "eligible_pace_windows": 0
       },
       "next": "Recover and validate three exact native receipts from warm generation campaign; inspect PR74 fresh gates and PR73 terminal S19, verify UI artifact; collect Lite independent normalization JUnit and pursue targeted mutation sensitivity on comparable checkout; advance eligible macro adjudication without PASS transfer."
+    },
+    "sci_dep04_bilateral_authority_pr74_pr121_20261204": {
+      "authority": "AUDIT_REPAIR_SCOPE_TRIAGE_NO_ACCEPTANCE",
+      "plus": {
+        "pr": 74,
+        "head": "ca05dc1f437b48f6500138a1e01c3e7e20651a64",
+        "checkout": "e62a98d42d444e748ffd0134b55adf65c4f84c91",
+        "success": 15,
+        "active": 2,
+        "ci": 47313212716,
+        "s19": 47313212492,
+        "s25": {
+          "run": 47313212698,
+          "artifact": 15830046449,
+          "digest": "9e2cd3bf1f5b9b4e2aeeadf1279f67147761d27df3eddaed0e725e2be31d2843",
+          "high": 0,
+          "critical": 0,
+          "moderate": 9
+        },
+        "ui": {
+          "run": 47313212595,
+          "artifact": 15829369377,
+          "digest": "c59d1c23a34aebad5384a82cae6d79e1180583eb5d94dd11ebed37c85fad72ec",
+          "receipts": 30,
+          "attempt": 1,
+          "retries": 0,
+          "domain": 6,
+          "fraction": 9,
+          "ev_l04": "-3 all profiles",
+          "authority": "REVIEW_ONLY"
+        },
+        "prior_pr73_s19": 47290759375
+      },
+      "lite": {
+        "pr": 121,
+        "head": "bc0c926a636dfb50633295a631c18d5de837f5c7",
+        "first_run": 47313752702,
+        "first_failure": "harness: Vitest include tests/**/*.test.ts; JUnit zero tests",
+        "corrected_run": 47316204807,
+        "job": 144983797649,
+        "artifact": 15829744946,
+        "digest": "b7f20c4556c0077d9accb6d38502db491c9c6efbd43cff6820dd16a6fb2182a1",
+        "passed": 45,
+        "failed": 0,
+        "errors": 0,
+        "skipped": 0,
+        "product_unchanged": true,
+        "pr_status": "OPEN_DRAFT_FRESH_CONTROLS_REQUIRED"
+      },
+      "s19": {
+        "observed": 7766,
+        "inventory": 7769,
+        "missing": 3,
+        "warm_run": 47313334705,
+        "warm_job": 144973990846,
+        "preflight": "SUCCESS exact original identity 7769 names witness killed",
+        "target_step": "CANCELLED runner shutdown signal",
+        "artifact": null,
+        "decision": "DIAGNOSE; do not repeat unchanged strategy; all 3 missing, no cause proven"
+      },
+      "macro": {
+        "candidate": "8e5e2eaabcfe62b979cf203b38e1dcef39671960",
+        "run": 47316724311,
+        "job": 144985558654,
+        "artifact": 15831765572,
+        "digest": "e161f0120a394b34c6ee857290484612ea519e03e412288578bbce89b6f85a72",
+        "source_ids_per_product": 3451,
+        "product_id_instances": 6902,
+        "matching_source_rows": 3451,
+        "cohort": "220241c4d87421bd373fb12b2beb33ccbedc7a4fd89b40a81bb5b43c043d6067",
+        "queue_sha256": "0ae4622ec950fe2227c881f4f8078417c588e9ef13860a7a078805a91da45687",
+        "structured_authority_required": {
+          "lite": 3451,
+          "plus": 3451
+        },
+        "structured_specs": {
+          "lite": 0,
+          "plus": 0
+        },
+        "historical_acceptance_named_docs": {
+          "lite": 122,
+          "plus": 100
+        },
+        "foreign_manifest_projected": false,
+        "contractual_denominator": null,
+        "accepted": null,
+        "new_pass": 0,
+        "eligible_pace_windows": 0
+      },
+      "next": "Inspect PR74 CI/S19 and PR121 fresh controls, reconcile existing 222 historical acceptance-named documents into explicit source-backed candidate authority without approval fabrication; prioritize eligible per-ID receipts; diagnose remaining 3 S19 mutants only on changed resource/isolation preconditions, preserve historical union."
     }
   },
   "pending_tr324_v2": {
@@ -3439,5 +3529,5 @@
       }
     }
   },
-  "reconciled_head_sha": "cb096f040a6eb624343b8ed49083f4cc9c994e58"
+  "reconciled_head_sha": "a36865a755fa31a5cdde4f207335559bc1098f1b"
 }
