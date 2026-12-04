@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { latexToBackendSyntax } from "../components/NaturalMathField";
+import { latexToBackendSyntax, rewriteLogSubscriptBase } from "../components/NaturalMathField";
 
 describe("latexToBackendSyntax", () => {
   it("convierte una fracción simple a división con paréntesis", () => {
@@ -111,5 +111,31 @@ describe("LER EC-T literal interval channel", () => {
     expect(converted).toContain("=");
     expect(converted).not.toContain("\\in");
     expect(converted + intent!.suffix).toContain(suffix);
+  });
+});
+
+
+describe("explicit logarithm base — balanced serialization (SCI-DEP-08)", () => {
+  it.each([
+    ["log _3((1)/(27))", "log((1)/(27),3)"],
+    ["log _2(8)", "log(8,2)"],
+    ["log _(2)(8)", "log(8,2)"],
+    ["log _((1)/(2))((1)/(8))", "log((1)/(8),(1)/(2))"],
+    ["2+log _5((25)/(5))+7", "2+log((25)/(5),5)+7"],
+    ["log _2(log _3(9))", "log(log(9,3),2)"],
+    ["log(100)+ln(2)", "log(100)+ln(2)"],
+    ["catalog _3(27)", "catalog _3(27)"],
+    ["log _3((1)/(27)", "log _3((1)/(27)"],
+    ["log _3()", "log _3()"],
+  ])("preserves structure: %s", (source, expected) => {
+    expect(rewriteLogSubscriptBase(source)).toBe(expected);
+  });
+  it("converts the original EV-L-04 literal via actual MathLive", () => {
+    expect(latexToBackendSyntax("\\log_{3}\\left(\\frac{1}{27}\\right)").replace(/\s/g, ""))
+      .toBe("log((1)/(27),3)");
+  });
+  it("converts another base and fraction without a source-specific rule", () => {
+    expect(latexToBackendSyntax("\\log_{5}\\left(\\frac{1}{125}\\right)").replace(/\s/g, ""))
+      .toBe("log((1)/(125),5)");
   });
 });
