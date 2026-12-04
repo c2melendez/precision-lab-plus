@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": 676,
+  "revision": 677,
   "repository": "c2melendez/precision-lab-plus",
   "canonical_branch": "qa/syntax-audit-in625-a1",
   "technical_baseline_sha": "fe90cd2729a09fabfe7a2d5a22223902b20cd496",
@@ -77,7 +77,7 @@
     "qa/certification/GLOBAL_CERTIFICATION_DASHBOARD.md",
     "qa/certification/BATCH_80_01.md"
   ],
-  "updated_utc": "2026-12-03T23:29:17Z",
+  "updated_utc": "2026-12-04T00:29:53Z",
   "evidence": {
     "cumulative": {
       "gate": "cumulative",
@@ -2167,6 +2167,89 @@
       "authority": "EXECUTION_POLICY_ONLY_NO_ACCEPTANCE_CHANGE",
       "scope": "M1-M6",
       "new_pass": 0
+    },
+    "sci_dep04_balanced_log_20261203": {
+      "authority": "REVIEW_ONLY_NO_PASS_NO_REUSE",
+      "mandate_blob": "e638abace62a0cb3849995e0345453ca2a6f4c39",
+      "lite": {
+        "technical_head": "ad1a49df3e1e9cbdb4e48458aeb441793854bb42",
+        "literal_candidate": "57fb7569ea5922ba1896b02450e8b063dbc27629",
+        "run": 47227984649,
+        "job": 144687243708,
+        "passed": 30,
+        "failed": 0,
+        "artifact": 15785346112,
+        "artifact_digest": "3b41e8487a93917f0de202d377b158103c72e0cfa19cc220aaf584a631a91976",
+        "decision": "REVIEW_CANDIDATE_NOT_INTEGRATED",
+        "next": "Verify candidate tree and contractual coverage; no duplicate literal diagnostic."
+      },
+      "plus": {
+        "technical_head": "3baab84066fc8c030be344acc65a817ef9442c3f",
+        "failed_candidate": "237e822d954b0a9a6e644042f7098e96a5641bd1",
+        "failed_run": 47227844475,
+        "failed_job": 144686773446,
+        "passed": 27,
+        "failed": 3,
+        "root_cause": "Flat argument regex in rewriteLogSubscriptBase does not consume balanced fractional argument; HTTP log _3((1)/(27)) produces PARSE_ERROR on desktop/tablet/mobile.",
+        "repair": "6ac1f93ed32bd36fba6499683ad93fda1730e70d",
+        "diagnostic_trigger_repair": "5184f638d2e2729b89baaeac223b1ef6e234ae98",
+        "candidate_branch": "sci/dep04-ev-l-ui-plus-20261203",
+        "isolated_helper_before": 7,
+        "isolated_helper_after": 13,
+        "isolated_helper_cases": 13,
+        "new_vitest_cases": 12,
+        "native_run": 47236774514,
+        "native_job": 144717832834,
+        "native_status": "WAIT",
+        "planner_pr": 71,
+        "planner_s25_failure": 47211251543,
+        "s25_frontend_job": 144629006488,
+        "s25_high": 1,
+        "s25_critical": 1,
+        "planner_s19_run": 47211251585,
+        "decision": "CORRECTED_CANDIDATE_NOT_INTEGRATED",
+        "next": "Inspect Vitest and real browser HTTP evidence; reconcile S25 lock and existing planner PR independently; do not merge #71 or restart equivalent S19."
+      },
+      "s19": {
+        "source_run": 47152877197,
+        "inventory": 7769,
+        "missing_receipt": "parsing-01",
+        "observed_artifacts_first_page": 27,
+        "adaptive_candidate": "62d3ee6c8f5c13ce2e57524b4bee20858ace2648",
+        "diagnostic_run": 47232696178,
+        "diagnostic_job": 144703632964,
+        "artifact": 15787755127,
+        "artifact_digest": "201aade28b317659d96f77f7da630ea19c5b35bd06bddd374f7e4e2fa902ab78",
+        "partition_profiles": {
+          "legacy": 26,
+          "adaptive": 65,
+          "conservative": 79,
+          "wide": 37
+        },
+        "target_parallel": 20,
+        "inventory_equivalence": true,
+        "mutation_executed_by_diagnostic": false,
+        "score": null,
+        "decision": "REVIEW_RECEIPTS_RECOVER_MISSING_ONLY"
+      },
+      "macro": {
+        "source_ids": 3451,
+        "contractual_denominator": null,
+        "contractual_accepted_count": null,
+        "global_percentage": null,
+        "new_pass_accredited": 0,
+        "eligible_pace_windows": 0,
+        "pace_blob": "8b478becb00e559c14966b3f3873b2869bae1b52",
+        "pace_executed_locally": true,
+        "pace_decision": "MEASURE",
+        "causal_savings": null
+      },
+      "limitations": [
+        "Local helper copied from reviewed commit diff, no local MathLive runtime.",
+        "Prior native logs reviewed; ZIP content not independently inspected in this intervention.",
+        "Candidate CI still running; no acceptance or transfer of PASS.",
+        "No definitive global filter/concurrency changes; five comparable windows still required."
+      ]
     }
   },
   "pending_tr324_v2": {
