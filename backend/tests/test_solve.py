@@ -1553,3 +1553,104 @@ def test_sci_dep06_mixed_interval_oracle(equation, expected):
 def test_sci_dep06_mixed_interval_invalid(equation, variable, angle):
     with pytest.raises(solve_service.parsing.ParseSecurityError):
         solve_service._bounded_mixed_interval_result(equation, variable, angle)
+
+
+# SCI-DEP-08: independent monotonicity/inversion witnesses for the six
+# transcendental branches not exercised by the earlier mixed-oracle table.
+# Scope: the existing bounded real helper, not a general solver contract.
+@pytest.mark.parametrize("family,parameter,name", [
+    ("fixed-cos", None, "t"),
+    ("exp-difference", sympy.Rational(3, 2), "x"),
+    ("exp-difference", sympy.Rational(-3, 2), "y"),
+    ("exp-difference", 0, "t"),
+    ("exp-difference", 100, "x"),
+    ("exp-difference", -100, "y"),
+    ("log-cosh", sympy.Rational(5, 3), "x"),
+    ("log-cosh", 1, "y"),
+    ("log-cosh", sympy.Rational(1, 2), "t"),
+    ("log-cosh", 100, "x"),
+    ("atan-exp", None, "y"),
+    ("sqrt-log", None, "t"),
+    ("square-exp", None, "x"),
+])
+def test_sci_dep08_transcendental_real_branches(family, parameter, name):
+    import math
+    v = sympy.Symbol(name)
+    domain = []
+    if family == "fixed-cos":
+        a, b = v, sympy.cos(v)
+        # cos maps [-1,1] into itself and x-cos(x) is strictly increasing.
+        expected = [0.7390851332151607]
+        residual = lambda r: r-math.cos(r)
+    elif family == "exp-difference":
+        a, b = sympy.exp(v)-sympy.exp(-v), sympy.sympify(parameter)
+        # 2*sinh is strictly increasing and onto R; inverse is independent
+        # of the solver's positive-quadratic/log construction.
+        expected = [math.asinh(float(b)/2)]
+        residual = lambda r: 2*math.sinh(r)-float(b)
+    elif family == "log-cosh":
+        a, b = sympy.log(sympy.cosh(v)), sympy.log(parameter)
+        # cosh is even, strictly increasing for nonnegative input, min 1.
+        p = float(parameter)
+        expected = [] if p < 1 else [0.0] if p == 1 else [-math.acosh(p), math.acosh(p)]
+        residual = lambda r: math.cosh(r)-p
+    elif family == "atan-exp":
+        a, b = sympy.atan(sympy.exp(v)), sympy.pi/4
+        expected = [0.0]  # both compositions are strictly increasing
+        residual = lambda r: math.atan(math.exp(r))-math.pi/4
+    elif family == "sqrt-log":
+        a, b = sympy.sqrt(v), sympy.log(v)
+        # On x>0, sqrt(x)-ln(x) has its global minimum 2-ln(4)>0.
+        assert 2-math.log(4) > 0
+        expected, domain = [], [f"{name}>0"]
+        residual = lambda r: math.sqrt(r)-math.log(r)
+    else:
+        a, b = v**2, sympy.exp(v)
+        # Negative half-line strictly decreasing; positive half-line has
+        # x-2*ln(x) >= 2-2*ln(2)>0. Independent numeric bracket, no Lambert W.
+        assert 2-2*math.log(2) > 0
+        residual = lambda r: r*r-math.exp(r)
+        lo, hi = -1.0, 0.0
+        assert residual(lo) > 0 > residual(hi)
+        for _ in range(53):
+            mid = (lo+hi)/2
+            if residual(mid) > 0:
+                lo = mid
+            else:
+                hi = mid
+        expected = [(lo+hi)/2]
+    for eq in (sympy.Eq(a, b, evaluate=False), sympy.Eq(b, a, evaluate=False)):
+        result = solve_service._real_mixed_result(eq, v, ["witness"])
+        assert result is not None
+        assert result.input_eq == eq and result.variable == v
+        assert result.warnings == ["witness"] and result.has_detailed_steps is True
+        assert result.result_type.value == ("equation_solutions" if expected else "contradiction")
+        assert len(result.solutions) == len(expected)
+        assert [c.text for c in result.domain_conditions] == domain
+        for solution, target in zip(result.solutions, expected):
+            root = float(sympy.sympify(solution.text))
+            assert not solution.is_complex
+            assert math.isclose(root, target, rel_tol=1e-12, abs_tol=1e-12)
+            assert abs(residual(root)) < 1e-10
+        assert len(result.steps) == 1
+        step = result.steps[0]
+        assert step.index == 0 and step.rule == "RealMixedEquation"
+        assert step.latex_before == sympy.latex(eq)
+        assert step.latex_after == result.result_latex
+
+
+@pytest.mark.parametrize("family", ["shifted-cos", "exp-outside", "cosh-outside",
+    "atan-other", "foreign-variable", "logabs-outside"])
+def test_sci_dep08_real_mixed_scope_negatives(family):
+    x, y = sympy.symbols("x y")
+    cases = {
+        "shifted-cos": (x, sympy.cos(x)+1),
+        "exp-outside": (sympy.exp(x)-sympy.exp(-x), 101),
+        "cosh-outside": (sympy.log(sympy.cosh(x)), sympy.log(101)),
+        "atan-other": (sympy.atan(sympy.exp(x)), sympy.pi/6),
+        "foreign-variable": (x, sympy.cos(y)),
+        "logabs-outside": (sympy.log(sympy.Abs(x)), 21),
+    }
+    a, b = cases[family]
+    for eq in (sympy.Eq(a, b, evaluate=False), sympy.Eq(b, a, evaluate=False)):
+        assert solve_service._real_mixed_result(eq, x, []) is None
