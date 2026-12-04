@@ -1,0 +1,100 @@
+name: SCI S19 recovery via independently warmed generation cache
+on:
+  push:
+    branches: [sci/s19-final-20-exact-20261204]
+    paths: ['.github/workflows/s19-warm-generation-recovery.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  recover:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      GH_TOKEN: ${{ github.token }}
+      CORS_ORIGINS: http://localhost:5173
+      PYTHONUNBUFFERED: '1'
+    steps:
+      - name: Verify all three terminal failed jobs and no previous receipts
+        run: |
+          python - <<'PY'
+          import json,os,subprocess
+          repo=os.environ["GITHUB_REPOSITORY"]
+          jobs=json.loads(subprocess.check_output(["gh","api",f"repos/{repo}/actions/runs/47298826964/jobs?per_page=100"]))["jobs"]
+          artifacts=json.loads(subprocess.check_output(["gh","api",f"repos/{repo}/actions/runs/47298826964/artifacts?per_page=100"]))["artifacts"]
+          for i,jid in [(4,144925082876),(10,144925082873),(16,144925082891)]:
+              assert any(j["id"]==jid and j["name"]==f"recover ({i})" and j["status"]=="completed" and j["conclusion"]=="failure" for j in jobs)
+              assert not any(a["name"]==f"s19-recovered-47152877197-final20-{i}" for a in artifacts)
+          PY
+      - uses: actions/checkout@v4
+        with:
+          ref: e8c13e1b424a2ca25df9db8ef26b658c6be79636
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12.16'
+      - working-directory: backend
+        run: pip install -r requirements.txt -r requirements-qa.txt mutmut==3.8.0 idna==3.20
+      - uses: actions/download-artifact@v4
+        with:
+          name: s19-backend-preflight
+          run-id: 47152877197
+          github-token: ${{ github.token }}
+          path: historical
+      - name: Check original identity and verify original tests
+        working-directory: backend
+        run: |
+          python - <<'PY'
+          import sys
+          from pathlib import Path
+          sys.path.insert(0,"../qa/s19")
+          from shard_mutmut import identity,load_preflight
+          load_preflight(Path("../historical"),identity())
+          PY
+          pytest -q --disable-warnings tests/test_parsing.py tests/test_evaluate.py tests/test_solve.py tests/test_exhaustive_module13_security.py
+      - name: Generate once with original preflight witness
+        working-directory: backend
+        run: |
+          mkdir -p ../warm-evidence
+          python ../qa/s19/shard_mutmut.py preflight ../warm-evidence/preflight
+      - name: Verify cache identity and execute only absent names
+        working-directory: backend
+        run: |
+          python - <<'PY'
+          import json,os,subprocess,sys
+          from pathlib import Path
+          sys.path.insert(0,"../qa/s19")
+          from shard_mutmut import identity,load_preflight,require,parse_results,export_results,TERMINAL
+          pf,expected,plan=load_preflight(Path("../historical"),identity())
+          fresh,universe,_=load_preflight(Path("../warm-evidence/preflight"),identity())
+          require(fresh["inventory_sha256"]==pf["inventory_sha256"] and set(universe)==set(expected),"warm inventory drift")
+          witness=pf["witness"]
+          require(fresh["witness"]==witness and fresh["status"]==pf["status"]=="killed","control witness drift")
+          before=parse_results(export_results())
+          require(set(before)==set(expected) and before[witness]=="killed" and all(v=="not checked" for k,v in before.items() if k!=witness),"unexpected warm results")
+          names=[plan["parsing-01"][i] for i in (14,85,106)]
+          require(names==["app.services.parsing.x__expand_sqrt_tokens__mutmut_10","app.services.parsing.x__expand_sqrt_tokens__mutmut_72","app.services.parsing.x__expand_sqrt_tokens__mutmut_91"],"wrong remaining names")
+          require(os.environ["GITHUB_RUN_ATTEMPT"]=="1","attempt must be one")
+          out=Path("../warm-evidence")
+          for i,name in enumerate(names):
+              # Same native tool/config/checkout/requirements, warm generation only.
+              # Check and persist each result independently; never count witness again.
+              rc=subprocess.call(["timeout","--signal=INT","--kill-after=30s","5m","mutmut","run",name])
+              raw=export_results()
+              inv=parse_results(raw)
+              (out/f"results-{i}.txt").write_text(raw+"\n")
+              require(set(inv)==set(expected),"inventory drift")
+              require(all(v==before[k] for k,v in inv.items() if k!=name),"out-of-target change")
+              record={"authority":"RECOVERY_CANDIDATE_REVIEW_ONLY","identity":pf["identity"],"preflight_inventory_sha256":pf["inventory_sha256"],"source_run":47152877197,"parent_run":47298826964,"parent_job":[144925082876,144925082873,144925082891][i],"run":os.environ["GITHUB_RUN_ID"],"attempt":os.environ["GITHUB_RUN_ATTEMPT"],"witness":witness,"name":name,"exit_code":rc,"status":inv[name]}
+              (out/f"receipt-{i}.json").write_text(json.dumps(record,indent=2))
+              if rc==0 and inv[name] in TERMINAL:
+                  before=inv
+              else:
+                  raise ValueError("nonterminal target; preserve receipts")
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: sci-s19-warmed-recovery-review-only
+          path: warm-evidence/
+          if-no-files-found: error
