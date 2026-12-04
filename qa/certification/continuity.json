@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": 682,
+  "revision": 683,
   "repository": "c2melendez/precision-lab-plus",
   "canonical_branch": "qa/syntax-audit-in625-a1",
   "technical_baseline_sha": "fe90cd2729a09fabfe7a2d5a22223902b20cd496",
@@ -34,7 +34,7 @@
   "next_action": {
     "id": "SCI-AUDIT-MANDATE-V1-3-IMPLEMENTATION",
     "status": "IN_PROGRESS",
-    "action": "Inspect bounded diagnostic and close only remaining 3 exact mutants under comparable identity; verify both active S19 campaigns, reconcile consolidated Plus 3364dd2 against latest canonical docs, fresh required controls before merge. Advance eligible adjudication; preserve all gates and no transferred PASS."
+    "action": "Inspect last closing job and design nonduplicative generation-stage recovery of 3 exact names; use complete focused harness for targeted native validation, review PR73 S19 and consolidate nine-file candidate after required fresh gates, continue macro adjudication."
   },
   "blockers": [
     {
@@ -77,7 +77,7 @@
     "qa/certification/GLOBAL_CERTIFICATION_DASHBOARD.md",
     "qa/certification/BATCH_80_01.md"
   ],
-  "updated_utc": "2026-12-04T09:07:59Z",
+  "updated_utc": "2026-12-04T09:29:50Z",
   "evidence": {
     "cumulative": {
       "gate": "cumulative",
@@ -2671,6 +2671,94 @@
         "eligible_pace_windows": 0
       },
       "next": "Inspect bounded diagnostic and close only remaining 3 exact mutants under comparable identity; verify both active S19 campaigns, reconcile consolidated Plus 3364dd2 against latest canonical docs, fresh required controls before merge. Advance eligible adjudication; preserve all gates and no transferred PASS."
+    },
+    "sci_focused_export_consolidation_20261204": {
+      "authority": "AUDIT_RECOVERY_REPAIR_NO_ACCEPTANCE",
+      "s19": {
+        "observed": 7766,
+        "inventory": 7769,
+        "counts": {
+          "killed": 3861,
+          "survived": 3882,
+          "no tests": 14,
+          "timeout": 9
+        },
+        "missing_names": [
+          "app.services.parsing.x__expand_sqrt_tokens__mutmut_10",
+          "app.services.parsing.x__expand_sqrt_tokens__mutmut_72",
+          "app.services.parsing.x__expand_sqrt_tokens__mutmut_91"
+        ],
+        "final_run": 47298826964,
+        "failed_jobs": [
+          144925082876,
+          144925082873
+        ],
+        "closing_job": 144925082891,
+        "diagnostic": {
+          "run": 47303665316,
+          "artifact": 15825404318,
+          "sha256": "8dada9df4bc02d3348a2d9af309a6199c6d17fea11197d35e27dfb5c66e43ad9",
+          "identity": "historical exact",
+          "exit_code": 137,
+          "phase": "Generating mutants",
+          "external_limit_sec": 90,
+          "max_rss_kib": 49416,
+          "mutant_show": "FileNotFoundError",
+          "authority": "DIAGNOSTIC_ONLY_NO_RECOVERY_NO_PASS",
+          "cause": "UNKNOWN"
+        },
+        "focused": {
+          "pr": 72,
+          "run": 47282177283,
+          "job": 144870663330,
+          "artifact": 15824842812,
+          "sha256": "e97d55ee30abeba99dacaad8ca6dc855b891615557b75a8bd7b92fb8a0c7d3e5",
+          "tests": 516,
+          "exit_code": 0,
+          "legacy_rows": 5457,
+          "not_checked": 4692,
+          "survived": 763,
+          "timeout": 2,
+          "solve_blob": "2be7011a4dab6d850d297c7a753e2899c62992ea",
+          "two_families": {
+            "historical_survivors": 862,
+            "reported_survivors": 421,
+            "not_reported_as_survived": 441,
+            "verified_new_killed": 0
+          },
+          "authority": "REVIEW_REQUIRED_PARTIAL_EXPORT"
+        },
+        "harness": {
+          "candidate": "19add6977e71db7e46c18c26675f9a802ed68c64",
+          "run": 47306886918,
+          "job": 144952072963,
+          "unit_tests": 8,
+          "real_legacy_rejected": true,
+          "complete_native_mutation_validation": "PENDING",
+          "preflight": "separate native full inventory, exact identity"
+        },
+        "pr73_run": 47290759375,
+        "pr73_status": "IN_PROGRESS"
+      },
+      "plus": {
+        "consolidated_candidate": "ca05dc1f437b48f6500138a1e01c3e7e20651a64",
+        "base": "cd4c267ab2212f0571ae8cb669cef1f098753021",
+        "branch": "sci/dep04-consolidated-20261204",
+        "technical_files": 9,
+        "prior_native_s25": 47298897210,
+        "prior_native_cl_gr": 47299089243,
+        "prior_ui": 47287606799,
+        "temporary_workflows_omitted": 2,
+        "pr_status": "WAIT existing PR73 S19; no new PR or native run for consolidated SHA"
+      },
+      "macro": {
+        "source_ids": 3451,
+        "contractual_denominator": null,
+        "accepted": null,
+        "new_pass": 0,
+        "eligible_pace_windows": 0
+      },
+      "next": "Inspect last closing job and design nonduplicative generation-stage recovery of 3 exact names; use complete focused harness for targeted native validation, review PR73 S19 and consolidate nine-file candidate after required fresh gates, continue macro adjudication."
     }
   },
   "pending_tr324_v2": {
