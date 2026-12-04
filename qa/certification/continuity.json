@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": 679,
+  "revision": 680,
   "repository": "c2melendez/precision-lab-plus",
   "canonical_branch": "qa/syntax-audit-in625-a1",
   "technical_baseline_sha": "fe90cd2729a09fabfe7a2d5a22223902b20cd496",
@@ -34,7 +34,7 @@
   "next_action": {
     "id": "SCI-AUDIT-MANDATE-V1-3-IMPLEMENTATION",
     "status": "IN_PROGRESS",
-    "action": "Verify Lite post-merge runs and reconcile DEP10 PR118 against new base; collect exact S19 recovery receipts and diagnose only unresolved chunks, validate reconciler directly; inspect focused S19 PR72 and consolidate Plus candidates without mixing mutation universes."
+    "action": "Recover exact missing 35 names from residual and chunk4 campaigns without duplicates; validate third-run reconciler on real artifacts; review PR73 native/CI/S25/S19 separately from PR72 focused; live dispatch DEP10 via authorized route only; continue macro evidence adjudication."
   },
   "blockers": [
     {
@@ -77,7 +77,7 @@
     "qa/certification/GLOBAL_CERTIFICATION_DASHBOARD.md",
     "qa/certification/BATCH_80_01.md"
   ],
-  "updated_utc": "2026-12-04T06:44:06Z",
+  "updated_utc": "2026-12-04T07:36:49Z",
   "evidence": {
     "cumulative": {
       "gate": "cumulative",
@@ -2430,6 +2430,111 @@
         "new_pass_accredited": 0
       },
       "next": "Verify Lite post-merge runs and reconcile DEP10 PR118 against new base; collect exact S19 recovery receipts and diagnose only unresolved chunks, validate reconciler directly; inspect focused S19 PR72 and consolidate Plus candidates without mixing mutation universes."
+    },
+    "sci_dep10_dep04_dep06_20261204": {
+      "authority": "AUDIT_RECOVERY_AND_INTEGRATION_NO_ACCEPTANCE",
+      "lite": {
+        "dep10_pr": 120,
+        "merge": "3385015c3b1bc038eb7be4ed66f318e3c2e65018",
+        "pr_checkout": "9e31c296d0ac9993c9511ee1bddb16e458bc05c3",
+        "pr_checks_success": 12,
+        "postmerge_runs": [
+          47287685141,
+          47287685090,
+          47287685100,
+          47287685168,
+          47287685067,
+          47287685159
+        ],
+        "postmerge_success": 6,
+        "superseded_pr": 118,
+        "all_six_blobs_equal": true,
+        "live_dispatch_verified": false,
+        "dep04_pr119_postmerge_success": 4
+      },
+      "plus": {
+        "pr73": 73,
+        "base": "6e036f5fb9e3ed1f62435f357f0f7387af0ef99b",
+        "candidate": "8d79bb31476b806ab5bb3e6ad83bbce21b7020aa",
+        "native_run": 47287606799,
+        "native_job": 144887972458,
+        "unit_passed": 26,
+        "ui_http_passed": 30,
+        "artifact": 15818565639,
+        "digest": "e4016f91ec7149ab9ef90fb5d397fb695c9db67a4a8c15cf1d24eb2d9af755b6",
+        "authority": "REVIEW_ONLY",
+        "pr_status": "ACTIVE",
+        "pr_s25": 47290759294,
+        "pr_s19": 47290759375,
+        "focused_pr72": {
+          "run": 47282177283,
+          "job": 144870663330,
+          "status": "IN_PROGRESS",
+          "other_checks_success": 14
+        }
+      },
+      "s19": {
+        "source_run": 47152877197,
+        "source_checkout": "e8c13e1b424a2ca25df9db8ef26b658c6be79636",
+        "first_recovery": 47282555778,
+        "residual": 47285398133,
+        "chunk4_recovery": 47290835002,
+        "chunk4_candidate": "711e2e2b458b5e3f6bf683005cd020ed2f8e04b3",
+        "reconciler": "2ba6c30ec6ed750cd19925d0d87cb7b1992c309f",
+        "reconciler_status": "third-run code published, local independent union checked, third-run direct module validation pending",
+        "observed": 7734,
+        "inventory": 7769,
+        "counts": {
+          "killed": 3839,
+          "survived": 3875,
+          "no tests": 13,
+          "timeout": 7
+        },
+        "missing": 35,
+        "first_indices": [
+          1,
+          2,
+          3,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12,
+          13,
+          14,
+          15,
+          16,
+          17,
+          18,
+          19
+        ],
+        "residual_indices": [
+          0,
+          1,
+          4,
+          6,
+          7
+        ],
+        "residual_pending": [
+          2,
+          3,
+          5
+        ],
+        "chunk4_failed_job": 144871497232,
+        "chunk4_failure": "identity/tests successful, mutation cancelled, upload skipped, full log 404",
+        "chunk4_pending": 20,
+        "authority": "REVIEW_REQUIRED_NO_PASS"
+      },
+      "macro": {
+        "source_ids": 3451,
+        "contractual_denominator": null,
+        "accepted": null,
+        "new_pass": 0,
+        "eligible_pace_windows": 0
+      },
+      "next": "Recover exact missing 35 names from residual and chunk4 campaigns without duplicates; validate third-run reconciler on real artifacts; review PR73 native/CI/S25/S19 separately from PR72 focused; live dispatch DEP10 via authorized route only; continue macro evidence adjudication."
     }
   },
   "pending_tr324_v2": {
