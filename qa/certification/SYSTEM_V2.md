@@ -1,3 +1,5 @@
+> **Mandato rector SCI v1.3, vigente por decisión del responsable (2026-12-03).** Leer [PROMPT_SCI.md](PROMPT_SCI.md) primero. M1–M6 gobiernan la ejecución y exigen adaptar este instrumento, sus pruebas y workflows a los criterios mandatorios, sin alterar autoridad científica ni hechos de GitHub. Las cuotas, orden serial de ejecución, límites y ejemplos históricos incompatibles quedan expresamente sustituidos; conservar orden contractual de cierre, gates y criterios sustantivos. No confundir reutilización con PASS nuevo.
+
 # Precision Lab — Sistema modular de certificación v2.0
 
 ## Autoridad

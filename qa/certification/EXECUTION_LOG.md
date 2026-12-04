@@ -1,3 +1,7 @@
+## SCI 2026-12-03 — mandato rector v1.3
+
+Owner mandate now local canonical PROMPT_SCI.md blob e638abace62a0cb3849995e0345453ca2a6f4c39; coordinator PR120 candidate ecb5b476ea2e976bb17162bf560827aa1688f3be pending protected main checks. M1–M6 govern implementation; scientific/security acceptance authority unchanged. Local protocol and continuation precedence reconciled, legacy 80 quota superseded, no serial execution across independent scopes. No new PASS; global OPEN. Technical adaptation and verification tracked separately.
+
 ## SCI — 2026-12-03: mandato operativo de campañas amplias
 
 SYSTEM_V2 P2-A incorpora la decisión del responsable: campañas completas elegibles, reutilización sintáctica solo por equivalencia revisada, prioridad de resultados y adjudicación masiva, paralelismo 20 (12/16 alternativos), tamaños adaptativos según costos y riesgos. No cambia aceptación ni baseline, no concede PASS. S19 scheduler diagnostic previo 47231377751 conserva inventario exacto 7769; perfiles configurables candidato62d3ee6 pendiente de resultado al registrar. Mantener la campaña fuente47152877197, no reiniciar. Plus control-plane candidato3bac1aa pasó92 controles; el observador focal ejecutó31 pruebas pero dejó540 IDs sin mapeo porque los tests canónicos son agrupados, no los parametrizados del candidato anterior. Corregir esa atribución antes de aceptar. Macro 3451 fuente, 934 sintaxis/2517 otras matrices, denominador y PASS contractual UNKNOWN. Auditoría continúa abierta.

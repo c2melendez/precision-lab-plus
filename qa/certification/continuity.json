@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": 675,
+  "revision": 676,
   "repository": "c2melendez/precision-lab-plus",
   "canonical_branch": "qa/syntax-audit-in625-a1",
   "technical_baseline_sha": "fe90cd2729a09fabfe7a2d5a22223902b20cd496",
@@ -32,9 +32,9 @@
     }
   },
   "next_action": {
-    "id": "SCI-AUDIT-WIDE-CAMPAIGNS-VERIFIED-REUSE",
+    "id": "SCI-AUDIT-MANDATE-V1-3-IMPLEMENTATION",
     "status": "IN_PROGRESS",
-    "action": "Prioritize integration of isolated control-plane candidate and fix DEP09 mapping of grouped canonical tests (31 native passed but 540 unmapped); verify adaptive S19 profile, preserve active source campaign and recover only missing exact units; consolidate broad eligible result families without revalidating equivalent syntax. No global PASS."
+    "action": "Enforce M1–M6 in actual runner, campaign scope and test harness; reconcile wide scientific result campaigns and reviewed syntax receipts; consolidate control-plane/observer and S19 adaptive candidates without restarting active run or lowering gates. Measure net acceptance across macro scope."
   },
   "blockers": [
     {
@@ -2156,6 +2156,16 @@
       "previous_scheduler_verified_run": 47231377751,
       "new_profile_validation": "PENDING",
       "audit": "STEM-LECCIONES-SCI-001",
+      "new_pass": 0
+    },
+    "sci_governing_prompt_v1_3": {
+      "status": "LOCAL_OWNER_MANDATE_EFFECTIVE_COORDINATOR_PR_PENDING",
+      "prompt_path": "qa/certification/PROMPT_SCI.md",
+      "prompt_blob": "e638abace62a0cb3849995e0345453ca2a6f4c39",
+      "coordinator_candidate": "ecb5b476ea2e976bb17162bf560827aa1688f3be",
+      "coordinator_pr": 120,
+      "authority": "EXECUTION_POLICY_ONLY_NO_ACCEPTANCE_CHANGE",
+      "scope": "M1-M6",
       "new_pass": 0
     }
   },
