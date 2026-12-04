@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": 677,
+  "revision": 678,
   "repository": "c2melendez/precision-lab-plus",
   "canonical_branch": "qa/syntax-audit-in625-a1",
   "technical_baseline_sha": "fe90cd2729a09fabfe7a2d5a22223902b20cd496",
@@ -77,7 +77,7 @@
     "qa/certification/GLOBAL_CERTIFICATION_DASHBOARD.md",
     "qa/certification/BATCH_80_01.md"
   ],
-  "updated_utc": "2026-12-04T00:29:53Z",
+  "updated_utc": "2026-12-04T02:47:06Z",
   "evidence": {
     "cumulative": {
       "gate": "cumulative",
@@ -2249,6 +2249,103 @@
         "Prior native logs reviewed; ZIP content not independently inspected in this intervention.",
         "Candidate CI still running; no acceptance or transfer of PASS.",
         "No definitive global filter/concurrency changes; five comparable windows still required."
+      ]
+    },
+    "sci_dep10_dispatch_provenance_20261203": {
+      "authority": "AUDIT_REPAIR_CANDIDATE_NO_ACCEPTANCE_NO_REUSE",
+      "mandate_blob": "e638abace62a0cb3849995e0345453ca2a6f4c39",
+      "scope": [
+        "SCI-DEP-10",
+        "SCI-DEP-06",
+        "SCI-DEP-04",
+        "SCI-DEP-08"
+      ],
+      "literal": {
+        "plus": {
+          "candidate": "5184f638d2e2729b89baaeac223b1ef6e234ae98",
+          "run": 47236774514,
+          "job": 144717832834,
+          "unit_passed": 33,
+          "browser_http_passed": 30,
+          "artifact": 15787868988,
+          "digest": "a358cefff4b91bacaca43dda188310b35f3b39725f667dab84c11591d84b01dc",
+          "state": "VERIFIED_FOCAL_NOT_INTEGRATED"
+        },
+        "lite": {
+          "run": 47227984649,
+          "job": 144687243708,
+          "browser_passed": 30,
+          "state": "VERIFIED_FOCAL_NOT_INTEGRATED"
+        }
+      },
+      "dispatch_provenance": {
+        "root_cause": "Selecting earliest dispatch by SHA/time may misattribute concurrent request; canonical CAS failure can lose unpublished runner receipt.",
+        "changes": [
+          "unique token per runner run/attempt/gate; exact event, SHA and distinct positive run ID",
+          "remote HEAD check immediately before dispatch",
+          "explicit RUN decision required",
+          "upload receipt before canonical persistence; retain CAS"
+        ],
+        "shared_policy_blob": "3bf4e44a6bf8eb21266fd17ef26834ec08ccbe50",
+        "shared_tests_blob": "028059fef8a1bfc82561f8eefb5f6e977ecc2fa7",
+        "local_hash_verified": true,
+        "local_tests_passed": 8,
+        "local_tests_total": 8,
+        "lite": {
+          "candidate": "2d98a109c534a72c29019873a4fc757f5c02ce1f",
+          "pr": 118,
+          "cumulative_or_other_checks": "PENDING",
+          "runs_observed": [
+            47254264158,
+            47254264132,
+            47254264182,
+            47254264155
+          ]
+        },
+        "plus": {
+          "candidate": "ad8d4826563412d96c90b3e2d8431a8a1943b45f",
+          "base_candidate": "1532f8e3aff6a9faf3886ad3caf06dfd3bdd17b9",
+          "branch": "sci/dep10-dispatch-provenance-20261203",
+          "state": "PUBLISHED_NOT_PR_TO_AVOID_DUPLICATE_S19",
+          "planner_pr": 71,
+          "planner_s19": 47211251585,
+          "planner_s25_failed": 47211251543
+        },
+        "live_dispatch_correlation_verified": false
+      },
+      "s19": {
+        "source_run": 47152877197,
+        "source_checkout": "e8c13e1b424a2ca25df9db8ef26b658c6be79636",
+        "inventory": 7769,
+        "partition_count": 26,
+        "observed_backend_shard_artifacts": 25,
+        "missing": "parsing-01",
+        "original_job": 144424287403,
+        "root_cause": "runner shutdown signal during native execution; synthetic unittest marker is not a receipt",
+        "single_job_rerun_requested": true,
+        "provider_success": true,
+        "new_job": 144777750247,
+        "status": "QUEUED",
+        "other_shards_not_requested_for_rerun": true,
+        "attempt_authority": "DIAGNOSTIC_RECOVERY_ONLY_ATTEMPT1_CONTRACT_UNCHANGED",
+        "score": null
+      },
+      "macro": {
+        "source_ids": 3451,
+        "contractual_denominator": null,
+        "contractual_accepted_count": null,
+        "global_percentage": null,
+        "new_pass_accredited": 0,
+        "eligible_pace_windows": 0,
+        "pace_decision": "MEASURE",
+        "causal_savings": null
+      },
+      "next": "Verify Lite PR118 checks and real token/receipt path without duplicating valid gates; recover S19 parsing-01 receipt, confirm exact campaign identity and terminal union, obtain required adjudication; reconcile Plus candidate with #68/#71 and S25 without restarting active campaign; maintain audit focus.",
+      "limitations": [
+        "Native dispatch token path and durable artifact on CAS race not yet exercised end to end.",
+        "Local eight tests are common identical blobs, not 16 independent tests.",
+        "Artifact metadata inspected; ZIP content not independently reviewed.",
+        "No fresh comparable acceptance window; no new PASS or productivity claim."
       ]
     }
   },
