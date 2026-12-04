@@ -1637,3 +1637,41 @@ def test_sci_dep06_residual_interval_branches(source,interval,roots):
 def test_sci_dep06_residual_interval_rejections(source,interval,error):
     with pytest.raises(error):
         solve_service._bounded_mixed_interval_result(source+", x in "+interval,"x","rad")
+
+
+# SCI DEP-06: discriminate the five surviving alterations in the reviewed
+# diagnostic sample; test scope exclusions and meaningful math notation.
+@pytest.mark.parametrize('lhs,rhs', [
+    (lambda x: sympy.log(sympy.cosh(x)), lambda x: sympy.log(101)),
+    (lambda x: sympy.log(sympy.cosh(x)), lambda x: sympy.Rational(1,2)),
+    (lambda x: sympy.atan(sympy.exp(x)), lambda x: sympy.pi/6),
+    (lambda x: sympy.atan(x), lambda x: sympy.pi/4),
+], ids=['cosh-outside-bound','cosh-nonrational-target','atan-wrong-rhs','atan-wrong-lhs'])
+def test_sci_dep06_residual_scope_negatives(lhs,rhs):
+    x=sympy.Symbol('x')
+    a,b=lhs(x),rhs(x)
+    for eq in (sympy.Eq(a,b,evaluate=False),sympy.Eq(b,a,evaluate=False)):
+        assert solve_service._real_mixed_result(eq,x,[]) is None
+
+
+def test_sci_dep06_residual_math_symbol_semantics():
+    x=sympy.Symbol('x')
+    eq=sympy.Eq(sympy.atan(sympy.exp(x)),sympy.pi/4,evaluate=False)
+    r=solve_service._real_mixed_result(eq,x,[])
+    assert r is not None and len(r.steps)==1
+    # Pi is a constant, not the uppercase product operator; x is the
+    # solved variable, not X. Do not freeze unrelated prose or punctuation.
+    explanation=r.steps[0].description
+    assert 'π/4' in explanation and 'exp(x)' in explanation
+    assert 'x=0' in explanation
+
+
+@pytest.mark.parametrize('source', [
+    '4**(sin(x)**2)+4**(cos(x)**2)=6',
+    'sin(x)=5',
+    'sqrt(cos(x))=1/2',
+    'sin(x)=cos(x)',
+], ids=['power-wrong-rhs','power-wrong-lhs','radical-wrong-rhs','radical-wrong-lhs'])
+def test_sci_dep06_residual_interval_scope_negatives(source):
+    with pytest.raises(NotImplementedError):
+        solve_service._bounded_mixed_interval_result(source+', x in [0,pi]','x','rad')
