@@ -50,12 +50,14 @@ for (const [id,expected] of cases) {
     const request=response.request().postDataJSON();
     expect(typeof request.expression).toBe("string");
     expect(request.expression.trim()).not.toBe("");
+    let presentationText:string|null=null, domainNotice:string|null=null, fractionPair:string[]|null=null;
     if(expected===null){
       expect(body.success).toBe(false);
       expect(body.error_code).toBe("DOMAIN_ERROR");
       const alert=page.locator('form[aria-labelledby="basic-mode-heading"]').getByRole("alert");
       await expect(alert).toBeVisible();
       await expect(alert).toContainText("DOMAIN_ERROR");
+      domainNotice=await alert.innerText();
     }else{
       expect(body.success,JSON.stringify({f,serialized,request,body})).toBe(true);
       expect(numericLatex(body.result_latex)).toBeCloseTo(expected,12);
@@ -64,6 +66,7 @@ for (const [id,expected] of cases) {
       const math=page.locator('[aria-live="polite"] .a11y-scale-result-lg .katex-html').last();
       await expect(math).toBeVisible();
       const text=(await math.textContent())?.replace(/−/g,"-")??"";
+      presentationText=text;
       if(Number.isInteger(expected))expect(text).toBe(String(expected));
       else {
         // The HTML layout lists denominator before numerator. Read semantic
@@ -75,6 +78,7 @@ for (const [id,expected] of cases) {
         const pair=children.map(x=>x.replace(/\s|\u200b/g,""));
         expect(pair.every(x=>/^-?\d+$/.test(x))).toBe(true);
         expect(Number(pair[0])/Number(pair[1])).toBeCloseTo(expected,12);
+        fractionPair=pair;
       }
       await expect(page.getByRole("alert")).toHaveCount(0);
     }
@@ -90,6 +94,7 @@ for (const [id,expected] of cases) {
       retry: testInfo.retry,
       sourceSha256: createHash("sha256").update(raw).digest("hex"),
       id, ...f, serialized, request, body, expected,
+      presentationText, domainNotice, fractionPair,
       project: testInfo.project.name, errors,
     };
     mkdirSync(testInfo.outputDir, { recursive: true });
