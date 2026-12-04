@@ -95,28 +95,27 @@ jobs:
         if: steps.certification_guard.outputs.skip != 'true'
         working-directory: .
         run: python3 -m unittest discover -s scripts/certification -p 'test_*.py'
-      - name: Check exact CI frontend core receipt
-        id: core_receipt
-        if: steps.certification_guard.outputs.skip != 'true'
-        working-directory: .
-        env:
-          GITHUB_TOKEN: ${{ github.token }}
-        run: python3 scripts/certification/core_receipt.py consume
       - uses: actions/setup-node@v4
-        if: steps.certification_guard.outputs.skip != 'true' && steps.core_receipt.outputs.reuse != 'true'
+        if: steps.certification_guard.outputs.skip != 'true'
         with:
           node-version: '22'
           cache: npm
           cache-dependency-path: frontend/package-lock.json
       - name: Install dependencies
-        if: steps.certification_guard.outputs.skip != 'true' && steps.core_receipt.outputs.reuse != 'true'
+        if: steps.certification_guard.outputs.skip != 'true'
         run: bash ../scripts/certification/frontend-runner.sh install
       - name: Typecheck
-        if: steps.certification_guard.outputs.skip != 'true' && steps.core_receipt.outputs.reuse != 'true'
+        if: steps.certification_guard.outputs.skip != 'true'
         run: bash ../scripts/certification/frontend-runner.sh typecheck
       - name: Unit and parity regression
-        if: steps.certification_guard.outputs.skip != 'true' && steps.core_receipt.outputs.reuse != 'true'
+        if: steps.certification_guard.outputs.skip != 'true'
         run: bash ../scripts/certification/frontend-runner.sh test
       - name: Production build
-        if: steps.certification_guard.outputs.skip != 'true' && steps.core_receipt.outputs.reuse != 'true'
+        if: steps.certification_guard.outputs.skip != 'true'
         run: bash ../scripts/certification/frontend-runner.sh build
+      - name: Observe exact CI frontend receipt in shadow
+        if: steps.certification_guard.outputs.skip != 'true'
+        working-directory: .
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python3 scripts/certification/core_receipt.py observe
