@@ -20,7 +20,14 @@
       "inputs": [
         "*"
       ],
-      "acceptance_revision": "2026-10-16-continuity-v1"
+      "acceptance_revision": "2026-10-16-continuity-v1",
+      "shadow_inputs": [
+        "frontend/*",
+        "backend/*",
+        ".github/workflows/in625-h1d-reentry.yml",
+        "scripts/certification/*",
+        "qa/certification/*.md"
+      ]
     },
     "security": {
       "workflow": ".github/workflows/certification-dependency-gates.yml",
@@ -28,6 +35,18 @@
         "*"
       ],
       "acceptance_revision": "2026-10-16-continuity-v1",
+      "allow_reuse": false,
+      "dispatch_policy": {
+        "status": "BLOCKED",
+        "reason": "PLUS-S19-EQUIVALENCE-REVIEW-R304: combined security remains blocked until explicit local authority resolves S19"
+      }
+    },
+    "s25": {
+      "workflow": ".github/workflows/s25-security.yml",
+      "inputs": [
+        "*"
+      ],
+      "acceptance_revision": "SCI-S25-native-fresh-v1",
       "allow_reuse": false
     }
   },
@@ -2671,6 +2690,21 @@
         "eligible_pace_windows": 0
       },
       "next": "Inspect bounded diagnostic and close only remaining 3 exact mutants under comparable identity; verify both active S19 campaigns, reconcile consolidated Plus 3364dd2 against latest canonical docs, fresh required controls before merge. Advance eligible adjudication; preserve all gates and no transferred PASS."
+    },
+    "sci_dep_control_plane": {
+      "status": "CORREGIDA_CANDIDATA",
+      "scope": [
+        "SCI-DEP-01 shadow",
+        "SCI-DEP-02",
+        "SCI-DEP-05 scoped S25",
+        "SCI-DEP-10 exact-run guard",
+        "SCI-DEP-03 exact receipt shadow"
+      ],
+      "audited_base": "90c4ab1ad56459f22c1007231d1741cd1a88fee7",
+      "accepted_baseline_preserved": "fe90cd2729a09fabfe7a2d5a22223902b20cd496",
+      "shadow_active": false,
+      "certification_pass_count": 0,
+      "next": "Verify candidate gates and exact dispatch correlation; preserve combined security BLOCKED and native accepted baseline. No shadow activation."
     }
   },
   "pending_tr324_v2": {

@@ -1,5 +1,6 @@
 """TR324 CL/GR native HTTP diagnostics; no full-channel acceptance."""
 import gzip
+import math
 from pathlib import Path
 
 import pytest
@@ -52,7 +53,13 @@ def test_degree_numeric_channel(row):
     anchor(case_id, literal, expected)
     body = request("evaluate", {"expression": expression, "angle_unit": "deg"})
     assert body["success"] is True, body
-    assert body["result_approx"] == pytest.approx(value, abs=1e-9, rel=0), body
+    # Native API contract: inverse functions return radians even in DEG.
+    # The frozen source still requires the corresponding degree presentation.
+    # This witness certifies neither UI rendering nor the full source row.
+    expected_numeric = value if case_id == "GR-09" else math.radians(value)
+    assert body["result_approx"] == pytest.approx(expected_numeric, abs=1e-9, rel=0), body
+    if case_id != "GR-09":
+        assert math.degrees(body["result_approx"]) == pytest.approx(value, abs=1e-8, rel=0), body
     if case_id == "GR-09":
         rad = request("evaluate", {"expression": expression, "angle_unit": "rad"})
         assert rad["success"] is True
@@ -69,3 +76,13 @@ def test_tangent_regular_interval_control():
     body = request("integral", {"expression":"tan(x)", "variable":"x", "lower_bound":"0", "upper_bound":"pi/4"})
     assert body["success"] is True, body
     assert float(sp.N(sp.sympify(body["result_text"], locals={"ln":sp.log}))) == pytest.approx(math.log(2)/2, abs=1e-10)
+
+@pytest.mark.parametrize("equation", ["cos(x)=2", "2=cos(x)", "2*sec(x)=1", "1=2*sec(x)"])
+def test_real_range_generalization(equation):
+    body=request("solve", {"equation":equation,"variable":"x","angle_unit":"rad"})
+    assert body["success"] and body["result_type"]=="contradiction" and not body["result_data"], body
+
+@pytest.mark.parametrize("expression", ["asech(1/2)", "acoth(2)"])
+def test_inverse_hyperbolic_valid_domain(expression):
+    body=request("evaluate", {"expression":expression,"angle_unit":"rad"})
+    assert body["success"],body

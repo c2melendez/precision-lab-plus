@@ -39,7 +39,8 @@ def selected(path, gate, prose_paths):
 
 
 def fingerprint(entries, gate, prose_paths):
-    payload = {'planner_version': 2, 'gate': gate,
+    active_gate = {k: v for k, v in gate.items() if k != 'shadow_inputs'}
+    payload = {'planner_version': 2, 'gate': active_gate,
                'inputs': {p: v for p, v in sorted(entries.items())
                           if selected(p, gate, prose_paths)}}
     return hashlib.sha256(json.dumps(payload, sort_keys=True,
@@ -77,7 +78,7 @@ def plan(state, live, tree_at, now=None):
     guard = {'workflow': '__snapshot_guard__', 'inputs': ['*'],
              'acceptance_revision': 'snapshot-v1'}
     try:
-        baseline = tree_at(state['technical_baseline_sha'])
+        baseline = tree_at(state.get('reconciled_head_sha', state['technical_baseline_sha']))
         same_baseline = (fingerprint(current, guard, state['prose_only_paths']) ==
                          fingerprint(baseline, guard, state['prose_only_paths']))
         state_status = 'CURRENT' if same_baseline else 'RECONCILE'
@@ -93,6 +94,12 @@ def plan(state, live, tree_at, now=None):
         item = {'gate': name, 'input_fingerprint': inputs,
                 'head_sha': live['head_sha'], 'decision': 'RUN',
                 'reason': 'no verified equivalent run in fresh observations'}
+        if gate.get('shadow_inputs'):
+            shadow = dict(gate, inputs=gate['shadow_inputs'])
+            if not selected(gate['workflow'], shadow, state['prose_only_paths']):
+                raise ValueError('shadow scope must include its workflow')
+            item['shadow_input_fingerprint'] = fingerprint(current, shadow, state['prose_only_paths'])
+            item['shadow_scope_active'] = False
         # Missing older observations is safe: it may cost a run, never invent PASS.
         relevant = []
         unavailable = []
@@ -171,6 +178,8 @@ def plan(state, live, tree_at, now=None):
     return {'repository': state['repository'], 'branch': state['canonical_branch'],
             'observed_head': live['head_sha'], 'state_revision': state['revision'],
             'state_status': state_status,
+            'accepted_baseline_sha': state['technical_baseline_sha'],
+            'reconciled_head_sha': state.get('reconciled_head_sha', state['technical_baseline_sha']),
             'next_action': state['next_action'] if state_status == 'CURRENT' else None,
             'reconciliation_action': None if state_status == 'CURRENT' else
                 'Refresh baseline objects and reconcile technical HEAD, evidence and ledger before choosing the next objective',

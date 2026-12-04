@@ -508,6 +508,18 @@ def evaluate(
                         "acosh no está definida fuera del dominio real [1, +∞)."
                     )
 
+    # Preserve existing complex contracts while rejecting the two explicit
+    # numeric inputs that are outside their real principal domains.
+    for node in sympy.preorder_traversal(expr):
+        if isinstance(node, sympy.asech):
+            argument = node.args[0]
+            if argument.is_number and argument.is_real and (argument <= 0 or argument > 1):
+                raise DomainErrorResult("asech no está definida fuera del dominio real (0, 1].")
+        if isinstance(node, sympy.acoth):
+            argument = node.args[0]
+            if argument.is_number and argument.is_real and (-1 <= argument <= 1):
+                raise DomainErrorResult("acoth no está definida fuera del dominio real (-∞, -1) ∪ (1, ∞).")
+
     # Diagnose a zero denominator while the original power structure is
     # still available; evalf may collapse it to an uninformative zoo/nan.
     # The zero exponent is not negative: preserve the declared 0^0=1 convention.

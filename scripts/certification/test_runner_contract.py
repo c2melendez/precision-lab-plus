@@ -78,11 +78,40 @@ class RunnerBridgeContractTests(unittest.TestCase):
         self.assertIn("CANONICAL_BRANCH=$CANONICAL", self.workflow)
         self.assertIn("ref: ${{ env.CANONICAL_BRANCH }}", self.workflow)
 
-    def test_plus_security_gate_remains_blocked(self):
+    def test_gate_policy_and_completed_run_guard_are_used(self):
+        self.assertIn("runner_policy.py resolve", self.workflow)
+        self.assertIn("runner_policy.py decide", self.workflow)
+        self.assertIn("revalidation_reason:", self.workflow)
         if REPO_KIND == "plus":
-            self.assertIn('gate == "security" and repo.endswith("-plus")', self.workflow)
-            self.assertIn("No se despacha nada", self.workflow)
+            self.assertIn("options: [cumulative, h1d, security, s25]", self.workflow)
 
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class PlusDispatchCorrelationContractTests(unittest.TestCase):
+    def test_gate_inputs_and_run_name_preserve_native_scope(self):
+        for name in ("in625-cumulative-certification.yml","in625-h1d-reentry.yml",
+                     "s25-security.yml","certification-dependency-gates.yml"):
+            text=(ROOT/".github/workflows"/name).read_text()
+            self.assertIn("run-name: ${{ inputs.correlation ||",text)
+            self.assertRegex(text,r"(?m)^      correlation:\s*$")
+            self.assertRegex(text,r"(?m)^      reason:\s*$")
+        import json
+        from runner_policy import resolve_gate
+        state=json.loads((ROOT/"qa/certification/continuity.json").read_text())
+        self.assertEqual(resolve_gate(state,"s25"),".github/workflows/s25-security.yml")
+        self.assertFalse(state["gates"]["s25"]["allow_reuse"])
+        with self.assertRaises(ValueError):resolve_gate(state,"security")
+    def test_dispatch_checks_head_token_and_preserves_receipt_before_publish(self):
+        text=WORKFLOW.read_text()
+        dispatch=text.split("- name: Dispatch gate workflow and wait for its result",1)[1]
+        self.assertIn("env.DECISION == 'RUN'",dispatch)
+        self.assertLess(dispatch.index("git ls-remote"),dispatch.index("gh workflow run"))
+        self.assertIn("DISPATCH_REQUEST_UNCONFIRMED",dispatch)
+        self.assertIn('correlation="$TOKEN"',dispatch)
+        self.assertIn("runner_policy.py correlate",dispatch)
+        self.assertLess(text.index("Preserve runner observation before canonical publication"),
+                        text.index("Persist execution observation in continuity records"))
+        self.assertLess(text.index("git fetch origin"),text.index("git push origin"))
