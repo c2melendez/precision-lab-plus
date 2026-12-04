@@ -247,6 +247,26 @@ jobs:
               "app.schemas.responses*"
           fi
           rc=$?
+          echo "$rc" > ../reports/s19/mutmut-exit-code.txt
+          # The default results listing omits killed mutants. Preserve the
+          # full native inventory and environment before the legacy listing.
+          mutmut results --all true > ../reports/s19/mutmut-results-all.txt 2>&1
+          export_rc=$?
+          python - <<'PY'
+          import json, sys
+          from pathlib import Path
+          sys.path.insert(0, "../qa/s19")
+          from shard_mutmut import identity, parse_results, inventory_hash
+          out = Path("../reports/s19")
+          rows = parse_results((out / "mutmut-results-all.txt").read_text())
+          report = {"schema": 1, "authority": "FOCUSED_EXECUTION_DIAGNOSTIC_ONLY",
+                    "identity": identity(), "inventory_sha256": inventory_hash(rows),
+                    "total": len(rows), "inventory": rows,
+                    "exit_code": int((out / "mutmut-exit-code.txt").read_text()),
+                    "acceptance": "REVIEW_REQUIRED", "baseline_comparable": None}
+          (out / "focused-inventory.json").write_text(json.dumps(report, sort_keys=True) + "\n")
+          PY
+          receipt_rc=$?
           mutmut results > ../reports/s19/mutmut-results.txt 2>&1
           for status in survived timeout; do
             report="../reports/s19/mutmut-${status}.txt"
@@ -255,9 +275,13 @@ jobs:
               mutmut show "$mutant" >> "$report" 2>&1 || true
             done < <(mutmut results | awk -v wanted="$status" '$2 == wanted { sub(/:$/, "", $1); print $1 }')
           done
-          echo "$rc" > ../reports/s19/mutmut-exit-code.txt
           echo "S19 mutation scope: $SCOPE"
-          exit "$rc"
+          if [ "$rc" -ne 0 ]; then exit "$rc"; fi
+          if [ "$export_rc" -ne 0 ] || [ "$receipt_rc" -ne 0 ]; then
+            echo "::error::Full focused inventory unavailable; do not credit incomplete evidence."
+            exit 1
+          fi
+          exit 0
       - name: Upload backend mutation report
         if: always()
         uses: actions/upload-artifact@v4
