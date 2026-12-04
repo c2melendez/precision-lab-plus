@@ -1,0 +1,167 @@
+name: SCI S19 residual recovery of 40 interrupted parsing names
+on:
+  push:
+    branches: [sci/s19-recover-47152877197-residual-20261204]
+    paths: ['.github/workflows/s19-recover-residual-47152877197.yml']
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: sci-s19-recovery-47152877197-residual
+  cancel-in-progress: false
+jobs:
+  validate-prior:
+    runs-on: ubuntu-latest
+    outputs:
+      matrix: ${{ steps.plan.outputs.matrix }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: e8c13e1b424a2ca25df9db8ef26b658c6be79636
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12.16'
+      - uses: actions/download-artifact@v4
+        with:
+          name: s19-backend-preflight
+          run-id: 47152877197
+          github-token: ${{ github.token }}
+          path: preflight
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: s19-backend-shard-*
+          run-id: 47152877197
+          github-token: ${{ github.token }}
+          path: prior
+      - name: Verify only the two failed recovery jobs have no artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/47282555778/jobs?per_page=100" > recovery-jobs.json
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/47282555778/artifacts?per_page=100" > recovery-artifacts.json
+          python - <<'PY'
+          import json
+          jobs = json.load(open("recovery-jobs.json"))["jobs"]
+          artifacts = json.load(open("recovery-artifacts.json"))["artifacts"]
+          for i, job_id in [(0,144871497147),(5,144871497236)]:
+              selected = [j for j in jobs if j["id"] == job_id and j["name"] == f"recover ({i})"]
+              assert len(selected) == 1 and selected[0]["conclusion"] == "failure"
+              assert not any(a["name"] == f"s19-recovered-47152877197-exact-{i}" for a in artifacts)
+          PY
+      - id: plan
+        working-directory: backend
+        run: |
+          python - <<'PY'
+          import json, os, sys
+          from pathlib import Path
+          sys.path.insert(0, "../qa/s19")
+          from shard_mutmut import load_preflight, partition_members, require, TERMINAL, STATUSES
+          pf, expected, plan = load_preflight(Path("../preflight"))
+          require(pf["identity"]["checkout"] == "e8c13e1b424a2ca25df9db8ef26b658c6be79636", "wrong checkout")
+          require(pf["inventory_sha256"] == "1892f0276b7f970fd5cc0e3a9ba58bd1e98356b20bf8d707d4ab72a4348e3dc5" and len(expected) == 7769, "wrong inventory")
+          members = partition_members(plan, expected)
+          rows = [json.loads(p.read_text()) for p in Path("../prior").rglob("shard.json")]
+          by = {r["shard"]: r for r in rows}
+          require(len(rows) == len(by) == 25 and set(by) == set(plan)-{"parsing-01"}, "not exactly the absent partition")
+          for name, row in by.items():
+              require(row["schema"] == 2 and row["identity"] == pf["identity"] and row["exit_code"] == 0, "prior identity")
+              require(row["patterns"] == plan[name] and row["preflight_inventory_sha256"] == pf["inventory_sha256"], "prior selection")
+              inv = row["inventory"]
+              require(set(inv) == set(expected) and set(inv.values()) <= STATUSES, "prior inventory")
+              require(all(inv[k] in TERMINAL for k in members[name]), "incomplete prior")
+              require(all(v == "not checked" for k,v in inv.items() if k not in members[name]), "out-of-shard result")
+          names = plan["parsing-01"]
+          require(len(names) == len(set(names)) == 400, "unexpected missing names")
+          matrix = json.dumps({"index": list(range(8))}, separators=(",", ":"))
+          with open(os.environ["GITHUB_OUTPUT"], "a") as f:
+              f.write("matrix="+matrix+"\n")
+          print("RECOVERY_ONLY_NO_PASS: 25 original receipts valid; 8 exact chunks of 5 names, only failed indices 0 and 5")
+          PY
+  recover:
+    needs: validate-prior
+    runs-on: ubuntu-latest
+    timeout-minutes: 55
+    strategy:
+      fail-fast: false
+      max-parallel: 8
+      matrix: ${{ fromJSON(needs.validate-prior.outputs.matrix) }}
+    env:
+      INDEX: ${{ matrix.index }}
+      CORS_ORIGINS: http://localhost:5173
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: e8c13e1b424a2ca25df9db8ef26b658c6be79636
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12.16'
+      - name: Restore observed historical dependency
+        working-directory: backend
+        run: pip install -r requirements.txt -r requirements-qa.txt mutmut==3.8.0 idna==3.20
+      - uses: actions/download-artifact@v4
+        with:
+          name: s19-backend-preflight
+          run-id: 47152877197
+          github-token: ${{ github.token }}
+          path: preflight
+      - name: Check full historical identity before tests or mutation
+        working-directory: backend
+        run: |
+          python - <<'PY'
+          import sys
+          from pathlib import Path
+          sys.path.insert(0, "../qa/s19")
+          from shard_mutmut import identity, load_preflight, require
+          pf, expected, plan = load_preflight(Path("../preflight"))
+          actual = identity()
+          print("IDENTITY_DIFF_KEYS", sorted(k for k in pf["identity"] if pf["identity"][k] != actual.get(k)))
+          require(actual == pf["identity"], "full environment/checkout identity drift")
+          PY
+      - name: Verify original mutation-specific tests
+        working-directory: backend
+        run: pytest -q --disable-warnings tests/test_parsing.py tests/test_evaluate.py tests/test_solve.py tests/test_exhaustive_module13_security.py
+      - name: Recover only exact original missing names
+        working-directory: backend
+        run: |
+          python - <<'PY'
+          import json, os, subprocess, sys
+          from pathlib import Path
+          sys.path.insert(0, "../qa/s19")
+          from shard_mutmut import identity, load_preflight, require, parse_results, export_results, TERMINAL
+          pf, expected, plan = load_preflight(Path("../preflight"), identity())
+          require(pf["identity"]["checkout"] == "e8c13e1b424a2ca25df9db8ef26b658c6be79636" and pf["inventory_sha256"] == "1892f0276b7f970fd5cc0e3a9ba58bd1e98356b20bf8d707d4ab72a4348e3dc5", "wrong original provenance")
+          require(len(expected) == 7769 and len(plan["parsing-01"]) == 400, "wrong original universe")
+          index = int(os.environ["INDEX"])
+          require(0 <= index < 8 and os.environ["GITHUB_RUN_ATTEMPT"] == "1", "invalid recovery attempt")
+          parent_index = (0, 5)[index // 4]
+          offset = 20*parent_index + 5*(index % 4)
+          names = plan["parsing-01"][offset:offset+5]
+          require(len(names) == 5 and not Path("mutants").exists(), "not fresh exact selection")
+          output = Path("../recovered") / str(index)
+          output.mkdir(parents=True, exist_ok=False)
+          rc = subprocess.call(["timeout", "--signal=INT", "--kill-after=30s", "20m", "mutmut", "run", *names])
+          (output/"mutmut-exit-code.txt").write_text(str(rc)+"\n")
+          raw = export_results()
+          (output/"mutmut-results-all.txt").write_text(raw+"\n")
+          inv = parse_results(raw)
+          require(set(inv) == set(expected), "recovery inventory drift")
+          record = {"schema":1,"authority":"RECOVERY_ONLY_NO_PASS","source_run":47152877197,
+                    "source_job":144777750247,"parent_shard":"parsing-01","index":index,
+                    "parent_recovery_run":47282555778,"parent_recovery_index":parent_index,
+                    "parent_recovery_failed_job":(144871497147 if parent_index == 0 else 144871497236),
+                    "identity":pf["identity"],"preflight_inventory_sha256":pf["inventory_sha256"],
+                    "patterns":names,"exit_code":rc,"inventory":inv,
+                    "recovery_run":os.environ["GITHUB_RUN_ID"],"recovery_attempt":os.environ["GITHUB_RUN_ATTEMPT"]}
+          (output/"recovery.json").write_text(json.dumps(record,sort_keys=True)+"\n")
+          require(all(v == "not checked" for k,v in inv.items() if k not in names), "unexpected execution outside chunk")
+          require(rc == 0 and all(inv[k] in TERMINAL for k in names), "incomplete recovery; retain receipt")
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: s19-recovered-47152877197-residual-${{ matrix.index }}
+          path: recovered/${{ matrix.index }}
+          if-no-files-found: error
+          retention-days: 14
