@@ -1,0 +1,29 @@
+name: SCI DEP04 fresh S25 repair validation
+on:
+  push:
+    branches: [sci/dep04-s25-repair-20261204]
+    paths: ['frontend/package.json','frontend/package-lock.json','.github/workflows/sci-dep04-s25-repair.yml']
+permissions:
+  contents: read
+jobs:
+  s25:
+    uses: ./.github/workflows/s25-security.yml
+    with:
+      run_frontend: true
+      run_backend: true
+      reason: "Fresh native S25 after exact four-package security repair; no acceptance transfer"
+  converter:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - run: npx vitest run src/__tests__/NaturalMathField.test.ts
+      - run: npm run typecheck
