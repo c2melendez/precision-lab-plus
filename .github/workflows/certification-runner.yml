@@ -145,18 +145,26 @@ jobs:
           echo "Evento push: se calculó la huella del gate $GATE; no se despacha ningún workflow ni se publica documentación."
 
       - name: Dispatch gate workflow and wait for its result
-        if: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run != true && env.RUN_ID == '' }}
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run != true && env.DECISION == 'RUN' && env.RUN_ID == '' }}
         run: |
           set -euo pipefail
           WF_FILE="$(basename "$GATE_WORKFLOW")"
-          START="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          REMOTE_SHA="$(git ls-remote --exit-code origin "refs/heads/$CANONICAL_BRANCH" | cut -f1)"
+          if [ "$REMOTE_SHA" != "$BASE_SHA" ]; then
+            echo "DECISION=REFRESH" >> "$GITHUB_ENV"
+            echo "::error::Canonical HEAD changed before dispatch; refresh plan."
+            exit 1
+          fi
+          TOKEN="SCI-runner-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}-${GATE}"
           REASON="certification-runner run=${GITHUB_RUN_ID} gate=${GATE} sha=${BASE_SHA} reason=${REVALIDATION_REASON}"
-          gh workflow run "$WF_FILE" --repo "$REPO" --ref "$CANONICAL_BRANCH" -f reason="$REASON"
+          echo "DECISION=DISPATCH_REQUEST_UNCONFIRMED" >> "$GITHUB_ENV"
+          echo "CORRELATION_TOKEN=$TOKEN" >> "$GITHUB_ENV"
+          gh workflow run "$WF_FILE" --repo "$REPO" --ref "$CANONICAL_BRANCH" -f reason="$REASON" -f correlation="$TOKEN"
           RUN_ID=""
           for _ in $(seq 1 24); do
-            RUN_ID="$(gh run list --repo "$REPO" --workflow "$WF_FILE" --branch "$CANONICAL_BRANCH" --event workflow_dispatch --limit 20 \
-              --json databaseId,createdAt,headSha \
-              --jq "[.[] | select(.createdAt >= \"$START\" and .headSha == \"$BASE_SHA\")] | sort_by(.createdAt) | .[0].databaseId // empty")"
+            gh run list --repo "$REPO" --workflow "$WF_FILE" --branch "$CANONICAL_BRANCH" --event workflow_dispatch --limit 100 \
+              --json databaseId,headSha,event,displayTitle > "$RUNNER_TEMP/dispatch-history.json"
+            RUN_ID="$(python3 scripts/certification/runner_policy.py correlate "$RUNNER_TEMP/dispatch-history.json" "$BASE_SHA" "$TOKEN")"
             if [ -n "$RUN_ID" ]; then break; fi
             sleep 5
           done
@@ -195,6 +203,7 @@ jobs:
               "decision": os.environ.get("DECISION", "DISPATCHED" if dispatched else "NOT_DISPATCHED"),
               "runner_run_id": run_id,
               "runner_run_url": f"https://github.com/{os.environ['REPO']}/actions/runs/{run_id}",
+              "correlation_token": os.environ.get("CORRELATION_TOKEN", ""),
               "dispatched_run_id": dispatched,
               "dispatched_run_url": os.environ.get("DISPATCHED_URL", ""),
               "dispatched_status": os.environ.get("DISPATCHED_STATUS", ""),
@@ -209,6 +218,13 @@ jobs:
           print(f"Escrito {path}")
           PY
 
+      - name: Preserve runner observation before canonical publication
+        if: ${{ always() && github.event_name == 'workflow_dispatch' && inputs.dry_run != true }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: certification-runner-observation-${{ github.run_id }}-${{ github.run_attempt }}
+          path: qa/certification/runner/${{ github.run_id }}.json
+          if-no-files-found: error
       - name: Persist execution observation in continuity records
         if: ${{ always() && github.event_name == 'workflow_dispatch' && inputs.dry_run != true }}
         run: |

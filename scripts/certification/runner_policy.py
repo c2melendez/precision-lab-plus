@@ -37,6 +37,24 @@ def decide_exact_runs(runs, sha, reason=""):
     return "REVIEW", latest["databaseId"]
 
 
+
+def correlate_dispatch(runs, sha, token):
+    """Find the exact request, not another workflow at the same revision."""
+    if not token or not isinstance(runs, list):
+        raise ValueError("Invalid dispatch observations")
+    matches = [r for r in runs if r.get("displayTitle") == token]
+    if not matches:
+        return None
+    if len(matches) != 1:
+        raise ValueError("Ambiguous dispatch token; do not attribute a run")
+    run = matches[0]
+    if run.get("headSha") != sha or run.get("event") != "workflow_dispatch":
+        raise ValueError("Dispatch token has unexpected revision or event")
+    rid = run.get("databaseId")
+    if type(rid) is not int or rid <= 0:
+        raise ValueError("Invalid provider run ID")
+    return rid
+
 if __name__ == "__main__":
     command = sys.argv[1]
     if command == "resolve":
@@ -46,5 +64,9 @@ if __name__ == "__main__":
         with open(sys.argv[2]) as stream:
             decision, origin = decide_exact_runs(json.load(stream), sys.argv[3], sys.argv[4])
         print(decision, origin or "")
+    elif command == "correlate":
+        with open(sys.argv[2]) as stream:
+            origin = correlate_dispatch(json.load(stream), sys.argv[3], sys.argv[4])
+        print(origin or "")
     else:
         raise SystemExit("Unknown command")
