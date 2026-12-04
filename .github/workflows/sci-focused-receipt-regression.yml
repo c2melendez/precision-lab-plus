@@ -1,0 +1,47 @@
+name: SCI focused receipt harness regression
+on:
+  push:
+    branches: [sci/s19-focused-complete-export-20261204]
+    paths: ['qa/s19/focused_receipt.py','qa/s19/test_focused_receipt.py','qa/s19/focused_patterns.txt','.github/workflows/sci-focused-receipt-regression.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m unittest discover -s qa/s19 -p 'test_focused_receipt.py' -v
+      - uses: actions/download-artifact@v4
+        with:
+          name: s19-plus-backend-mutmut-focused
+          run-id: 47282177283
+          github-token: ${{ github.token }}
+          path: legacy
+      - uses: actions/download-artifact@v4
+        with:
+          name: s19-backend-preflight
+          run-id: 47152877197
+          github-token: ${{ github.token }}
+          path: historical
+      - name: Reject real legacy partial inventory
+        run: |
+          python - <<'PY'
+          import json,sys
+          from pathlib import Path
+          sys.path.insert(0,"qa/s19")
+          from focused_receipt import validate
+          old=json.loads(Path("historical/preflight.json").read_text())
+          expected={n for names in old["partitions"].values() for n in names}
+          rows=dict(l.strip().rsplit(": ",1) for l in Path("legacy/mutmut-results.txt").read_text().splitlines() if l.strip())
+          try:
+              validate(rows,Path("qa/s19/focused_patterns.txt").read_text().splitlines(),0,expected)
+          except ValueError as e:
+              assert str(e)=="incomplete or foreign inventory",str(e)
+              print("Legacy partial report correctly rejected:",len(rows),"historical:",len(expected))
+          else:
+              raise AssertionError("Legacy partial report incorrectly accepted")
+          PY
