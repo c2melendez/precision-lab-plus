@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": 680,
+  "revision": 681,
   "repository": "c2melendez/precision-lab-plus",
   "canonical_branch": "qa/syntax-audit-in625-a1",
   "technical_baseline_sha": "fe90cd2729a09fabfe7a2d5a22223902b20cd496",
@@ -34,7 +34,7 @@
   "next_action": {
     "id": "SCI-AUDIT-MANDATE-V1-3-IMPLEMENTATION",
     "status": "IN_PROGRESS",
-    "action": "Recover exact missing 35 names from residual and chunk4 campaigns without duplicates; validate third-run reconciler on real artifacts; review PR73 native/CI/S25/S19 separately from PR72 focused; live dispatch DEP10 via authorized route only; continue macro evidence adjudication."
+    "action": "Collect exact 20 final native receipts and validate extended union; review fresh S25 and CL/GR focused repair, reconcile narrow candidate with current canonical HEAD, preserve active S19 campaigns; adjudicate source scope without transferring PASS."
   },
   "blockers": [
     {
@@ -77,7 +77,7 @@
     "qa/certification/GLOBAL_CERTIFICATION_DASHBOARD.md",
     "qa/certification/BATCH_80_01.md"
   ],
-  "updated_utc": "2026-12-04T07:36:49Z",
+  "updated_utc": "2026-12-04T08:37:35Z",
   "evidence": {
     "cumulative": {
       "gate": "cumulative",
@@ -2535,6 +2535,70 @@
         "eligible_pace_windows": 0
       },
       "next": "Recover exact missing 35 names from residual and chunk4 campaigns without duplicates; validate third-run reconciler on real artifacts; review PR73 native/CI/S25/S19 separately from PR72 focused; live dispatch DEP10 via authorized route only; continue macro evidence adjudication."
+    },
+    "sci_dep06_cl_gr_s25_20261204": {
+      "authority": "AUDIT_REPAIR_RECOVERY_ONLY_NO_ACCEPTANCE",
+      "source_ids": 3451,
+      "contractual_denominator": null,
+      "new_pass": 0,
+      "s19": {
+        "source_run": 47152877197,
+        "observed": 7749,
+        "inventory": 7769,
+        "counts": {
+          "killed": 3848,
+          "survived": 3880,
+          "no tests": 13,
+          "timeout": 8
+        },
+        "missing": 20,
+        "new_artifacts": [
+          15821172111,
+          15820841576,
+          15820686570
+        ],
+        "new_receipts": 15,
+        "residual_failed": [
+          144881030976,
+          144881031004,
+          144881031013,
+          144899334662
+        ],
+        "final_run": 47298826964,
+        "final_candidate": "ead039bc81febf86a4f697f7b00082d914111853",
+        "final_reconciler": "a15b1f5977b45513357e35b87f4f65906e21fd3c",
+        "final_validation": "prior success, native jobs active/queued, no new artifact at cut; direct extended reconciler pending"
+      },
+      "plus": {
+        "pr73": 73,
+        "head": "8d79bb31476b806ab5bb3e6ad83bbce21b7020aa",
+        "s25_fail": 47290759294,
+        "ci_fail": 47290759399,
+        "cumulative_fail": 47290759441,
+        "failed_ids": [
+          "CL-06",
+          "CL-07",
+          "CL-08",
+          "CL-09",
+          "GR-05",
+          "GR-06",
+          "GR-07"
+        ],
+        "s25_candidate": "f5940b1ca1d5364ce86fb2e6db3b2002f01a91f4",
+        "s25_run": 47298897210,
+        "converter_status": "SUCCESS",
+        "cl_gr_candidate": "3364dd2c8a5fb632c48311d966cfd430054c11b1",
+        "cl_gr_run": 47299089243,
+        "cl_gr_status": "QUEUED",
+        "focused_s19": 47282177283,
+        "pr73_s19": 47290759375
+      },
+      "lite": {
+        "dep10_merge": "3385015c3b1bc038eb7be4ed66f318e3c2e65018",
+        "postmerge_success": 6,
+        "live_dispatch_verified": false
+      },
+      "next": "Collect exact 20 final native receipts and validate extended union; review fresh S25 and CL/GR focused repair, reconcile narrow candidate with current canonical HEAD, preserve active S19 campaigns; adjudicate source scope without transferring PASS."
     }
   },
   "pending_tr324_v2": {
