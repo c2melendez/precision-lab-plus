@@ -70,10 +70,24 @@ GROUP_PRIORITY = ("solve-other-private", "solve-a-g", "solve-h", "solve-public",
 def inventory_hash(names):
     return hashlib.sha256("\n".join(sorted(names)).encode()).hexdigest()
 
-def chunk_limit(group):
-    return SLOW_LIMIT if group in SLOW_GROUPS else CHUNK_LIMIT
+# The default uses observed family cost from campaign 47152877197:
+# evaluate was fast; solve-a-g and solve-other-private had long tails.
+# These are scheduling budgets, not scientific thresholds.
+PROFILES = {
+    "conservative": {g: SLOW_LIMIT if g in SLOW_GROUPS else CHUNK_LIMIT for g in SHARDS},
+    "adaptive": {"parsing": 250, "ast-responses": 250, "evaluate": 400,
+                 "solve-a-g": 100, "solve-h": 100, "solve-other-private": 100, "solve-public": 150},
+    "wide": {"parsing": 400, "ast-responses": 400, "evaluate": 400,
+             "solve-a-g": 200, "solve-h": 200, "solve-other-private": 200, "solve-public": 200},
+}
+DEFAULT_PROFILE = "adaptive"
 
-def plan_partitions(inventory):
+def chunk_limit(group, profile=DEFAULT_PROFILE):
+    require(isinstance(profile, str) and profile in PROFILES, "Unknown partition profile")
+    return PROFILES[profile][group]
+
+def plan_partitions(inventory, profile=DEFAULT_PROFILE):
+    require(isinstance(profile, str) and profile in PROFILES, "Unknown partition profile")
     require(bool(inventory), "Empty mutation universe")
     require(all(len(owners(k)) == 1 and any(fnmatch.fnmatchcase(k,p+"*") for p in MODULES) for k in inventory), "Partition not exact")
     result = {}
@@ -82,20 +96,21 @@ def plan_partitions(inventory):
         names = sorted(k for k in inventory if selected(group,k))
         require(bool(names), "Empty original shard: "+group)
         require(all(not any(c in k for c in "*?[]") for k in names), "Invalid exact mutant names")
-        limit = chunk_limit(group)
+        limit = chunk_limit(group, profile)
         count = (len(names) + limit - 1) // limit
         for i in range(count):
             result[f"{group}-{i+1:02d}"] = names[i::count]
     require(len(result)<=256,"Matrix exceeds provider limit")
-    partition_members(result,inventory)
+    partition_members(result,inventory,profile)
     return result
 
-def partition_members(plan,inventory):
+def partition_members(plan,inventory,profile=DEFAULT_PROFILE):
+    require(isinstance(profile, str) and profile in PROFILES, "Unknown partition profile")
     combined=set(); memberships={}
     for name,patterns in plan.items():
         group,sep,index = name.rpartition("-")
         require(sep and group in SHARDS and re.fullmatch(r"[0-9]{2,}",index) and int(index)>0,"Unknown shard")
-        require(0<len(patterns)<=chunk_limit(group) and len(set(patterns))==len(patterns),"Invalid exact chunk")
+        require(0<len(patterns)<=chunk_limit(group, profile) and len(set(patterns))==len(patterns),"Invalid exact chunk")
         require(all(k in inventory and selected(group,k) and not any(c in k for c in "*?[]") for k in patterns),"Wrong exact IDs")
         mine=set(patterns)
         require(mine and not combined&mine,"Empty or overlapping partition")
@@ -113,7 +128,10 @@ def load_preflight(directory,expected_identity=None):
     witness=report["witness"]
     require(inventory.get(witness)==report["status"] and report["status"] in TERMINAL,"Wrong witness")
     require(all(v=="not checked" for k,v in inventory.items() if k!=witness),"Unexpected preflight execution")
-    plan=plan_partitions(inventory)
+    profile=report.get("partition_profile")
+    require(isinstance(profile,str) and profile in PROFILES,"Missing or unknown preflight partition profile")
+    require(report.get("partition_limits")==PROFILES[profile],"Preflight scheduling limits drift")
+    plan=plan_partitions(inventory,profile)
     require(report["partitions"]==plan,"Preflight partition drift")
     return report,inventory,plan
 
@@ -132,7 +150,8 @@ def export_results():
     # Mutmut 3.8.0 exposes a Click bool option, not an is_flag option.
     return command("mutmut", "results", "--all", "true")
 
-def preflight(output):
+def preflight(output, profile=DEFAULT_PROFILE):
+    require(profile in PROFILES, "Unknown partition profile")
     output.mkdir(parents=True, exist_ok=True)
     require(not Path("mutants").exists(), "Fresh checkout required")
     provenance = identity()
@@ -150,7 +169,7 @@ def preflight(output):
     require(all(v == "not checked" for k, v in inventory.items() if k != witness), "Unexpected execution outside witness")
     report = {"identity": provenance, "witness": witness, "status": inventory[witness],
               "total": len(inventory), "inventory_sha256": hashlib.sha256("\n".join(sorted(inventory)).encode()).hexdigest(),
-              "acceptance": "PREFLIGHT_ONLY", "partitions": plan_partitions(inventory)}
+              "acceptance": "PREFLIGHT_ONLY", "partition_profile":profile, "partition_limits":PROFILES[profile], "partitions": plan_partitions(inventory,profile)}
     (output / "preflight.json").write_text(json.dumps(report, indent=2) + "\n")
     (output / "matrix.json").write_text(json.dumps({"shard":list(report["partitions"])}) + "\n")
     print("S19_PREFLIGHT " + json.dumps({k:v for k,v in report.items() if k!="partitions"}))
@@ -163,7 +182,7 @@ def run_shard(shard, output, preflight_dir):
     preflight,expected,plan = load_preflight(preflight_dir,provenance)
     require(shard in plan,"Unknown preflight shard")
     patterns = plan[shard]
-    members = partition_members(plan,expected)[shard]
+    members = partition_members(plan,expected,preflight["partition_profile"])[shard]
     # Inner deadline reserves time for results and artifact upload even when interrupted.
     rc = subprocess.call(["timeout", "--signal=INT", "--kill-after=30s", "150m",
                           "mutmut", "run", *patterns])
@@ -189,7 +208,7 @@ def aggregate(records, checkout, preflight_dir):
     preflight,expected,plan=load_preflight(preflight_dir)
     identity=preflight["identity"]
     require(identity["checkout"]==checkout,"Wrong checkout")
-    memberships=partition_members(plan,expected)
+    memberships=partition_members(plan,expected,preflight["partition_profile"])
     require(len(records)==len(plan),"Missing or extra shards")
     by_shard={r["shard"]:r for r in records}
     require(set(by_shard)==set(plan),"Duplicate or missing shard")
@@ -222,6 +241,7 @@ def main():
     a.add_argument("preflight_dir", type=Path)
     c = sub.add_parser("preflight")
     c.add_argument("output", type=Path)
+    c.add_argument("--profile",choices=sorted(PROFILES),default=DEFAULT_PROFILE)
     b = sub.add_parser("aggregate")
     b.add_argument("directory", type=Path)
     b.add_argument("output", type=Path)
@@ -230,7 +250,7 @@ def main():
     if args.action == "run":
         run_shard(args.shard, args.output, args.preflight_dir)
     elif args.action == "preflight":
-        preflight(args.output)
+        preflight(args.output,args.profile)
     else:
         rows = [json.loads(f.read_text()) for f in sorted(args.directory.rglob("shard.json"))]
         report = aggregate(rows, command("git", "rev-parse", "HEAD"), args.preflight_dir)

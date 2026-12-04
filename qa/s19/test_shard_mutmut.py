@@ -5,7 +5,7 @@ import tempfile
 import unittest
 from pathlib import Path
 from unittest import mock
-from shard_mutmut import SHARDS, aggregate, owners, parse_results, export_results, plan_partitions, partition_members, inventory_hash, load_preflight, run_shard
+from shard_mutmut import PROFILES, DEFAULT_PROFILE, SHARDS, aggregate, owners, parse_results, export_results, plan_partitions, partition_members, inventory_hash, load_preflight, run_shard
 
 NAMES = {
     "ast-responses": "app.services.ast_validator.x_validate__mutmut_1",
@@ -24,7 +24,7 @@ def fixture(directory, count=1547):
     inventory={k:"killed" if k==witness else "not checked" for k in names}
     plan=plan_partitions(inventory)
     report={"identity":IDENTITY,"witness":witness,"status":"killed","total":len(names),
-            "inventory_sha256":inventory_hash(names),"acceptance":"PREFLIGHT_ONLY","partitions":plan}
+            "inventory_sha256":inventory_hash(names),"acceptance":"PREFLIGHT_ONLY","partition_profile":DEFAULT_PROFILE,"partition_limits":PROFILES[DEFAULT_PROFILE],"partitions":plan}
     (directory/"preflight.json").write_text(json.dumps(report))
     (directory/"mutmut-results-all.txt").write_text("\n".join(f"{k}: {v}" for k,v in inventory.items()))
     members=partition_members(plan,inventory)
@@ -42,7 +42,7 @@ class ShardTests(unittest.TestCase):
 
     def test_partition_and_complete_union(self):
         report,inventory,rows=fixture(self.directory)
-        self.assertEqual([len(v) for k,v in report["partitions"].items() if k.startswith("parsing-")],[97]*11+[96]*5)
+        self.assertEqual([len(v) for k,v in report["partitions"].items() if k.startswith("parsing-")],[221]*7)
         self.assertEqual(owners("app.services.solve_service.x_Class__method__mutmut_1"),["solve-public"])
         self.assertEqual(owners("app.schemas.responses.x_Result__method__mutmut_1"),["ast-responses"])
         result=aggregate(rows,SHA,self.directory)
@@ -61,8 +61,7 @@ class ShardTests(unittest.TestCase):
         groups = partition_members(plan,inventory)
         self.assertEqual(set().union(*groups.values()),set(inventory))
         self.assertEqual(sum(map(len,groups.values())),len(inventory))
-        self.assertTrue(all(len(v)<=150 for v in groups.values()))
-        self.assertTrue(all(len(v)<=100 for k,v in groups.items() if not k.startswith(("ast-responses-","evaluate-"))))
+        self.assertTrue(all(len(v)<=PROFILES[DEFAULT_PROFILE][k.rsplit("-",1)[0]] for k,v in groups.items()))
         self.assertEqual(next(iter(plan)).rsplit("-",1)[0],"solve-other-private")
         # Round-robin spreads adjacent mutant names and balances each family.
         parsing=[v for k,v in plan.items() if k.startswith("parsing-")]
@@ -134,3 +133,21 @@ class ShardTests(unittest.TestCase):
         self.assertEqual(parse_results(raw),{name:"killed",NAMES["ast-responses"]:"not checked"})
         for bad in [raw+raw,"bad","",raw+"app.other.x_a__mutmut_1: killed\n"]:
             with self.assertRaises(ValueError):parse_results(bad)
+
+    def test_adaptive_wide_and_conservative_cover_same_exact_universe(self):
+        _,inventory,_=fixture(self.directory)
+        for profile in PROFILES:
+            plan=plan_partitions(inventory,profile)
+            members=partition_members(plan,inventory,profile)
+            self.assertEqual(set().union(*members.values()),set(inventory))
+            self.assertEqual(sum(map(len,members.values())),len(inventory))
+            self.assertEqual(plan,plan_partitions(dict(reversed(list(inventory.items()))),profile))
+        self.assertLess(len(plan_partitions(inventory,"wide")),len(plan_partitions(inventory,"conservative")))
+        with self.assertRaises(ValueError):
+            plan_partitions(inventory,"unbounded")
+    def test_profile_and_limits_cannot_drift_after_preflight(self):
+        report,inventory,_=fixture(self.directory)
+        report["partition_profile"]="wide"
+        (self.directory/"preflight.json").write_text(json.dumps(report))
+        with self.assertRaises(ValueError):
+            load_preflight(self.directory)

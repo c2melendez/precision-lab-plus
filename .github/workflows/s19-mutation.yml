@@ -18,6 +18,9 @@ on:
       backend_parallel:
         type: string
         default: '20'
+      backend_partition_profile:
+        type: string
+        default: 'adaptive'
   pull_request:
     paths:
       - "backend/**"
@@ -35,6 +38,11 @@ on:
         type: choice
         options: ['12', '16', '20']
         default: '20'
+      backend_partition_profile:
+        description: Partition budget chosen from measured family cost
+        type: choice
+        options: ['adaptive', 'wide', 'conservative']
+        default: 'adaptive'
 
 permissions:
   contents: read
@@ -48,6 +56,7 @@ jobs:
           EVENT: ${{ github.event_name }}
           REASON: ${{ inputs.reason }}
           BACKEND_PARALLEL: ${{ inputs.backend_parallel || '20' }}
+          BACKEND_PARTITION_PROFILE: ${{ inputs.backend_partition_profile || 'adaptive' }}
         run: |
           python3 - <<'PYCODE'
           import json, os
@@ -57,7 +66,10 @@ jobs:
           parallel = os.environ["BACKEND_PARALLEL"]
           if parallel not in {"12", "16", "20"}:
               raise SystemExit("Invalid backend parallelism")
-          print(json.dumps({"event": os.environ["EVENT"], "reason": reason, "backend_parallel": int(parallel)}))
+          profile=os.environ["BACKEND_PARTITION_PROFILE"]
+          if profile not in {"adaptive","wide","conservative"}:
+              raise SystemExit("Invalid partition profile")
+          print(json.dumps({"event": os.environ["EVENT"], "reason": reason, "backend_parallel": int(parallel), "partition_profile": profile}))
           PYCODE
   change-scope:
     needs: validate-request
@@ -300,7 +312,9 @@ jobs:
       - name: Install backend QA stack and pinned mutmut
         run: pip install -r requirements.txt -r requirements-qa.txt mutmut==3.8.0
       - name: Execute one real mutant and verify complete export
-        run: python ../qa/s19/shard_mutmut.py preflight ../reports/s19/preflight
+        env:
+          PARTITION_PROFILE: ${{ inputs.backend_partition_profile || 'adaptive' }}
+        run: python ../qa/s19/shard_mutmut.py preflight ../reports/s19/preflight --profile "$PARTITION_PROFILE"
       - name: Publish exact partition matrix
         id: plan
         run: echo "matrix=$(cat ../reports/s19/preflight/matrix.json)" >> "$GITHUB_OUTPUT"
