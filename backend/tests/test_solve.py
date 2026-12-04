@@ -1553,3 +1553,87 @@ def test_sci_dep06_mixed_interval_oracle(equation, expected):
 def test_sci_dep06_mixed_interval_invalid(equation, variable, angle):
     with pytest.raises(solve_service.parsing.ParseSecurityError):
         solve_service._bounded_mixed_interval_result(equation, variable, angle)
+
+
+# SCI DEP-06: exact independent branch and boundary oracles from the
+# non-killed listing of run 47282177283 / artifact 15824842812.
+# No claim of killed mutants until native mutmut reports full inventory.
+@pytest.mark.parametrize("lhs,rhs,roots,domain", [
+    (lambda x: sympy.Abs(sympy.sqrt(x)-3), lambda x: 3, [0, 36], "x>=0"),
+    (lambda x: x**sympy.Rational(2,3), lambda x: 100, [-1000,1000], None),
+    (lambda x: sympy.exp(x)-sympy.exp(-x), lambda x: sympy.Rational(3,2), [sympy.log(2)], None),
+    (lambda x: sympy.exp(x)-sympy.exp(-x), lambda x: -sympy.Rational(3,2), [-sympy.log(2)], None),
+    (lambda x: sympy.log(sympy.cosh(x)), lambda x: sympy.log(2), [-sympy.log(2+sympy.sqrt(3)),sympy.log(2+sympy.sqrt(3))], None),
+    (lambda x: sympy.log(sympy.cosh(x)), lambda x: 0, [0], None),
+    (lambda x: sympy.log(sympy.cosh(x)), lambda x: -sympy.log(2), [], None),
+    (lambda x: sympy.atan(sympy.exp(x)), lambda x: sympy.pi/4, [0], None),
+    (lambda x: sympy.sqrt(x), lambda x: sympy.log(x), [], "x>0"),
+    (lambda x: x**2, lambda x: sympy.exp(x), [-2*sympy.LambertW(sympy.Rational(1,2))], None),
+], ids=["abs-zero-root","power-limit","exp-inverse-positive","exp-inverse-negative",
+        "cosh-two","cosh-zero","cosh-empty","atan-exp","sqrt-log-empty","lambert-negative"])
+def test_sci_dep06_residual_real_branches(lhs,rhs,roots,domain):
+    x=sympy.Symbol("x")
+    a,b=sympy.sympify(lhs(x)),sympy.sympify(rhs(x))
+    for eq in (sympy.Eq(a,b,evaluate=False),sympy.Eq(b,a,evaluate=False)):
+        r=solve_service._real_mixed_result(eq,x,["witness"])
+        assert r is not None and r.input_eq==eq and r.variable==x
+        assert r.warnings==["witness"] and r.has_detailed_steps
+        assert r.result_type.value==("equation_solutions" if roots else "contradiction")
+        assert len(r.solutions)==len(roots)
+        for sol,root in zip(r.solutions,roots):
+            assert not sol.is_complex and sympy.simplify(sympy.sympify(sol.text)-root)==0
+        assert [(d.text,d.variable) for d in r.domain_conditions]==([(domain,"x")] if domain else [])
+        assert r.result_latex==(r",\quad ".join(sympy.latex(sympy.Eq(x,sympy.sympify(sol.text),evaluate=False)) for sol in r.solutions) if roots else r"\varnothing")
+        assert r.result_text==(None if roots else "Sin solución real")
+        assert len(r.steps)==1 and r.steps[0].index==0
+        assert r.steps[0].latex_before==sympy.latex(eq) and r.steps[0].latex_after==r.result_latex
+
+
+def test_sci_dep06_residual_bisection_and_scope():
+    x=sympy.Symbol("x")
+    for eq in (sympy.Eq(x,sympy.cos(x),evaluate=False),sympy.Eq(sympy.cos(x),x,evaluate=False)):
+        r=solve_service._real_mixed_result(eq,x,[])
+        assert r is not None and len(r.solutions)==1 and not r.solutions[0].is_complex
+        root=sympy.Float(r.solutions[0].text,45)
+        # Strict monotonicity on [-1,1] makes a verified residual sufficient
+        # to isolate the unique root; the expected value is not a snapshot.
+        assert 0<root<1 and abs(root-sympy.cos(root))<sympy.Float("1e-35")
+        assert r.result_latex==sympy.latex(x)+r"\approx "+sympy.latex(sympy.N(root,17))
+        assert r.steps[0].latex_after==r.result_latex
+    assert solve_service._real_mixed_result(sympy.Eq(x,sympy.sin(x),evaluate=False),x,[]) is None
+    assert solve_service._real_mixed_result(sympy.Eq(x**sympy.Rational(2,3),101,evaluate=False),x,[]) is None
+
+
+@pytest.mark.parametrize("source,interval,roots", [
+    ("sqrt(sin(x))=1/2", "[0,pi]", [sympy.asin(sympy.Rational(1,4)),sympy.pi-sympy.asin(sympy.Rational(1,4))]),
+    ("1/2=sqrt(sin(x))", "[-pi,0]", []),
+    ("4**(sin(x)**2)+4**(cos(x)**2)=5", "[-pi,pi]", [-sympy.pi,-sympy.pi/2,0,sympy.pi/2,sympy.pi]),
+    ("sqrt(cos(x))=cos(x)", "(-pi,pi]", [-sympy.pi/2,0,sympy.pi/2]),
+    ("exp(sin(x))=1", "[-16*pi,-15*pi]", [-16*sympy.pi,-15*sympy.pi]),
+    ("sin(ln(x))=0", "[exp(-4*pi),exp(-3*pi)]", [sympy.exp(-4*sympy.pi),sympy.exp(-3*sympy.pi)]),
+], ids=["sqrt-sine","sqrt-sine-empty","power-pair","sqrt-cosine","angular-limit","log-endpoint-limit"])
+def test_sci_dep06_residual_interval_branches(source,interval,roots):
+    x=sympy.Symbol("x")
+    r=solve_service._bounded_mixed_interval_result(source+", x in "+interval,"x","rad")
+    assert r is not None and r.variable==x and r.input_eq is not None
+    assert r.result_type.value==("equation_solutions" if roots else "contradiction")
+    assert len(r.solutions)==len(roots) and r.warnings==[]
+    for sol,root in zip(r.solutions,roots):
+        assert not sol.is_complex and sympy.simplify(sympy.sympify(sol.text)-root)==0
+    assert r.result_latex==(r",\quad ".join(sympy.latex(sympy.Eq(x,sympy.sympify(sol.text),evaluate=False)) for sol in r.solutions) if roots else r"\varnothing")
+    assert len(r.steps)==1 and r.steps[0].index==0 and r.steps[0].latex_after==r.result_latex
+    assert r.steps[0].latex_before==sympy.latex(r.input_eq)
+    assert len(r.domain_conditions)==1 and r.domain_conditions[0].variable=="x"
+    assert r.domain_conditions[0].latex.startswith(r"x\in")
+
+
+@pytest.mark.parametrize("source,interval,error", [
+    ("exp(sin(x))=2", "[0,pi]", NotImplementedError),
+    ("sqrt(sin(x))=2", "[0,pi]", NotImplementedError),
+    ("sin(ln(x))=0", "[0,1]", NotImplementedError),
+    ("exp(sin(x))=1", "[-17*pi,0]", solve_service.parsing.ParseSecurityError),
+    ("sin(ln(x))=0", "[1,exp(5*pi)]", solve_service.parsing.ParseSecurityError),
+], ids=["wrong-exp-rhs","wrong-sqrt-rhs","log-domain","angular-outside","log-endpoint-outside"])
+def test_sci_dep06_residual_interval_rejections(source,interval,error):
+    with pytest.raises(error):
+        solve_service._bounded_mixed_interval_result(source+", x in "+interval,"x","rad")
