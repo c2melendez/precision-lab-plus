@@ -2,7 +2,7 @@ name: SCI LER EV-L literal UI diagnostic
 on:
   push:
     branches: [sci/dep04-ev-l-ui-plus-20261203]
-    paths: ['frontend/e2e/ler-ev-l-literal.spec.ts', '.github/workflows/sci-ler-ev-l-literal-ui.yml']
+    paths: ['frontend/e2e/ler-ev-l-literal.spec.ts', '.github/workflows/sci-ler-ev-l-literal-ui.yml', 'frontend/src/components/NaturalMathField.tsx', 'frontend/src/__tests__/NaturalMathField.test.ts']
   pull_request:
     paths: ['frontend/e2e/ler-ev-l-literal.spec.ts', '.github/workflows/sci-ler-ev-l-literal-ui.yml']
 permissions:
@@ -29,6 +29,9 @@ jobs:
       - name: Install app dependencies
         working-directory: frontend/
         run: npm ci
+      - name: Verify literal converter regressions
+        working-directory: frontend/
+        run: npx vitest run src/__tests__/NaturalMathField.test.ts
       - name: Install existing Playwright runner
         working-directory: frontend/
         run: npm install --no-save --package-lock=false @playwright/test@1.63.0 @axe-core/playwright@4.13.0
