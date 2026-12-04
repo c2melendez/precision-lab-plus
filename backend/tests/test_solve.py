@@ -1466,3 +1466,90 @@ def test_s19_inverse_trig_helper_exact_branch_contract(helper, lhs, rhs, expecte
     y = sympy.Symbol("y")
     assert helper(sympy.Eq(lhs(y), rhs, evaluate=False), y, "rad", warnings) is None
     assert helper(sympy.Eq(x, 1, evaluate=False), x, "rad", warnings) is None
+
+
+# SCI DEP-06: independent mathematical oracles for the two largest
+# survivor concentrations in S19 source run 47152877197. These are not
+# snapshots of the implementation and do not grant mutation acceptance.
+@pytest.mark.parametrize("lhs,rhs,roots,domain", [
+    (lambda x: (x-2)*(x+3)*sympy.log(x), lambda x: 0, [1, 2], "x>0"),
+    (lambda x: (x-1)**2*sympy.log(x), lambda x: 0, [1], "x>0"),
+    (lambda x: (x+2)*(x+3)*sympy.log(x), lambda x: 0, [1], "x>0"),
+    (lambda x: sympy.exp(2*x)-5*sympy.exp(x)+6, lambda x: 0,
+     [sympy.log(2), sympy.log(3)], None),
+    (lambda x: sympy.exp(2*x)+3*sympy.exp(x)+2, lambda x: 0, [], None),
+    (lambda x: sympy.exp(2*x)-sympy.exp(x)-2, lambda x: 0,
+     [sympy.log(2)], None),
+    (lambda x: x**sympy.Rational(2, 3), lambda x: 4, [-8, 8], None),
+    (lambda x: x**sympy.Rational(2, 3), lambda x: 0, [0], None),
+    (lambda x: x**sympy.Rational(2, 3), lambda x: -1, [], None),
+    (lambda x: sympy.Abs(sympy.sqrt(x)-3), lambda x: 1, [4, 16], "x>=0"),
+    (lambda x: sympy.Abs(sympy.sqrt(x)-1), lambda x: 2, [9], "x>=0"),
+    (lambda x: sympy.Abs(sympy.sqrt(x)-2), lambda x: 0, [4], "x>=0"),
+    (lambda x: sympy.Abs(sympy.sqrt(x)-2), lambda x: -1, [], "x>=0"),
+    (lambda x: sympy.log(sympy.Abs(x)), lambda x: 0, [-1, 1], "x!=0"),
+    (lambda x: sympy.log(sympy.Abs(x)), lambda x: 2, [-sympy.exp(2), sympy.exp(2)], "x!=0"),
+], ids=["log-positive", "log-duplicate", "log-excluded",
+        "exp-two", "exp-empty", "exp-one", "power-two", "power-zero",
+        "power-negative", "abs-two", "abs-one", "abs-zero", "abs-negative",
+        "logabs-one", "logabs-exp"])
+def test_sci_dep06_real_mixed_oracle(lhs, rhs, roots, domain):
+    x = sympy.Symbol("x")
+    a, b = sympy.sympify(lhs(x)), sympy.sympify(rhs(x))
+    for eq in (sympy.Eq(a, b, evaluate=False), sympy.Eq(b, a, evaluate=False)):
+        result = solve_service._real_mixed_result(eq, x, ["witness"])
+        assert result is not None
+        assert result.variable == x
+        assert result.input_eq == eq
+        assert result.warnings == ["witness"]
+        assert result.has_detailed_steps is True
+        assert result.result_type.value == ("equation_solutions" if roots else "contradiction")
+        assert len(result.solutions) == len(roots)
+        assert all(not sol.is_complex for sol in result.solutions)
+        for sol, root in zip(result.solutions, roots):
+            assert sympy.simplify(sympy.sympify(sol.text)-root) == 0
+        assert [c.text for c in result.domain_conditions] == ([domain] if domain else [])
+        assert len(result.steps) == 1
+        assert result.steps[0].rule == "RealMixedEquation"
+        assert result.steps[0].latex_before == sympy.latex(eq)
+        assert result.steps[0].latex_after == result.result_latex
+
+
+@pytest.mark.parametrize("equation,expected", [
+    ("ln(sin(x))=0, x in [0,2*pi]", [sympy.pi/2]),
+    ("0=ln(sin(x)), x in (pi/2,2*pi]", []),
+    ("exp(sin(x))=1, x in [0,2*pi]", [0,sympy.pi,2*sympy.pi]),
+    ("1=exp(sin(x)), x in (0,2*pi)", [sympy.pi]),
+    ("exp(sin(x))=1, x in [0,2*pi)", [0,sympy.pi]),
+    ("exp(sin(x))=1, x in (0,2*pi]", [sympy.pi,2*sympy.pi]),
+    ("ln(tan(x))=0, x in [0,2*pi]", [sympy.pi/4,5*sympy.pi/4]),
+    ("sin(ln(x))=0, x in [1,exp(2*pi)]", [1,sympy.exp(sympy.pi),sympy.exp(2*sympy.pi)]),
+    ("0=sin(ln(x)), x in (1,exp(2*pi))", [sympy.exp(sympy.pi)]),
+], ids=["logsin", "logsin-open", "exp-closed", "exp-open",
+        "exp-right-open", "exp-left-open", "logtan", "logmap-closed", "logmap-open"])
+def test_sci_dep06_mixed_interval_oracle(equation, expected):
+    result = solve_service._bounded_mixed_interval_result(equation, "x", "rad")
+    assert result is not None
+    assert result.variable == sympy.Symbol("x")
+    assert result.result_type.value == ("equation_solutions" if expected else "contradiction")
+    assert len(result.solutions) == len(expected)
+    assert all(not sol.is_complex for sol in result.solutions)
+    for sol, root in zip(result.solutions, expected):
+        assert sympy.simplify(sympy.sympify(sol.text)-root) == 0
+    assert len(result.domain_conditions) == 1
+    assert result.domain_conditions[0].variable == "x"
+    assert result.has_detailed_steps is True
+    assert len(result.steps) == 1
+    assert result.steps[0].rule == "RealMixedInterval"
+    assert result.steps[0].latex_after == result.result_latex
+
+
+@pytest.mark.parametrize("equation,variable,angle", [
+    ("exp(sin(x))=1, x in [2*pi,0]", "x", "rad"),
+    ("exp(sin(x))=1, x in [0,2*pi]", "y", "rad"),
+    ("exp(sin(x))=1, x in [0,2*pi]", "x", "deg"),
+    ("exp(sin(x))=1, x in [0,pi/0]", "x", "rad"),
+])
+def test_sci_dep06_mixed_interval_invalid(equation, variable, angle):
+    with pytest.raises(solve_service.parsing.ParseSecurityError):
+        solve_service._bounded_mixed_interval_result(equation, variable, angle)
