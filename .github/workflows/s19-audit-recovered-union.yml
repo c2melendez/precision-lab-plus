@@ -1,0 +1,68 @@
+name: SCI S19 independent artifact union audit
+on:
+  push:
+    branches: [sci/s19-final-20-exact-20261204]
+    paths: ['.github/workflows/s19-audit-recovered-union.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Download exact provider ZIPs, verify digest and invoke reconciler
+        run: |
+          python - <<'PY'
+          import hashlib, json, os, subprocess, sys, zipfile
+          from pathlib import Path
+          repo=os.environ["GITHUB_REPOSITORY"]
+          root=Path("audit-receipts")
+          root.mkdir()
+          batches=[
+              ("preflight",47152877197,[15750082475]),
+              ("prior",47152877197,[15788794894,15787467791,15784970142,15781599514,15779464449,15777612425,15775435864,15772739051,15772331248,15771298653,15770224942,15769546061,15769141676,15765746029,15764308900,15763126026,15760898339,15758498283,15756550627,15755855118,15754824702,15754488927,15753009012,15752273413,15751509403]),
+              ("recovery",47282555778,[15815444831,15816806399,15815359567,15817110418,15815694728,15816655295,15815484582,15815854135,15817625501,15817191192,15817156499,15817120629,15816441515,15815894469,15815789906,15815404908,15816809304]),
+              ("residual",47285398133,[15818395336,15818231478,15818151492,15817857301,15816852929]),
+              ("chunk4",47290835002,[15821172111,15820841576,15820686570]),
+              ("final20",47298826964,[15824406404,15824230967,15824198014,15824171167,15823982023,15823871516,15823816598,15823812672,15823472540,15823422884,15823332835,15823317478,15823268665,15823222988,15823219575,15822732904,15822698673])
+          ]
+          def api(path):
+              return subprocess.check_output(["gh","api",path])
+          command=[sys.executable,"qa/s19/reconcile_47152877197.py"]
+          manifest=[]
+          for label,run,ids in batches:
+              records=json.loads(api(f"repos/{repo}/actions/runs/{run}/artifacts?per_page=100"))["artifacts"]
+              by={a["id"]:a for a in records}
+              command.append("--"+label)
+              for ident in ids:
+                  a=by[ident]
+                  assert a["expired"] is False and a["digest"].startswith("sha256:"), ident
+                  p=root/f"{ident}.zip"
+                  p.write_bytes(api(f"repos/{repo}/actions/artifacts/{ident}/zip"))
+                  digest=hashlib.sha256(p.read_bytes()).hexdigest()
+                  assert a["digest"]=="sha256:"+digest, ident
+                  with zipfile.ZipFile(p) as z:
+                      assert z.testzip() is None
+                  manifest.append({"id":ident,"run":run,"label":label,"sha256":digest,"name":a["name"]})
+                  command.append(str(p))
+          Path("audit-output").mkdir()
+          Path("audit-output/manifest.json").write_text(json.dumps(manifest,indent=2))
+          command.extend(["--output","audit-output/union.json"])
+          subprocess.run(command,check=True)
+          result=json.loads(Path("audit-output/union.json").read_text())
+          assert result["authority"]=="REVIEW_REQUIRED_NO_PASS"
+          assert result["observed"]==7766 and len(result["remaining_names"])==3
+          assert result["counts"]=={"killed":3861,"survived":3882,"no tests":14,"timeout":9}
+          print("Exact independent union: 7766/7769, no PASS, 68 provider ZIPs validated")
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sci-s19-audited-partial-union
+          path: audit-output/
+          if-no-files-found: error
