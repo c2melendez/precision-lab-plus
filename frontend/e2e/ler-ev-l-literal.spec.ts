@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { readFileSync } from "node:fs";
+import { readFileSync, mkdirSync, writeFileSync } from "node:fs";
 import { gunzipSync } from "node:zlib";
 import { createHash } from "node:crypto";
 const raw = gunzipSync(readFileSync(new URL("../../qa/certification/legacy_sources/matriz_log_exp_radicales.md.gz", import.meta.url)));
@@ -79,6 +79,22 @@ for (const [id,expected] of cases) {
       await expect(page.getByRole("alert")).toHaveCount(0);
     }
     expect(errors).toEqual([]);
-    await testInfo.attach(id+"-literal-ui-http",{body:JSON.stringify({id,...f,serialized,request,body,expected,project:testInfo.project.name,errors}),contentType:"application/json"});
+    // JUnit reports the test verdict but drops in-memory attachment bodies.
+    // Persist the actual witness under the uploaded test-results directory.
+    const receipt = {
+      schema: "sci-literal-ui-observation-v1", authority: "REVIEW_ONLY",
+      repository: process.env.GITHUB_REPOSITORY ?? null,
+      checkout: process.env.GITHUB_SHA ?? null,
+      runId: process.env.GITHUB_RUN_ID ?? null,
+      runAttempt: process.env.GITHUB_RUN_ATTEMPT ?? null,
+      retry: testInfo.retry,
+      sourceSha256: createHash("sha256").update(raw).digest("hex"),
+      id, ...f, serialized, request, body, expected,
+      project: testInfo.project.name, errors,
+    };
+    mkdirSync(testInfo.outputDir, { recursive: true });
+    const receiptPath = testInfo.outputPath("sci-literal-ui-receipt.json");
+    writeFileSync(receiptPath, JSON.stringify(receipt, null, 2) + "\n", { flag: "wx" });
+    await testInfo.attach(id+"-literal-ui-http",{path:receiptPath,contentType:"application/json"});
   });
 }
