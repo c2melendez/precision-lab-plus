@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": 683,
+  "revision": 684,
   "repository": "c2melendez/precision-lab-plus",
   "canonical_branch": "qa/syntax-audit-in625-a1",
   "technical_baseline_sha": "fe90cd2729a09fabfe7a2d5a22223902b20cd496",
@@ -34,7 +34,7 @@
   "next_action": {
     "id": "SCI-AUDIT-MANDATE-V1-3-IMPLEMENTATION",
     "status": "IN_PROGRESS",
-    "action": "Inspect last closing job and design nonduplicative generation-stage recovery of 3 exact names; use complete focused harness for targeted native validation, review PR73 S19 and consolidate nine-file candidate after required fresh gates, continue macro adjudication."
+    "action": "Recover and validate three exact native receipts from warm generation campaign; inspect PR74 fresh gates and PR73 terminal S19, verify UI artifact; collect Lite independent normalization JUnit and pursue targeted mutation sensitivity on comparable checkout; advance eligible macro adjudication without PASS transfer."
   },
   "blockers": [
     {
@@ -77,7 +77,7 @@
     "qa/certification/GLOBAL_CERTIFICATION_DASHBOARD.md",
     "qa/certification/BATCH_80_01.md"
   ],
-  "updated_utc": "2026-12-04T09:29:50Z",
+  "updated_utc": "2026-12-04T10:12:39Z",
   "evidence": {
     "cumulative": {
       "gate": "cumulative",
@@ -2759,6 +2759,89 @@
         "eligible_pace_windows": 0
       },
       "next": "Inspect last closing job and design nonduplicative generation-stage recovery of 3 exact names; use complete focused harness for targeted native validation, review PR73 S19 and consolidate nine-file candidate after required fresh gates, continue macro adjudication."
+    },
+    "sci_pr74_warm_recovery_lite_oracles_20261204": {
+      "authority": "AUDIT_REPAIR_RECOVERY_ONLY_NO_ACCEPTANCE",
+      "plus": {
+        "pr": 74,
+        "head": "ca05dc1f437b48f6500138a1e01c3e7e20651a64",
+        "base": "cb096f040a6eb624343b8ed49083f4cc9c994e58",
+        "checkout": "e62a98d42d444e748ffd0134b55adf65c4f84c91",
+        "changed_files": 9,
+        "mergeable": true,
+        "success": 9,
+        "in_progress": 7,
+        "queued": 1,
+        "ci": 47313212716,
+        "cumulative": 47313212521,
+        "s19": 47313212492,
+        "s25": 47313212698,
+        "ui": 47313212595,
+        "prior_pr73_s19": 47290759375,
+        "decision": "distinct candidate solve/evaluate/lockfile, no cancellation of prior run; no PASS transfer"
+      },
+      "s19": {
+        "observed": 7766,
+        "inventory": 7769,
+        "counts": {
+          "killed": 3861,
+          "survived": 3882,
+          "no tests": 14,
+          "timeout": 9
+        },
+        "missing": 3,
+        "failed_jobs": [
+          144925082876,
+          144925082873,
+          144925082891
+        ],
+        "warm_candidate": "64c8cc938fbd8f098b626adafe6cebd5aef091f9",
+        "warm_run": 47313334705,
+        "warm_job": 144973990846,
+        "status": "IN_PROGRESS generation with known original witness; no receipts",
+        "authority": "RECOVERY_CANDIDATE_REVIEW_ONLY",
+        "historical_witness_not_counted_twice": true
+      },
+      "frontend_mutation": {
+        "source_run": 47290759375,
+        "lite": {
+          "artifact": 15821102249,
+          "sha256": "f27a12511b880b1bd3b6702f873d81eaa4f1971d0dfbb8cc2aca4425355d14e7",
+          "checkout": "6cbec7645b73ad18875d4472182c704eb35228b0",
+          "killed": 223,
+          "survived": 1548,
+          "no_coverage": 390,
+          "threshold_break": 10.3,
+          "normalize_survived": 485,
+          "normalize_no_coverage": 63,
+          "normalize_blob_historical": "d93c7c3ffb08ed2a2d33ba12ef87feddc18bada8",
+          "normalize_blob_current": "d14f42e2e224f20c29e950fe256d9258244cfe4e",
+          "not_current_evidence": true
+        },
+        "plus": {
+          "artifact": 15820956007,
+          "sha256": "516eefb5c05d5aeb8d5096ae935db1fbf1fc1905814b2b81d7a4a884f9c4eb45",
+          "killed": 50,
+          "survived": 187,
+          "threshold_break": 15.3
+        },
+        "authority": "REVIEW_ONLY_NO_PASS"
+      },
+      "lite": {
+        "normalization_candidate": "8006891dfeb87ec50341582bd1f5d966e1da0eb6",
+        "run": 47313752702,
+        "planned_cases": 45,
+        "status": "QUEUED",
+        "product_code_unchanged": true
+      },
+      "macro": {
+        "source_ids": 3451,
+        "contractual_denominator": null,
+        "accepted": null,
+        "new_pass": 0,
+        "eligible_pace_windows": 0
+      },
+      "next": "Recover and validate three exact native receipts from warm generation campaign; inspect PR74 fresh gates and PR73 terminal S19, verify UI artifact; collect Lite independent normalization JUnit and pursue targeted mutation sensitivity on comparable checkout; advance eligible macro adjudication without PASS transfer."
     }
   },
   "pending_tr324_v2": {
@@ -3355,5 +3438,6 @@
         "certification_pass_count": 0
       }
     }
-  }
+  },
+  "reconciled_head_sha": "cb096f040a6eb624343b8ed49083f4cc9c994e58"
 }
