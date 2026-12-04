@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": 672,
+  "revision": 679,
   "repository": "c2melendez/precision-lab-plus",
   "canonical_branch": "qa/syntax-audit-in625-a1",
   "technical_baseline_sha": "fe90cd2729a09fabfe7a2d5a22223902b20cd496",
@@ -32,9 +32,9 @@
     }
   },
   "next_action": {
-    "id": "SCI-DEP04-STRUCTURED-AUTHORITY-RECONCILIATION",
+    "id": "SCI-AUDIT-MANDATE-V1-3-IMPLEMENTATION",
     "status": "IN_PROGRESS",
-    "action": "Preserve candidate 0191299 with native 305 positive IDs and archive-verified intake 47164678341; reconcile canonical continuity and PR65/68/70 without restarting active S19 47152877197. Review original acceptance authorities and scope, no inferred PASS."
+    "action": "Verify Lite post-merge runs and reconcile DEP10 PR118 against new base; collect exact S19 recovery receipts and diagnose only unresolved chunks, validate reconciler directly; inspect focused S19 PR72 and consolidate Plus candidates without mixing mutation universes."
   },
   "blockers": [
     {
@@ -77,7 +77,7 @@
     "qa/certification/GLOBAL_CERTIFICATION_DASHBOARD.md",
     "qa/certification/BATCH_80_01.md"
   ],
-  "updated_utc": "2026-12-03T17:39:25Z",
+  "updated_utc": "2026-12-04T06:44:06Z",
   "evidence": {
     "cumulative": {
       "gate": "cumulative",
@@ -1246,10 +1246,13 @@
     },
     "stem08_latest": {
       "decision": "MEASURE",
-      "pace_blob": "db64066301cec60c86ee3c2f7491994e821357d7",
-      "coordinator_sha": "abd9c8fd7a4c6133e97fd07df0f45ebee42d7e1b",
       "windows": 0,
-      "result_sha256": "bb47a559aa0abca95a077677139d2ed89624e7471c26116ed5022ba939881b3f"
+      "coordinator_sha": "4fe888922ecfb4f2ee505650ad53ef6750b45e44",
+      "pace_blob": "8b478becb00e559c14966b3f3873b2869bae1b52",
+      "blob_hash_verified": true,
+      "observations_sha256": "829e9704ae2d587d34d8c8c69cbb8e3b90467019eceead92d6a930853c2c790c",
+      "result_sha256": "bb47a559aa0abca95a077677139d2ed89624e7471c26116ed5022ba939881b3f",
+      "authority": "DIAGNOSTIC_ONLY_NO_PASS_NO_REUSE"
     },
     "ler_ec_m_integrated_systems": {
       "product": "lite",
@@ -1945,6 +1948,488 @@
         "eligible_pace_windows": 0,
         "new_pass": 0
       }
+    },
+    "sci_dep04_historical_scope_20261203": {
+      "authority": "HISTORICAL_REFERENCE_ONLY_NO_PASS_NO_REUSE",
+      "lite": {
+        "integrated_pr": 115,
+        "merge": "7c30218032ad3bca172fcb1aef5e2093daaa4ba5",
+        "tested_pr_checkout": "ae29e6e1539088696bdac1fa098e67631d92b473",
+        "pr_workflows_success": 18,
+        "canonical_ler_run": 47211411371,
+        "canonical_ler_job": 144629495803,
+        "positive": 305,
+        "unmapped": 235,
+        "native_tests_passed": 382,
+        "overlap_passed": 2,
+        "canonical_ler_artifact": 15778085360,
+        "canonical_ler_artifact_sha256": "c5f285cb2e35d71cc7a58db4cccd9812b03115c5c877b50c841a39f9b550e3fe",
+        "history_candidate": "70692d71f66db4577d87f3f4dae9131cf589082d",
+        "history_commit": "86826905b17e2170def5f267631f2f4d22da06f7",
+        "history_blob": "1d759cd95ecd9b93321fdc0dc9139c53d4e12fb8",
+        "history_run": 47211969649,
+        "history_job": 144631441232,
+        "history_artifact": 15778125357,
+        "history_artifact_sha256": "4d20b82001cfdea412bea29f40ac8c8dd17afd0a7eac726a6c1210515bb52fc3",
+        "history_ids": 67,
+        "history_positive_now": 67,
+        "history_run_metadata_verified": 15,
+        "history_regression_tests": 28,
+        "history_candidate_state": "VERIFIED_NOT_INTEGRATED",
+        "canonical_push_pending": [
+          47211411411
+        ]
+      },
+      "plus": {
+        "native_candidate": "b7792fe79b1b6c756e071a0b1782f3ef40258514",
+        "native_run": 47159744828,
+        "positive": 305,
+        "unmapped": 235,
+        "history_candidate": "c0b53e9ddc6f02079693b19908fe7dedb577b140",
+        "history_commit": "2d8b1505bb567d8c7c2f3a0b0ad77fc7cc76c7a7",
+        "history_blob": "2af4e4effdb837d5f15cc7c7f6eca5782c3c245f",
+        "history_run": 47211993535,
+        "history_job": 144631530642,
+        "history_artifact": 15777068945,
+        "history_artifact_sha256": "bbe47a3297b57806a318b3cc09f75cebe76119652824f12814f79a544400cfe1",
+        "history_ids": 67,
+        "history_positive_now": 67,
+        "history_run_metadata_verified": 20,
+        "history_regression_tests": 28,
+        "reconciled_candidate": "f2bcdb98f4060e32c4dcb55e0c36c351262bf262",
+        "reconciled_branch": "sci/dep11-reconciled-plus-20261203",
+        "pr65_status": "OPEN_NOT_UPDATED_TO_AVOID_DUPLICATE_S19",
+        "active_s19": 47152877197,
+        "parsing_01_missing_receipt": true
+      },
+      "macro": {
+        "source_ids": 3451,
+        "contractual_denominator": null,
+        "contractual_accepted_count": null,
+        "new_pass": 0,
+        "eligible_pace_windows": 0,
+        "pace_decision": "MEASURE"
+      },
+      "limitations": [
+        "historical metadata only, no raw historical logs reviewed in this intervention",
+        "new historical report ZIP metadata only; original native archive bytes reconstructed in CI",
+        "no transfer of historical PASS_SCOPED or new acceptance"
+      ]
+    },
+    "sci_dep04_layer_ui_dep06_20261203": {
+      "authority": "EVIDENCE_REVIEW_NO_PASS_NO_REUSE",
+      "lite": {
+        "merged_prs": [
+          116,
+          117
+        ],
+        "pr116_merge": "1ac02cdcd872874a616c3b93b7ea9c37fdd4af83",
+        "pr116_tested_tree": "bd2d317ebc0cc2ab557321ffb0f967d101e73491",
+        "pr116_workflows": 14,
+        "pr116_postmerge_success": 5,
+        "pr117_merge": "8c907cef5fd4c22fdbc0a2b3ccdd4f8d7bdd4a51",
+        "pr117_tested_tree": "7258d1cbe730a257a076e46c72c7b59d1c01078b",
+        "pr117_workflows": 15,
+        "canonical_ler_run": 47226898916,
+        "job": 144683460979,
+        "artifact": 15784835639,
+        "artifact_digest": "99e11cfdc7952aa2a53b0a9d85ea5744fcd9c746e3ada076f6962a011b59190b",
+        "native_passed": 382,
+        "positive": 305,
+        "unmapped": 235,
+        "historical_layer_run": 47221231955,
+        "historical_layer_job": 144663705552,
+        "historical_layer_artifact": 15780662881,
+        "historical_layer_artifact_digest": "1a850f0d1de66eab78fdfd74d59dedc37b27ff5a01c49439330dc59f420461dc",
+        "historic_cumulative_raw_logs": 5,
+        "current_witness_ids": 67,
+        "regression_tests": 32,
+        "ui_initial": {
+          "sha": "082942a3c348aab4f91ec6592daa8bc699240ce1",
+          "run": 47227261743,
+          "job": 144684740823,
+          "artifact": 15784143089,
+          "passed": 6,
+          "failed": 24,
+          "cause": "harness selector for default plain numeric span, not established product defects"
+        },
+        "ui_repair": {
+          "sha": "57fb7569ea5922ba1896b02450e8b063dbc27629",
+          "run": 47227984649,
+          "status": "WAIT"
+        },
+        "canonical_scientific_run": 47226898656,
+        "canonical_scientific_status": "WAIT"
+      },
+      "plus": {
+        "native_candidate": "e83fa3c49b035e9a19c158ea0063f73d7e07310d",
+        "native_run": 47221590201,
+        "native_job": 144664942406,
+        "native_artifact": 15782671644,
+        "native_artifact_digest": "8f81fc35d3194c9eaf68be5b3bf4722db4567262a6fcbfb86f0633e5825be62b",
+        "native_passed": 555,
+        "expected_fail": 4,
+        "positive": 305,
+        "unmapped": 235,
+        "historical_layer_run": 47221251928,
+        "historical_layer_job": 144663775319,
+        "historical_layer_artifact": 15782635976,
+        "historical_layer_artifact_digest": "568a3c17ff152d8f2ef42e9d4575bd4e388dd2a6d4bf88cbdbef8682eca7546d",
+        "historic_cumulative_raw_logs": 5,
+        "current_witness_ids": 67,
+        "regression_tests": 32,
+        "ui_initial": {
+          "sha": "7192a9bfa9ae156982d332382ebb89fbe4d4b986",
+          "run": 47227280762,
+          "job": 144684808353,
+          "artifact": 15784283314,
+          "passed": 18,
+          "failed": 12,
+          "cause": "9 harness KaTeX HTML text-order failures, 3 native literal HTTP EV-L-04 failures not yet diagnosed"
+        },
+        "ui_repair": {
+          "sha": "237e822d954b0a9a6e644042f7098e96a5641bd1",
+          "run": 47227844475,
+          "status": "WAIT"
+        },
+        "s19": {
+          "source_run": 47152877197,
+          "source_checkout": "e8c13e1b424a2ca25df9db8ef26b658c6be79636",
+          "preflight_job": 144420181298,
+          "preflight_artifact": 15750082475,
+          "preflight_artifact_digest": "9bdecc14ad23a024f0a05217b25b3e1fdf5cf2aa537ddd92be054bed18779d86",
+          "inventory": 7769,
+          "inventory_sha256": "1892f0276b7f970fd5cc0e3a9ba58bd1e98356b20bf8d707d4ab72a4348e3dc5",
+          "failed_job": 144424287403,
+          "correction": "S19_SHARD selected400 killed400 log at 16:45:45 was emitted by mocked unit test before actual pip install and native mutation run. Native progress reached about 310/7769 global progress display before shutdown; no exact per-mutant terminal receipt. Do not accept 400 or 310.",
+          "active_job": 144424296743,
+          "active_status": "WAIT",
+          "synthetic_marker_repair": "09929013e87ea1c7d9090d8501653a50fbb28893",
+          "regression_run": 47227626852,
+          "regression_job": 144686014825,
+          "regression_artifact": 15783803744,
+          "regression_artifact_digest": "48402fb0c859393ad60a67d6aa9780a78d3d8f2961a715936298db35535d21cf",
+          "unit_tests_passed": 7,
+          "score": null,
+          "historical_recovery_396_of_400_separate": true
+        }
+      },
+      "macro": {
+        "source_ids": 3451,
+        "contractual_denominator": null,
+        "contractual_accepted_count": null,
+        "new_pass": 0,
+        "eligible_pace_windows": 0,
+        "pace_decision": "MEASURE",
+        "pace_note": "Prior verified STEM08 observation empty; no new contractual window. No new local pace execution claimed."
+      },
+      "limitations": [
+        "no current structured acceptance authority granted; historical scoped decisions preserved",
+        "UI artifact metadata only; failures read from job logs",
+        "S19 native failed shard no receipt, active full run not restarted",
+        "UI candidates not integrated"
+      ]
+    },
+    "sci_campaign_policy_20261203": {
+      "authority": "OWNER_EXECUTION_POLICY_ONLY_NO_ACCEPTANCE_CHANGE",
+      "source_inventory": {
+        "all": 3451,
+        "syntax_centered": 934,
+        "other_matrices": 2517,
+        "contractual_denominator": null
+      },
+      "campaign_scope": "ALL_ELIGIBLE_FAMILIES_OR_FULL_COMPATIBLE_MATRICES",
+      "reuse": "ONLY_VERIFIED_LOCAL_EQUIVALENT_SYNTAX_EVIDENCE",
+      "regression": "IMPACT_OR_CONTRACT_REQUIRED; UNKNOWN_FAIL_CLOSED",
+      "concurrency": {
+        "preferred": 20,
+        "alternatives": [
+          12,
+          16
+        ],
+        "standard_public_runners_only": true
+      },
+      "partition_strategy": "ADAPTIVE_BY_OBSERVED_COST_AND_RISK; NO_RIGID_MICROBATCH_CAP",
+      "acceptance": "BATCH_COMPLETE_ELIGIBLE_IDS_WITH_EXISTING_AUTHORITY",
+      "s19_candidate": "62d3ee6c8f5c13ce2e57524b4bee20858ace2648",
+      "s19_active_source": 47152877197,
+      "previous_scheduler_verified_run": 47231377751,
+      "new_profile_validation": "PENDING",
+      "audit": "STEM-LECCIONES-SCI-001",
+      "new_pass": 0
+    },
+    "sci_governing_prompt_v1_3": {
+      "status": "LOCAL_OWNER_MANDATE_EFFECTIVE_COORDINATOR_PR_PENDING",
+      "prompt_path": "qa/certification/PROMPT_SCI.md",
+      "prompt_blob": "e638abace62a0cb3849995e0345453ca2a6f4c39",
+      "coordinator_candidate": "ecb5b476ea2e976bb17162bf560827aa1688f3be",
+      "coordinator_pr": 120,
+      "authority": "EXECUTION_POLICY_ONLY_NO_ACCEPTANCE_CHANGE",
+      "scope": "M1-M6",
+      "new_pass": 0
+    },
+    "sci_dep04_balanced_log_20261203": {
+      "authority": "REVIEW_ONLY_NO_PASS_NO_REUSE",
+      "mandate_blob": "e638abace62a0cb3849995e0345453ca2a6f4c39",
+      "lite": {
+        "technical_head": "ad1a49df3e1e9cbdb4e48458aeb441793854bb42",
+        "literal_candidate": "57fb7569ea5922ba1896b02450e8b063dbc27629",
+        "run": 47227984649,
+        "job": 144687243708,
+        "passed": 30,
+        "failed": 0,
+        "artifact": 15785346112,
+        "artifact_digest": "3b41e8487a93917f0de202d377b158103c72e0cfa19cc220aaf584a631a91976",
+        "decision": "REVIEW_CANDIDATE_NOT_INTEGRATED",
+        "next": "Verify candidate tree and contractual coverage; no duplicate literal diagnostic."
+      },
+      "plus": {
+        "technical_head": "3baab84066fc8c030be344acc65a817ef9442c3f",
+        "failed_candidate": "237e822d954b0a9a6e644042f7098e96a5641bd1",
+        "failed_run": 47227844475,
+        "failed_job": 144686773446,
+        "passed": 27,
+        "failed": 3,
+        "root_cause": "Flat argument regex in rewriteLogSubscriptBase does not consume balanced fractional argument; HTTP log _3((1)/(27)) produces PARSE_ERROR on desktop/tablet/mobile.",
+        "repair": "6ac1f93ed32bd36fba6499683ad93fda1730e70d",
+        "diagnostic_trigger_repair": "5184f638d2e2729b89baaeac223b1ef6e234ae98",
+        "candidate_branch": "sci/dep04-ev-l-ui-plus-20261203",
+        "isolated_helper_before": 7,
+        "isolated_helper_after": 13,
+        "isolated_helper_cases": 13,
+        "new_vitest_cases": 12,
+        "native_run": 47236774514,
+        "native_job": 144717832834,
+        "native_status": "WAIT",
+        "planner_pr": 71,
+        "planner_s25_failure": 47211251543,
+        "s25_frontend_job": 144629006488,
+        "s25_high": 1,
+        "s25_critical": 1,
+        "planner_s19_run": 47211251585,
+        "decision": "CORRECTED_CANDIDATE_NOT_INTEGRATED",
+        "next": "Inspect Vitest and real browser HTTP evidence; reconcile S25 lock and existing planner PR independently; do not merge #71 or restart equivalent S19."
+      },
+      "s19": {
+        "source_run": 47152877197,
+        "inventory": 7769,
+        "missing_receipt": "parsing-01",
+        "observed_artifacts_first_page": 27,
+        "adaptive_candidate": "62d3ee6c8f5c13ce2e57524b4bee20858ace2648",
+        "diagnostic_run": 47232696178,
+        "diagnostic_job": 144703632964,
+        "artifact": 15787755127,
+        "artifact_digest": "201aade28b317659d96f77f7da630ea19c5b35bd06bddd374f7e4e2fa902ab78",
+        "partition_profiles": {
+          "legacy": 26,
+          "adaptive": 65,
+          "conservative": 79,
+          "wide": 37
+        },
+        "target_parallel": 20,
+        "inventory_equivalence": true,
+        "mutation_executed_by_diagnostic": false,
+        "score": null,
+        "decision": "REVIEW_RECEIPTS_RECOVER_MISSING_ONLY"
+      },
+      "macro": {
+        "source_ids": 3451,
+        "contractual_denominator": null,
+        "contractual_accepted_count": null,
+        "global_percentage": null,
+        "new_pass_accredited": 0,
+        "eligible_pace_windows": 0,
+        "pace_blob": "8b478becb00e559c14966b3f3873b2869bae1b52",
+        "pace_executed_locally": true,
+        "pace_decision": "MEASURE",
+        "causal_savings": null
+      },
+      "limitations": [
+        "Local helper copied from reviewed commit diff, no local MathLive runtime.",
+        "Prior native logs reviewed; ZIP content not independently inspected in this intervention.",
+        "Candidate CI still running; no acceptance or transfer of PASS.",
+        "No definitive global filter/concurrency changes; five comparable windows still required."
+      ]
+    },
+    "sci_dep10_dispatch_provenance_20261203": {
+      "authority": "AUDIT_REPAIR_CANDIDATE_NO_ACCEPTANCE_NO_REUSE",
+      "mandate_blob": "e638abace62a0cb3849995e0345453ca2a6f4c39",
+      "scope": [
+        "SCI-DEP-10",
+        "SCI-DEP-06",
+        "SCI-DEP-04",
+        "SCI-DEP-08"
+      ],
+      "literal": {
+        "plus": {
+          "candidate": "5184f638d2e2729b89baaeac223b1ef6e234ae98",
+          "run": 47236774514,
+          "job": 144717832834,
+          "unit_passed": 33,
+          "browser_http_passed": 30,
+          "artifact": 15787868988,
+          "digest": "a358cefff4b91bacaca43dda188310b35f3b39725f667dab84c11591d84b01dc",
+          "state": "VERIFIED_FOCAL_NOT_INTEGRATED"
+        },
+        "lite": {
+          "run": 47227984649,
+          "job": 144687243708,
+          "browser_passed": 30,
+          "state": "VERIFIED_FOCAL_NOT_INTEGRATED"
+        }
+      },
+      "dispatch_provenance": {
+        "root_cause": "Selecting earliest dispatch by SHA/time may misattribute concurrent request; canonical CAS failure can lose unpublished runner receipt.",
+        "changes": [
+          "unique token per runner run/attempt/gate; exact event, SHA and distinct positive run ID",
+          "remote HEAD check immediately before dispatch",
+          "explicit RUN decision required",
+          "upload receipt before canonical persistence; retain CAS"
+        ],
+        "shared_policy_blob": "3bf4e44a6bf8eb21266fd17ef26834ec08ccbe50",
+        "shared_tests_blob": "028059fef8a1bfc82561f8eefb5f6e977ecc2fa7",
+        "local_hash_verified": true,
+        "local_tests_passed": 8,
+        "local_tests_total": 8,
+        "lite": {
+          "candidate": "2d98a109c534a72c29019873a4fc757f5c02ce1f",
+          "pr": 118,
+          "cumulative_or_other_checks": "PENDING",
+          "runs_observed": [
+            47254264158,
+            47254264132,
+            47254264182,
+            47254264155
+          ]
+        },
+        "plus": {
+          "candidate": "ad8d4826563412d96c90b3e2d8431a8a1943b45f",
+          "base_candidate": "1532f8e3aff6a9faf3886ad3caf06dfd3bdd17b9",
+          "branch": "sci/dep10-dispatch-provenance-20261203",
+          "state": "PUBLISHED_NOT_PR_TO_AVOID_DUPLICATE_S19",
+          "planner_pr": 71,
+          "planner_s19": 47211251585,
+          "planner_s25_failed": 47211251543
+        },
+        "live_dispatch_correlation_verified": false
+      },
+      "s19": {
+        "source_run": 47152877197,
+        "source_checkout": "e8c13e1b424a2ca25df9db8ef26b658c6be79636",
+        "inventory": 7769,
+        "partition_count": 26,
+        "observed_backend_shard_artifacts": 25,
+        "missing": "parsing-01",
+        "original_job": 144424287403,
+        "root_cause": "runner shutdown signal during native execution; synthetic unittest marker is not a receipt",
+        "single_job_rerun_requested": true,
+        "provider_success": true,
+        "new_job": 144777750247,
+        "status": "QUEUED",
+        "other_shards_not_requested_for_rerun": true,
+        "attempt_authority": "DIAGNOSTIC_RECOVERY_ONLY_ATTEMPT1_CONTRACT_UNCHANGED",
+        "score": null
+      },
+      "macro": {
+        "source_ids": 3451,
+        "contractual_denominator": null,
+        "contractual_accepted_count": null,
+        "global_percentage": null,
+        "new_pass_accredited": 0,
+        "eligible_pace_windows": 0,
+        "pace_decision": "MEASURE",
+        "causal_savings": null
+      },
+      "next": "Verify Lite PR118 checks and real token/receipt path without duplicating valid gates; recover S19 parsing-01 receipt, confirm exact campaign identity and terminal union, obtain required adjudication; reconcile Plus candidate with #68/#71 and S25 without restarting active campaign; maintain audit focus.",
+      "limitations": [
+        "Native dispatch token path and durable artifact on CAS race not yet exercised end to end.",
+        "Local eight tests are common identical blobs, not 16 independent tests.",
+        "Artifact metadata inspected; ZIP content not independently reviewed.",
+        "No fresh comparable acceptance window; no new PASS or productivity claim."
+      ]
+    },
+    "sci_dep04_dep06_recovery_20261204": {
+      "authority": "RECOVERY_AND_INTEGRATION_OBSERVATION_NO_ACCEPTANCE",
+      "lite": {
+        "pr": 119,
+        "merge": "ed8a1c7a860d38d93525a1caf233bff7aa15e6c0",
+        "tested_checkout": "e5439a17a1de684c8fcf51ea6d3c14cb1ee33994",
+        "candidate": "4a7bba9b8532e4aac3e6781b70ec496fdc2e1f08",
+        "pr_checks_success": 13,
+        "run": 47281739825,
+        "artifact": 15814789109,
+        "receipt_count": 30,
+        "postmerge_runs": [
+          47283356009,
+          47283356032,
+          47283356048,
+          47283356091
+        ],
+        "postmerge_status": "QUEUED_AT_CUT"
+      },
+      "plus": {
+        "ui_candidate": "3edca6ddda21d3a5e8fb3787d789fd3c0a24a668",
+        "run": 47281822295,
+        "artifact": 15815382975,
+        "receipt_count": 30,
+        "pr72": 72,
+        "focused_run": 47282177283,
+        "focused_job": 144870663330,
+        "focused_status": "IN_PROGRESS",
+        "s25_run": 47282177307,
+        "s25_status": "SUCCESS_CANDIDATE_ONLY"
+      },
+      "s19": {
+        "source_run": 47152877197,
+        "recovery_run": 47282555778,
+        "checkout": "e8c13e1b424a2ca25df9db8ef26b658c6be79636",
+        "inventory_sha256": "1892f0276b7f970fd5cc0e3a9ba58bd1e98356b20bf8d707d4ab72a4348e3dc5",
+        "original_receipts": 25,
+        "original_observed": 7369,
+        "new_receipts": 8,
+        "new_observed": 160,
+        "indices": [
+          1,
+          3,
+          6,
+          7,
+          8,
+          11,
+          12,
+          15
+        ],
+        "artifacts": [
+          15815444831,
+          15816806399,
+          15815359567,
+          15817110418,
+          15815694728,
+          15816655295,
+          15815484582,
+          15815854135
+        ],
+        "observed": 7529,
+        "remaining": 240,
+        "counts": {
+          "killed": 3692,
+          "survived": 3824,
+          "no tests": 8,
+          "timeout": 5
+        },
+        "failed_chunk": 0,
+        "failed_job": 144871497147,
+        "failed_reason": "Shutdown signal during native Mutmut after successful full identity validation; no receipt",
+        "reconciler_candidate": "d336065688d65bad65f308e8f4cf7c5228e47e5e",
+        "reconciler_validation": "CODE_PUBLISHED; independent local ZIP union checked; new module not yet directly executed",
+        "acceptance": "REVIEW_REQUIRED"
+      },
+      "macro": {
+        "source_ids": 3451,
+        "contractual_denominator": null,
+        "contractual_accepted_count": null,
+        "new_pass_accredited": 0
+      },
+      "next": "Verify Lite post-merge runs and reconcile DEP10 PR118 against new base; collect exact S19 recovery receipts and diagnose only unresolved chunks, validate reconciler directly; inspect focused S19 PR72 and consolidate Plus candidates without mixing mutation universes."
     }
   },
   "pending_tr324_v2": {

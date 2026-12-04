@@ -1,6 +1,8 @@
-# Política operativa vigente v2.0
+> **Mandato rector SCI v1.3, vigente por decisión del responsable (2026-12-03).** Leer [PROMPT_SCI.md](PROMPT_SCI.md) primero. M1–M6 gobiernan la ejecución y exigen adaptar este instrumento, sus pruebas y workflows a los criterios mandatorios, sin alterar autoridad científica ni hechos de GitHub. Las cuotas, orden serial de ejecución, límites y ejemplos históricos incompatibles quedan expresamente sustituidos; conservar orden contractual de cierre, gates y criterios sustantivos. No confundir reutilización con PASS nuevo.
 
-Leer [SYSTEM_V2.md](SYSTEM_V2.md) y EXECUTION_PROTOCOL.md antes de continuar. La política P0–P3 de familias, lotes adaptativos y cola elegible prevalece sobre cuotas de 80 y selección serial históricas. Conservar contratos, gates y bloqueos. El piloto `certification-batch-v2` genera observaciones por ID, no certificación automática. Verificar corridas y evidencias antes de aceptar; mantener el runner histórico para gates.
+# Política operativa subordinada al mandato SCI v1.3
+
+Leer [SYSTEM_V2.md](SYSTEM_V2.md) y EXECUTION_PROTOCOL.md antes de continuar. La política P0–P3 de familias, lotes adaptativos y cola elegible prevalece sobre cuotas de 80 y selección serial históricas. Conservar contratos, gates y bloqueos. El piloto `certification-batch-v2` genera observaciones por ID, no certificación automática. Verificar corridas y evidencias antes de aceptar; adaptar el runner y gates técnicos al mandato sin reducir obligaciones de aceptación.
 
 # Prompt único permanente de continuidad — Precision Lab Certification
 

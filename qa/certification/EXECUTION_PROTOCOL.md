@@ -1,10 +1,12 @@
+> **Mandato rector SCI v1.3, vigente por decisión del responsable (2026-12-03).** Leer [PROMPT_SCI.md](PROMPT_SCI.md) primero. M1–M6 gobiernan la ejecución y exigen adaptar este instrumento, sus pruebas y workflows a los criterios mandatorios, sin alterar autoridad científica ni hechos de GitHub. Las cuotas, orden serial de ejecución, límites y ejemplos históricos incompatibles quedan expresamente sustituidos; conservar orden contractual de cierre, gates y criterios sustantivos. No confundir reutilización con PASS nuevo.
+
 # Execution Protocol — Precision Lab Certification
 
 ## Objetivo
 Certificar Lite y Plus con evidencia reproducible, acumulativa y comparable, separando fallos reales de producto de fallos de harness/oráculo.
 
 ## Reglas obligatorias
-- Ejecutar y cerrar los bloques en orden.
+- Ejecutar familias independientes en paralelo; mantener el orden contractual de cierre cuando sea exigible.
 - Diagnosticar raíz antes de modificar producto.
 - Un fallo de serialización equivalente de MathLive no es un fallo matemático.
 - Un fallo de harness/oráculo no autoriza cambios al motor.
@@ -73,11 +75,11 @@ Las filas de matriz cuyo resultado se documenta con `\approx` (EV-D-08 en adelan
 5. Una fila `\approx` nunca relaja el oráculo de una fila exacta ni autoriza sustituir formas exactas por decimales.
 
 
-## Política operativa de lotes de certificación — 80 casos (2026-11-23)
+## Política histórica de lotes — sustituida por M2 (2026-12-03)
 
 Esta política, autorizada por el responsable, define la escala de trabajo sin modificar contratos matemáticos, criterios de aceptación, orden de dependencias ni las restricciones de seguridad. Aplica a Lite y Plus y a toda sesión o ejecutor futuro.
 
-1. **Unidad y meta.** Un caso es una fila con identificador único dentro de una matriz fuente congelada. La meta de cada ciclo técnico completo es abordar 80 casos distintos; 60 es umbral operativo orientativo, no requisito para inventar trabajo ni declarar éxito. Si la complejidad, una falla, capacidad, evidencia pendiente, fin de matriz o tiempo impide alcanzar el umbral, conservar los resultados reales, explicar causa y proseguir de forma viable. Agrupar por sección o capacidad y, al cerrar una matriz, completar con la siguiente solo si respeta dependencias y contratos. Evitar commits por caso.
+1. **Unidad y meta.** Un caso es una fila con identificador único dentro de una matriz fuente congelada. La meta vigente es ejecutar la totalidad de familias elegibles de una o varias matrices compatibles, sin cuota de 80/60 ni máximo arbitrario. Si la complejidad, una falla, capacidad, evidencia pendiente, fin de matriz o tiempo impide alcanzar el umbral, conservar los resultados reales, explicar causa y proseguir de forma viable. Agrupar por sección o capacidad y, al cerrar una matriz, completar con la siguiente solo si respeta dependencias y contratos. Evitar commits por caso.
 2. **Reconciliación inicial, obligatoria y progresiva.** Antes de asignar un lote, consultar en ambos repositorios HEAD, `continuity.json`, `CURRENT_STATE.md`, `EXECUTION_LOG.md`, contratos, matrices congeladas y los runs/jobs/logs vigentes. Hay nueve fuentes y un inventario preliminar de 3451 identificadores únicos por matriz: IN625 625; IN309 309; AS114 114; AS229 229; TR324 324; LER 540; MV153 153; EDCX 638; GR519 519. Los identificadores repetidos dentro de una matriz no suman dos casos; ejercicios en matrices distintas se mantienen separados hasta comprobar equivalencia. Este inventario no atribuye resultados ni cierres. Reconstruir de manera incremental el estado por fila desde evidencia auténtica; si faltan datos, marcar DESCONOCIDO/PENDIENTE, no PASS. Registrar cobertura del lote y progreso por matriz antes de afirmar porcentajes o estimar corridas restantes. No esperar al inventario perfecto para desarrollar casos independientes.
 3. **Tablero y trazabilidad por caso.** Registrar para cada `(matriz, ID)` fuente y hash; estado (PENDIENTE, EN_CURSO, PASS, PASS_SCOPED, FAIL, BLOCKED, MANUAL o REVIEW); canal y dominio, oráculo, prueba, producto y SHA, workflow/run/job y enlace, ejecución real o reutilización con fuente, y evidencia faltante. Mantener Lite y Plus por separado. La disponibilidad de una prueba o un workflow verde no equivale a una fila certificada. Versionar el índice como documento o datos adecuados y conservar el historial; no reemplazar registros históricos con resultados incompletos. El tablero no puede alterar fixtures, aceptación ni guardias para conseguir verde.
 4. **Preparación del lote.** Reutilizar parser y cobertura existentes de sintaxis cuando aplique, después de verificar fuente, canal, dominio y huellas; esa cobertura no demuestra por sí sola resultados matemáticos. Agrupar pruebas parametrizadas con aserciones matemáticas independientes, valores y signos, dominios, límites, controles negativos y metamórficos pertinentes. Una comparación de texto o LaTeX sola no demuestra equivalencia. Validar igualdad simbólica independiente o numérica con tolerancia justificada y muestras seguras; comprobar comportamiento observable, canal original y paridad cuando los contratos lo exijan. Mantener pruebas específicas de regresión ante fallos reales.
