@@ -13,6 +13,8 @@ SOURCE = 47152877197
 RECOVERY = "47282555778"
 RESIDUAL = "47285398133"
 CHUNK4 = "47290835002"
+FINAL20 = "47298826964"
+FINAL_PARENTS = [(47285398133,2,144881030976,10),(47285398133,3,144881031013,15),(47290835002,1,144899334662,85),(47285398133,5,144881031004,105)]
 FAILED_PARENTS = {0: 144871497147, 5: 144871497236}
 TARGET = "e8c13e1b424a2ca25df9db8ef26b658c6be79636"
 DIGEST = "1892f0276b7f970fd5cc0e3a9ba58bd1e98356b20bf8d707d4ab72a4348e3dc5"
@@ -37,7 +39,7 @@ def read(path, member):
         require(len(names) == 1, "missing/duplicate "+member)
         return json.loads(z.read(names[0]), object_pairs_hook=unique)
 
-def reconcile(pf, prior, recovery, residual=(), chunk4=()):
+def reconcile(pf, prior, recovery, residual=(), chunk4=(), final20=()):
     identity, plan = pf["identity"], pf["partitions"]
     require(pf["acceptance"] == "PREFLIGHT_ONLY" and identity["checkout"] == TARGET and identity["mutmut"] == "3.8.0" and identity["python"] == "3.12.16", "wrong preflight identity")
     names = [k for group in plan.values() for k in group]
@@ -86,9 +88,20 @@ def reconcile(pf, prior, recovery, residual=(), chunk4=()):
         offset = 80 + 5*i
         inspect(row, missing[offset:offset+5])
         chunk4_indices.add(i)
+    final_indices = set()
+    for row in final20:
+        require(row["schema"] == 1 and row["authority"] == "RECOVERY_ONLY_NO_PASS" and row["source_run"] == SOURCE and row["source_job"] == 144777750247 and row["parent_shard"] == "parsing-01" and row["recovery_run"] == FINAL20 and row["recovery_attempt"] == "1", "wrong final20 provenance")
+        i = row["index"]
+        require(type(i) is int and 0 <= i < 20 and i not in final_indices, "invalid/duplicate final20 index")
+        run,parent,job,offset = FINAL_PARENTS[i//5]
+        offset += i % 5
+        require(row["parent_recovery_run"] == run and row["parent_recovery_index"] == parent and row["parent_recovery_failed_job"] == job and row["original_offset"] == offset, "wrong final20 parent/offset")
+        require(parent not in (residual_indices if run == int(RESIDUAL) else chunk4_indices), "final20 parent already recovered")
+        inspect(row, missing[offset:offset+1])
+        final_indices.add(i)
     remaining = sorted(universe-combined.keys())
     require(set(remaining) == set(missing)-combined.keys(), "unexpected uncovered names")
-    return {"authority":"REVIEW_REQUIRED_NO_PASS","source_run":SOURCE,"recovery_run":RECOVERY,"identity":identity,"inventory_sha256":DIGEST,"total":7769,"observed":len(combined),"counts":dict(Counter(combined.values())),"completed_indices":sorted(indices),"residual_run":RESIDUAL,"residual_indices":sorted(residual_indices),"chunk4_run":CHUNK4,"chunk4_indices":sorted(chunk4_indices),"remaining_names":remaining,"status":"EXECUTION_COMPLETE_NOT_ACCEPTANCE" if not remaining else "RECOVERY_INCOMPLETE_NO_PASS","mutants":combined}
+    return {"authority":"REVIEW_REQUIRED_NO_PASS","source_run":SOURCE,"recovery_run":RECOVERY,"identity":identity,"inventory_sha256":DIGEST,"total":7769,"observed":len(combined),"counts":dict(Counter(combined.values())),"completed_indices":sorted(indices),"residual_run":RESIDUAL,"residual_indices":sorted(residual_indices),"chunk4_run":CHUNK4,"chunk4_indices":sorted(chunk4_indices),"final20_run":FINAL20,"final20_indices":sorted(final_indices),"remaining_names":remaining,"status":"EXECUTION_COMPLETE_NOT_ACCEPTANCE" if not remaining else "RECOVERY_INCOMPLETE_NO_PASS","mutants":combined}
 
 def main():
     p = argparse.ArgumentParser()
@@ -97,9 +110,10 @@ def main():
     p.add_argument("--recovery", type=Path, nargs="*", default=[])
     p.add_argument("--residual", type=Path, nargs="*", default=[])
     p.add_argument("--chunk4", type=Path, nargs="*", default=[])
+    p.add_argument("--final20", type=Path, nargs="*", default=[])
     p.add_argument("--output", type=Path, required=True)
     a = p.parse_args()
-    result = reconcile(read(a.preflight,"preflight.json"),[read(f,"shard.json") for f in a.prior],[read(f,"recovery.json") for f in a.recovery],[read(f,"recovery.json") for f in a.residual],[read(f,"recovery.json") for f in a.chunk4])
+    result = reconcile(read(a.preflight,"preflight.json"),[read(f,"shard.json") for f in a.prior],[read(f,"recovery.json") for f in a.recovery],[read(f,"recovery.json") for f in a.residual],[read(f,"recovery.json") for f in a.chunk4],[read(f,"recovery.json") for f in a.final20])
     a.output.write_text(json.dumps(result,sort_keys=True,indent=2)+"\n")
     print(json.dumps({k:v for k,v in result.items() if k not in {"mutants","remaining_names"}},sort_keys=True))
 if __name__ == "__main__":
