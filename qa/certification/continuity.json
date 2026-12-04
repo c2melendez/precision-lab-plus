@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": 681,
+  "revision": 682,
   "repository": "c2melendez/precision-lab-plus",
   "canonical_branch": "qa/syntax-audit-in625-a1",
   "technical_baseline_sha": "fe90cd2729a09fabfe7a2d5a22223902b20cd496",
@@ -34,7 +34,7 @@
   "next_action": {
     "id": "SCI-AUDIT-MANDATE-V1-3-IMPLEMENTATION",
     "status": "IN_PROGRESS",
-    "action": "Collect exact 20 final native receipts and validate extended union; review fresh S25 and CL/GR focused repair, reconcile narrow candidate with current canonical HEAD, preserve active S19 campaigns; adjudicate source scope without transferring PASS."
+    "action": "Inspect bounded diagnostic and close only remaining 3 exact mutants under comparable identity; verify both active S19 campaigns, reconcile consolidated Plus 3364dd2 against latest canonical docs, fresh required controls before merge. Advance eligible adjudication; preserve all gates and no transferred PASS."
   },
   "blockers": [
     {
@@ -77,7 +77,7 @@
     "qa/certification/GLOBAL_CERTIFICATION_DASHBOARD.md",
     "qa/certification/BATCH_80_01.md"
   ],
-  "updated_utc": "2026-12-04T08:37:35Z",
+  "updated_utc": "2026-12-04T09:07:59Z",
   "evidence": {
     "cumulative": {
       "gate": "cumulative",
@@ -2599,6 +2599,78 @@
         "live_dispatch_verified": false
       },
       "next": "Collect exact 20 final native receipts and validate extended union; review fresh S25 and CL/GR focused repair, reconcile narrow candidate with current canonical HEAD, preserve active S19 campaigns; adjudicate source scope without transferring PASS."
+    },
+    "sci_dep06_7766_verified_repairs_20261204": {
+      "authority": "AUDIT_RECOVERY_REPAIR_NO_ACCEPTANCE",
+      "s19": {
+        "source_run": 47152877197,
+        "source_checkout": "e8c13e1b424a2ca25df9db8ef26b658c6be79636",
+        "observed": 7766,
+        "inventory": 7769,
+        "counts": {
+          "killed": 3861,
+          "survived": 3882,
+          "no tests": 14,
+          "timeout": 9
+        },
+        "missing": 3,
+        "missing_names": [
+          "app.services.parsing.x__expand_sqrt_tokens__mutmut_10",
+          "app.services.parsing.x__expand_sqrt_tokens__mutmut_72",
+          "app.services.parsing.x__expand_sqrt_tokens__mutmut_91"
+        ],
+        "new_receipts": 17,
+        "final_run": 47298826964,
+        "terminal_failed_job": 144925082876,
+        "closing_jobs": [
+          144925082873,
+          144925082891
+        ],
+        "audit_commit": "1303047277bfc36efa2665a5706365d4ebe681e5",
+        "audit_run": 47303551206,
+        "audit_artifact": 15824677530,
+        "audit_digest": "d9005081490328fe38c0353d905f3182de8101b03acb059a7a64664ba5e165a2",
+        "audit_status": "SUCCESS; published reconciler executed natively; 68 provider ZIP SHA256 independently matched",
+        "diagnostic_commit": "e05e61ef83ea0c89cd10718c3053879739597f7b",
+        "diagnostic_run": 47303665316,
+        "diagnostic_authority": "DIAGNOSTIC_ONLY_NO_RECOVERY_NO_PASS",
+        "diagnostic_status": "IN_PROGRESS",
+        "focused_run": 47282177283,
+        "pr73_mutation": 47290759375
+      },
+      "plus": {
+        "pr73": 73,
+        "original_candidate": "8d79bb31476b806ab5bb3e6ad83bbce21b7020aa",
+        "s25_candidate": "f5940b1ca1d5364ce86fb2e6db3b2002f01a91f4",
+        "s25_run": 47298897210,
+        "s25_status": "SUCCESS_CANDIDATE_ONLY",
+        "audit_artifact": 15823847654,
+        "digest": "d45467597adca7de8331fb7b202f1845130bbc815ddfa2d934db78c1d92665e3",
+        "critical": 0,
+        "high": 0,
+        "moderate": 9,
+        "cl_gr_candidate": "3364dd2c8a5fb632c48311d966cfd430054c11b1",
+        "cl_gr_run": 47299089243,
+        "cl_gr_job": 144925818897,
+        "junit_artifact": 15822303707,
+        "junit_digest": "7abd5217f6f1e4cb6a92d0b5434d7cca36a525d8635923ad7f59a84bc997e15d",
+        "tests": 262,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "cl_gr_seven": "SUCCESS_NATIVE",
+        "candidate_files": 11,
+        "canonical_delta": "documentation only; no overlaps",
+        "consolidation": "WAIT active S19 before moving candidate/PR; no redundant run"
+      },
+      "macro": {
+        "source_ids": 3451,
+        "contractual_denominator": null,
+        "accepted": null,
+        "new_pass": 0,
+        "eligible_pace_windows": 0
+      },
+      "next": "Inspect bounded diagnostic and close only remaining 3 exact mutants under comparable identity; verify both active S19 campaigns, reconcile consolidated Plus 3364dd2 against latest canonical docs, fresh required controls before merge. Advance eligible adjudication; preserve all gates and no transferred PASS."
     }
   },
   "pending_tr324_v2": {
