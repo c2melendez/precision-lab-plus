@@ -218,26 +218,8 @@ jobs:
           set +e
           if [ "$SCOPE" = "focused" ]; then
             # Keep this test-only commit targeted; SG28 runtime stays outside this scope.
-            mutmut run \
-              "app.services.solve_service.x__absolute_value_cases_result__mutmut_*" \
-              "app.services.solve_service.x__arctan_sum_quarter_pi_result__mutmut_*" \
-              "app.services.solve_service.x__arccot_two_pi_thirds_result__mutmut_*" \
-              "app.services.solve_service.x__radical_cases_result__mutmut_*" \
-              "app.services.solve_service.x__real_mixed_result__mutmut_*" \
-              "app.services.solve_service.x__bounded_mixed_interval_result__mutmut_*" \
-              "app.services.solve_service.x__rational_domain_result__mutmut_*" \
-              "app.services.solve_service.x__absolute_value_steps__mutmut_*" \
-              "app.services.solve_service.x__absolute_value_equidistance_steps__mutmut_*" \
-              "app.services.solve_service.x__domain_step__mutmut_*" \
-              "app.services.solve_service.x__real_radical_value__mutmut_*" \
-              "app.services.parsing.x_validate_g3_structure__mutmut_*" \
-              "app.services.parsing.x_parse_inequality_tree__mutmut_*" \
-              "app.services.parsing.x_parse_chained_inequalities__mutmut_*" \
-              "app.services.parsing.x_permutation_alias_args__mutmut_*" \
-              "app.services.parsing.x_symbolic_pair_binomial_variable__mutmut_*" \
-              "app.services.parsing.x_symbolic_identity_sum_bound__mutmut_*" \
-              "app.routers.evaluate.x__evaluate_impl__mutmut_*" \
-              "app.routers.evaluate.x__render_evaluate_presentation__mutmut_*"
+            mapfile -t patterns < ../qa/s19/focused_patterns.txt
+            mutmut run "${patterns[@]}"
           else
             mutmut run \
               "app.services.parsing*" \
@@ -247,6 +229,12 @@ jobs:
               "app.schemas.responses*"
           fi
           rc=$?
+          mutmut results --all true > ../reports/s19/mutmut-results-all.txt
+          export_rc=$?
+          if [ "$export_rc" -ne 0 ]; then exit "$export_rc"; fi
+          python ../qa/s19/focused_receipt.py ../reports/s19/mutmut-results-all.txt ../qa/s19/focused_patterns.txt "$rc" ../reports/s19/focused-receipt.json
+          verify_rc=$?
+          if [ "$verify_rc" -ne 0 ]; then exit "$verify_rc"; fi
           mutmut results > ../reports/s19/mutmut-results.txt 2>&1
           for status in survived timeout; do
             report="../reports/s19/mutmut-${status}.txt"
