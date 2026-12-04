@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": 678,
+  "revision": 679,
   "repository": "c2melendez/precision-lab-plus",
   "canonical_branch": "qa/syntax-audit-in625-a1",
   "technical_baseline_sha": "fe90cd2729a09fabfe7a2d5a22223902b20cd496",
@@ -34,7 +34,7 @@
   "next_action": {
     "id": "SCI-AUDIT-MANDATE-V1-3-IMPLEMENTATION",
     "status": "IN_PROGRESS",
-    "action": "Enforce M1–M6 in actual runner, campaign scope and test harness; reconcile wide scientific result campaigns and reviewed syntax receipts; consolidate control-plane/observer and S19 adaptive candidates without restarting active run or lowering gates. Measure net acceptance across macro scope."
+    "action": "Verify Lite post-merge runs and reconcile DEP10 PR118 against new base; collect exact S19 recovery receipts and diagnose only unresolved chunks, validate reconciler directly; inspect focused S19 PR72 and consolidate Plus candidates without mixing mutation universes."
   },
   "blockers": [
     {
@@ -77,7 +77,7 @@
     "qa/certification/GLOBAL_CERTIFICATION_DASHBOARD.md",
     "qa/certification/BATCH_80_01.md"
   ],
-  "updated_utc": "2026-12-04T02:47:06Z",
+  "updated_utc": "2026-12-04T06:44:06Z",
   "evidence": {
     "cumulative": {
       "gate": "cumulative",
@@ -2347,6 +2347,89 @@
         "Artifact metadata inspected; ZIP content not independently reviewed.",
         "No fresh comparable acceptance window; no new PASS or productivity claim."
       ]
+    },
+    "sci_dep04_dep06_recovery_20261204": {
+      "authority": "RECOVERY_AND_INTEGRATION_OBSERVATION_NO_ACCEPTANCE",
+      "lite": {
+        "pr": 119,
+        "merge": "ed8a1c7a860d38d93525a1caf233bff7aa15e6c0",
+        "tested_checkout": "e5439a17a1de684c8fcf51ea6d3c14cb1ee33994",
+        "candidate": "4a7bba9b8532e4aac3e6781b70ec496fdc2e1f08",
+        "pr_checks_success": 13,
+        "run": 47281739825,
+        "artifact": 15814789109,
+        "receipt_count": 30,
+        "postmerge_runs": [
+          47283356009,
+          47283356032,
+          47283356048,
+          47283356091
+        ],
+        "postmerge_status": "QUEUED_AT_CUT"
+      },
+      "plus": {
+        "ui_candidate": "3edca6ddda21d3a5e8fb3787d789fd3c0a24a668",
+        "run": 47281822295,
+        "artifact": 15815382975,
+        "receipt_count": 30,
+        "pr72": 72,
+        "focused_run": 47282177283,
+        "focused_job": 144870663330,
+        "focused_status": "IN_PROGRESS",
+        "s25_run": 47282177307,
+        "s25_status": "SUCCESS_CANDIDATE_ONLY"
+      },
+      "s19": {
+        "source_run": 47152877197,
+        "recovery_run": 47282555778,
+        "checkout": "e8c13e1b424a2ca25df9db8ef26b658c6be79636",
+        "inventory_sha256": "1892f0276b7f970fd5cc0e3a9ba58bd1e98356b20bf8d707d4ab72a4348e3dc5",
+        "original_receipts": 25,
+        "original_observed": 7369,
+        "new_receipts": 8,
+        "new_observed": 160,
+        "indices": [
+          1,
+          3,
+          6,
+          7,
+          8,
+          11,
+          12,
+          15
+        ],
+        "artifacts": [
+          15815444831,
+          15816806399,
+          15815359567,
+          15817110418,
+          15815694728,
+          15816655295,
+          15815484582,
+          15815854135
+        ],
+        "observed": 7529,
+        "remaining": 240,
+        "counts": {
+          "killed": 3692,
+          "survived": 3824,
+          "no tests": 8,
+          "timeout": 5
+        },
+        "failed_chunk": 0,
+        "failed_job": 144871497147,
+        "failed_reason": "Shutdown signal during native Mutmut after successful full identity validation; no receipt",
+        "reconciler_candidate": "d336065688d65bad65f308e8f4cf7c5228e47e5e",
+        "reconciler_validation": "CODE_PUBLISHED; independent local ZIP union checked; new module not yet directly executed",
+        "acceptance": "REVIEW_REQUIRED"
+      },
+      "macro": {
+        "source_ids": 3451,
+        "contractual_denominator": null,
+        "contractual_accepted_count": null,
+        "new_pass_accredited": 0
+      },
+      "next": "Verify Lite post-merge runs and reconcile DEP10 PR118 against new base; collect exact S19 recovery receipts and diagnose only unresolved chunks, validate reconciler directly; inspect focused S19 PR72 and consolidate Plus candidates without mixing mutation universes."
     }
   },
   "pending_tr324_v2": {
