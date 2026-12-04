@@ -363,19 +363,36 @@ function rewriteHyperbolicInverses(ascii: string): string {
 
 
 
-function rewriteLogSubscriptBase(ascii: string): string {
+export function rewriteLogSubscriptBase(ascii: string): string {
+  function group(text: string, start: number): { value: string; end: number } | undefined {
+    if (text[start] !== "(") return undefined;
+    let depth = 0;
+    for (let i = start; i < text.length; i++) {
+      if (text[i] === "(") depth++;
+      else if (text[i] === ")" && --depth === 0) {
+        const value = text.slice(start + 1, i).trim();
+        return value ? { value, end: i + 1 } : undefined;
+      }
+    }
+    return undefined;
+  }
   let result = ascii;
-  // MathLive/Compute Engine puede serializar \\log_{2}(8) como
-  // "log _2(8)" o "log _(2)(8)". Normalizamos ambas formas al
-  // contrato explícito del backend: log(argumento,base).
-  result = result.replace(
-    /\blog\s*_\s*\(\s*([^()]+?)\s*\)\s*\(\s*([^()]+?)\s*\)/g,
-    "log($2,$1)",
-  );
-  result = result.replace(
-    /\blog\s*_\s*([A-Za-z0-9.+\-*/^]+)\s*\(\s*([^()]+?)\s*\)/g,
-    "log($2,$1)",
-  );
+  // Work inside-out so nested explicit-base logarithms remain compositional.
+  const matches = Array.from(ascii.matchAll(/\blog\s*_\s*/g)).reverse();
+  for (const match of matches) {
+    const start = match.index!;
+    const baseStart = start + match[0].length;
+    const atom = /^[A-Za-z0-9.+\-*/^]+/.exec(result.slice(baseStart));
+    const base = result[baseStart] === "("
+      ? group(result, baseStart)
+      : atom ? { value: atom[0], end: baseStart + atom[0].length } : undefined;
+    if (!base) continue;
+    let argStart = base.end;
+    while (/\s/.test(result[argStart] ?? "")) argStart++;
+    const arg = group(result, argStart);
+    if (!arg) continue;
+    result = result.slice(0, start) + "log(" + arg.value + "," + base.value + ")" + result.slice(arg.end);
+  }
   return result;
 }
 
