@@ -1,0 +1,176 @@
+name: SCI S19 staged generation and monitored native residual pilot
+on:
+  push:
+    branches: [sci/s19-final-20-exact-20261204]
+    paths: ['.github/workflows/s19-residual-staged-memory-pilot.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  recover:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      max-parallel: 1
+      matrix:
+        index: [1]
+    env:
+      GH_TOKEN: ${{ github.token }}
+      CORS_ORIGINS: http://localhost:5173
+      PYTHONUNBUFFERED: '1'
+      TARGET_INDEX: ${{ matrix.index }}
+      AS_LIMIT_BYTES: '8589934592'
+      MIN_AVAILABLE_KIB: '2097152'
+    steps:
+      - name: Verify causal diagnostic and absence of terminal recovery
+        run: |
+          python - <<'PY'
+          import json,os,subprocess
+          repo=os.environ["GITHUB_REPOSITORY"]
+          def get(run,path=""):
+              return json.loads(subprocess.check_output(["gh","api",f"repos/{repo}/actions/runs/{run}{path}"]))
+          for n,conclusion in [(47473479874,"success"),(47471526269,"failure"),(47460247059,"failure"),(47480072116,"failure")]:
+              run=get(n)
+              assert run["status"]=="completed" and run["conclusion"]==conclusion and run["run_attempt"]==1
+          assert {a["id"] for a in get(47473479874,"/artifacts?per_page=100")["artifacts"] if not a["expired"]}=={15912114448,15913465134}
+          assert {a["id"] for a in get(47460247059,"/artifacts?per_page=100")["artifacts"] if not a["expired"]}=={15906861508,15906134463,15907090837}
+          assert {a["id"] for a in get(47471526269,"/artifacts?per_page=100")["artifacts"] if not a["expired"]}=={15912022943}
+          assert {a["id"] for a in get(47480072116,"/artifacts?per_page=100")["artifacts"] if not a["expired"]}=={15916345658,15915757936,15914669723}
+          PY
+      - uses: actions/checkout@v4
+        with:
+          ref: e8c13e1b424a2ca25df9db8ef26b658c6be79636
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12.16'
+      - working-directory: backend
+        run: pip install -r requirements.txt -r requirements-qa.txt mutmut==3.8.0 idna==3.20
+      - uses: actions/download-artifact@v4
+        with:
+          name: s19-backend-preflight
+          run-id: 47152877197
+          github-token: ${{ github.token }}
+          path: historical
+      - uses: actions/download-artifact@v4
+        with:
+          name: sci-s19-bounded-function-diagnostic-only
+          run-id: 47473479874
+          github-token: ${{ github.token }}
+          path: causal
+      - name: Establish identity and verify all original tests under resource bound
+        working-directory: backend
+        run: |
+          mkdir -p ../bounded-native
+          python - <<'PY'
+          import json,os,sys
+          from pathlib import Path
+          sys.path.insert(0,"../qa/s19")
+          from shard_mutmut import identity,load_preflight,require
+          pf,inv,plan=load_preflight(Path("../historical"),identity())
+          d=json.loads(Path("../causal/identity.json").read_text())
+          calls=json.loads(Path("../causal/calls.json").read_text())
+          require(d["identity"]==identity() and d["inventory_sha256"]==pf["inventory_sha256"] and len(inv)==7769 and len(calls)==32,"causal identity drift")
+          names=[plan["parsing-01"][i] for i in (14,85,106)]
+          require(names==d["names"],"residual drift")
+          for name,value in zip(names,["2+3","√2.5","√x"]):
+              a=[x for x in calls if x["function"]==name.rsplit(".",1)[1] and x["case"]==value]
+              require(len(a)==1 and ("MEMORY_LIMIT" in a[0]["stdout"] or "MemoryError" in a[0]["stderr"]),"missing causal observation")
+          i=int(os.environ["TARGET_INDEX"])
+          require(i in range(3) and os.environ["GITHUB_RUN_ATTEMPT"]=="1","wrong target or attempt")
+          out=Path("../bounded-native")
+          record={"authority":"RESOURCE_BOUNDED_NATIVE_REVIEW_ONLY","identity":identity(),"inventory_sha256":pf["inventory_sha256"],"source_run":47152877197,"causal_run":47473479874,"previous_run":47460247059,"run":os.environ["GITHUB_RUN_ID"],"attempt":1,"index":i,"target":names[i],"witness":pf["witness"],"address_space_limit_bytes":int(os.environ["AS_LIMIT_BYTES"]),"max_children":1,"historical_union_eligible":False,"failed_bounded_run":47480072116,"generation_limit":"original_unmodified","min_available_kib":int(os.environ["MIN_AVAILABLE_KIB"])}
+          (out/"preconditions.json").write_text(json.dumps(record,indent=2))
+          print(json.dumps(record))
+          PY
+          prlimit --as="$AS_LIMIT_BYTES" -- pytest -q --disable-warnings tests/test_parsing.py tests/test_evaluate.py tests/test_solve.py tests/test_exhaustive_module13_security.py
+      - name: Native control with original unbounded generation preflight
+        working-directory: backend
+        run: |
+          python ../qa/s19/shard_mutmut.py preflight ../bounded-native/preflight
+          python - <<'PY'
+          import hashlib,json,sys,subprocess
+          from pathlib import Path
+          sys.path.insert(0,"../qa/s19")
+          from shard_mutmut import identity,load_preflight,require
+          out=Path("../bounded-native")
+          r=json.loads((out/"preconditions.json").read_text())
+          old,expected,plan=load_preflight(Path("../historical"),identity())
+          fresh,actual,p=load_preflight(out/"preflight",identity())
+          require(old==fresh and actual==expected and plan==p and fresh["status"]=="killed","bounded witness/inventory drift")
+          source=Path("mutants/app/services/parsing.py")
+          d=json.loads(Path("../causal/identity.json").read_text())
+          require(hashlib.sha256(source.read_bytes()).hexdigest()==d["generated_sha256"],"generated code drift")
+          diff=subprocess.check_output(["mutmut","show",r["target"]],text=True,timeout=30)
+          require(bool(diff.strip()),"missing native diff")
+          (out/"target.diff").write_text(diff)
+          print("SCI_TARGET_DIFF "+diff)
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sci-s19-staged-pilot-preconditions-${{ matrix.index }}
+          path: bounded-native/
+          if-no-files-found: error
+      - name: Execute one exact mutant with resource bound and preserve native result
+        working-directory: backend
+        run: |
+          python - <<'PY'
+          import json,os,sys,subprocess,time,signal
+          from pathlib import Path
+          sys.path.insert(0,"../qa/s19")
+          from shard_mutmut import identity,load_preflight,require,parse_results,export_results,TERMINAL
+          out=Path("../bounded-native")
+          r=json.loads((out/"preconditions.json").read_text())
+          pf,expected,plan=load_preflight(Path("../historical"),identity())
+          fresh,actual,p=load_preflight(out/"preflight",identity())
+          require(pf==fresh and expected==actual,"control drift")
+          before=parse_results(export_results())
+          require(before==expected,"unexpected initial results")
+          name=r["target"]
+          cmd=["prlimit","--as="+str(r["address_space_limit_bytes"]),"--","timeout","--signal=INT","--kill-after=30s","12m","mutmut","run","--max-children","1",name]
+          start=time.monotonic()
+          # Preserve the native runner; a supervisor abort is never a terminal result.
+          proc=subprocess.Popen(cmd,start_new_session=True)
+          aborted=False
+          def memory():
+              return int(next(l.split()[1] for l in Path("/proc/meminfo").read_text().splitlines() if l.startswith("MemAvailable:")))
+          with (out/"telemetry.jsonl").open("w") as log:
+              while proc.poll() is None:
+                  available=memory()
+                  row={"elapsed_s":round(time.monotonic()-start,2),"available_kib":available}
+                  line=json.dumps(row)
+                  print("SCI_MEMORY "+line,flush=True)
+                  log.write(line+"\n");log.flush()
+                  if available<r["min_available_kib"]:
+                      aborted=True
+                      r.update(supervisor_abort="host_memory_floor",last_available_kib=available)
+                      (out/"receipt.json").write_text(json.dumps(r,indent=2))
+                      try: os.killpg(proc.pid,signal.SIGINT)
+                      except ProcessLookupError: pass
+                      try: proc.wait(timeout=10)
+                      except subprocess.TimeoutExpired:
+                          try: os.killpg(proc.pid,signal.SIGKILL)
+                          except ProcessLookupError: pass
+                      break
+                  try: proc.wait(timeout=5)
+                  except subprocess.TimeoutExpired: pass
+          rc=proc.wait()
+          r.update(exit_code=rc,elapsed_s=round(time.monotonic()-start,2),supervisor_aborted=aborted)
+          (out/"receipt.json").write_text(json.dumps(r,indent=2))
+          raw=export_results()
+          (out/"mutmut-results-all.txt").write_text(raw+"\n")
+          inv=parse_results(raw)
+          require(set(inv)==set(expected),"native inventory drift")
+          require(all(inv[k]==before[k] for k in inv if k!=name),"out-of-target change")
+          r.update(native_status=inv[name],terminal=not aborted and rc==0 and inv[name] in TERMINAL)
+          (out/"receipt.json").write_text(json.dumps(r,indent=2))
+          print("SCI_STAGED_NATIVE_RECEIPT "+json.dumps(r),flush=True)
+          require(r["terminal"],"nonterminal native evidence, retain diagnostics")
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: sci-s19-staged-pilot-review-${{ matrix.index }}
+          path: bounded-native/
+          if-no-files-found: error
