@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": 652,
+  "revision": 685,
   "repository": "c2melendez/precision-lab-plus",
   "canonical_branch": "qa/syntax-audit-in625-a1",
   "technical_baseline_sha": "fe90cd2729a09fabfe7a2d5a22223902b20cd496",
@@ -32,9 +32,9 @@
     }
   },
   "next_action": {
-    "id": "TR324-V2-CL-GR-REAL-SOLUTIONS-AND-DOMAIN",
+    "id": "SCI-AUDIT-MANDATE-V1-3-IMPLEMENTATION",
     "status": "IN_PROGRESS",
-    "action": "Reparar CL-06/07 contradicción real por familia, CL-08/09 Plus dominio vs complejo, GR-05..07 capa DEG; completar CL-04/05/10/11/12 y GR-08, mapear GR-01..04 sin duplicar. Verificar gates y huellas vigentes; preservar bloqueos y baseline."
+    "action": "Inspect PR74 CI/S19 and PR121 fresh controls, reconcile existing 222 historical acceptance-named documents into explicit source-backed candidate authority without approval fabrication; prioritize eligible per-ID receipts; diagnose remaining 3 S19 mutants only on changed resource/isolation preconditions, preserve historical union."
   },
   "blockers": [
     {
@@ -77,7 +77,7 @@
     "qa/certification/GLOBAL_CERTIFICATION_DASHBOARD.md",
     "qa/certification/BATCH_80_01.md"
   ],
-  "updated_utc": "2026-11-29T06:55:29.734Z",
+  "updated_utc": "2026-12-04T10:31:26Z",
   "evidence": {
     "cumulative": {
       "gate": "cumulative",
@@ -1095,6 +1095,1843 @@
       },
       "scope": "numeric observation only",
       "certification_pass_count": 0
+    },
+    "ler_ec_m_candidate": {
+      "product": "lite",
+      "pr": 93,
+      "head_sha": "79f4cfebd0b1908ae928c9fb150ba165ff4acc50",
+      "checkout_sha": "f8050596c88e45aa5f87b201a923b13846df352a",
+      "run_id": 46809419392,
+      "job_id": 143215562843,
+      "artifact_id": 15570640392,
+      "junit_sha256": "717b543f97c9f1430a6e36e269961c3019b5cb3252b6f8ac5334deaa0aaadf45",
+      "artifact_verified": true,
+      "counts": {
+        "REVIEW_TEST_OK": 108,
+        "REVIEW_NO_MAPPED_TEST": 432
+      },
+      "certification_pass_count": 0
+    },
+    "s19_recovery_historical": {
+      "product": "plus",
+      "source_run": 46608638195,
+      "checkout": "1bd4b924ce6ea1e8d62455cf589771de951c715f",
+      "preflight_artifact_id": 15466839189,
+      "run_id": 46766007374,
+      "verified_indices": [
+        0,
+        3,
+        4,
+        5,
+        6,
+        7,
+        9,
+        11,
+        12,
+        13,
+        14
+      ],
+      "artifact_ids": [
+        15550945326,
+        15549403166,
+        15549927918,
+        15550374254,
+        15551235756,
+        15551687943,
+        15552061508,
+        15552347481,
+        15552028304,
+        15551154247,
+        15553106971
+      ],
+      "pending_indices": [
+        1,
+        2,
+        8,
+        10
+      ],
+      "processed": 6326,
+      "universe": 6366,
+      "killed": 3575,
+      "survived": 2731,
+      "no_tests": 13,
+      "timeout": 7,
+      "certification_pass": false
+    },
+    "ler_ec_m_integrated_scalar": {
+      "product": "lite",
+      "pr": 93,
+      "sha": "9ef1efaa1217258d13af66e173421d4972d7f90a",
+      "review_test_ok": 108,
+      "certification_pass_count": 0
+    },
+    "ler_ec_m_systems_candidate": {
+      "product": "lite",
+      "pr": 94,
+      "head_sha": "d71d3a4cb79e0affdedf356f100bdf45dd080819",
+      "checkout_sha": "27107a0d6afd6a592e48b3639ea63ef70bdd35f4",
+      "run_id": 46812270233,
+      "artifact_id": 15571902640,
+      "junit_sha256": "ad8137864edc3a17fb2d641e6097f4c85050f712776a0cc1692735960e030e57",
+      "artifact_verified": true,
+      "counts": {
+        "REVIEW_TEST_OK": 112,
+        "REVIEW_NO_MAPPED_TEST": 428
+      },
+      "certification_pass_count": 0
+    },
+    "ler_ec_m_plus_native": {
+      "product": "plus",
+      "head_sha": "07432299a311ce130e3df5d8e919353b7bfb9e93",
+      "run_id": 46812584033,
+      "job_id": 143226253253,
+      "artifact_id": 15572126767,
+      "junit_sha256": "1964fb38d857060dc1981bf5f5c7b32688cf305e54cd9d965aa80dbf06d40c71",
+      "artifact_verified": true,
+      "tests": 48,
+      "ec_m_observed": 18,
+      "certification_pass_count": 0
+    },
+    "s19_recovery_final40": {
+      "product": "plus",
+      "source_run": 46608638195,
+      "checkout": "1bd4b924ce6ea1e8d62455cf589771de951c715f",
+      "run_id": 46812056055,
+      "verified_indices": [
+        5,
+        6,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        40,
+        41,
+        43,
+        44,
+        50,
+        51,
+        52,
+        54
+      ],
+      "artifact_ids": [
+        15571097628,
+        15571222507,
+        15571307759,
+        15571753523,
+        15571384000,
+        15571939286,
+        15572800832,
+        15571249892,
+        15573025371,
+        15572587653,
+        15573745028,
+        15572708458,
+        15572267898,
+        15573443365,
+        15573182907,
+        15572564734,
+        15574367537
+      ],
+      "processed": 6360,
+      "universe": 6366,
+      "killed": 3597,
+      "survived": 2741,
+      "no_tests": 14,
+      "timeout": 8,
+      "pending": 6,
+      "certification_pass": false
+    },
+    "stem08_latest": {
+      "decision": "MEASURE",
+      "windows": 0,
+      "coordinator_sha": "4fe888922ecfb4f2ee505650ad53ef6750b45e44",
+      "pace_blob": "8b478becb00e559c14966b3f3873b2869bae1b52",
+      "blob_hash_verified": true,
+      "observations_sha256": "829e9704ae2d587d34d8c8c69cbb8e3b90467019eceead92d6a930853c2c790c",
+      "result_sha256": "bb47a559aa0abca95a077677139d2ed89624e7471c26116ed5022ba939881b3f",
+      "authority": "DIAGNOSTIC_ONLY_NO_PASS_NO_REUSE"
+    },
+    "ler_ec_m_integrated_systems": {
+      "product": "lite",
+      "pr": 94,
+      "sha": "8946a538d18d3802c4289ba01170ea8e58d64b76",
+      "review_test_ok": 112,
+      "certification_pass_count": 0
+    },
+    "ler_ec_r_lite_candidate": {
+      "product": "lite",
+      "pr": 95,
+      "head_sha": "5eadae86a51e1bc829bde17f91c9a3c1d6e832ca",
+      "checkout_sha": "1355238186cca916da4dfd0f4b52dc33172b21ad",
+      "run_id": 46853686880,
+      "job_id": 143364610735,
+      "artifact_id": 15590646925,
+      "junit_sha256": "830443b644c5a04f2def6d8df2170fc70e3f312222667b500ba58a69090e7bf8",
+      "artifact_verified": true,
+      "counts": {
+        "REVIEW_TEST_OK": 123,
+        "REVIEW_NO_MAPPED_TEST": 417
+      },
+      "certification_pass_count": 0
+    },
+    "ler_plus_consolidated": {
+      "product": "plus",
+      "head_sha": "02485007d3b65f9527a564562b15e20ddcdf3a7b",
+      "run_id": 46853169114,
+      "job_id": 143362841727,
+      "artifact_id": 15589998733,
+      "junit_sha256": "72711a7486aa9ad5e365096c2c333b975adb41d0404a3e6636cbe72157181cf2",
+      "artifact_verified": true,
+      "tests": 202,
+      "ec_l_e_m_observed": 45,
+      "next_head": "d8163c1c1b8c1e8eb40cce601e638fe66bfef259",
+      "next_run": 46853988045,
+      "certification_pass_count": 0
+    },
+    "ler_ec_r_lite_integrated": {
+      "product": "lite",
+      "pr": 95,
+      "sha": "7377935b99eb2a49d7d7991c3348e54491b144b0",
+      "review_test_ok": 123,
+      "certification_pass_count": 0
+    },
+    "ler_ec_r_plus_candidate": {
+      "product": "plus",
+      "pr": 65,
+      "head_sha": "1f39b26766e9bf06dc03597fb983c95a3dbfe370",
+      "tested_sha": "c722751acc47e3b11bf4ece23a87e9d2fcc5011a",
+      "run_id": 46866274315,
+      "job_id": 143408380292,
+      "artifact_id": 15596527176,
+      "junit_sha256": "c16f8b1ad27b2103bc74816c59593f95c1ac9a62a1b39bb87a332a761df99d0a",
+      "artifact_verified": true,
+      "tests": 214,
+      "ec_l_e_m_r_observed": 56,
+      "certification_pass_count": 0
+    },
+    "ler_ec_t_lite_candidate": {
+      "product": "lite",
+      "pr": 96,
+      "head_sha": "3b6724c6466217bff3c1f60d0e68f1f4802ce915",
+      "checkout_sha": "d7bd14ef4306ee9ecc45c7acf3ed9a870b0e07f6",
+      "run_id": 46866720900,
+      "job_id": 143409954688,
+      "artifact_id": 15596522614,
+      "junit_sha256": "fb20486276c72aa56e364c3399ed94630286d8414f505077e421bd425e8609ba",
+      "artifact_verified": true,
+      "counts": {
+        "REVIEW_TEST_OK": 128,
+        "REVIEW_NO_MAPPED_TEST": 412
+      },
+      "certification_pass_count": 0,
+      "pending_interval_ids": [
+        "EC-T-01",
+        "EC-T-02",
+        "EC-T-03",
+        "EC-T-04",
+        "EC-T-05",
+        "EC-T-10",
+        "EC-T-12"
+      ]
+    },
+    "s19_recovery_final6": {
+      "product": "plus",
+      "source_run": 46608638195,
+      "checkout": "1bd4b924ce6ea1e8d62455cf589771de951c715f",
+      "preflight_artifact_id": 15466839189,
+      "run_id": 46866414169,
+      "head_sha": "25999517b6eb28bed6715e57a520e57f329b6130",
+      "verified_indices": [
+        15,
+        84,
+        107
+      ],
+      "artifact_ids": [
+        15595179399,
+        15597996402,
+        15599965458
+      ],
+      "pending_indices": [
+        14,
+        85,
+        106
+      ],
+      "processed": 6363,
+      "universe": 6366,
+      "killed": 3597,
+      "survived": 2743,
+      "no_tests": 14,
+      "timeout": 9,
+      "pending": 3,
+      "certification_pass": false
+    },
+    "ler_ec_t_lite_intervals": {
+      "product": "lite",
+      "pr": 97,
+      "head_sha": "056d14db67e17840b07aeb95978e8140ebdd0fee",
+      "merge_candidate_sha": "24868a4f51d746e6830792761134fe734b8d8eab",
+      "status": "CANDIDATE_UNEXECUTED",
+      "new_test_ids": [
+        "EC-T-01",
+        "EC-T-02",
+        "EC-T-03",
+        "EC-T-04",
+        "EC-T-05",
+        "EC-T-10",
+        "EC-T-12"
+      ],
+      "certification_pass_count": 0
+    },
+    "plus_regression_repair": {
+      "product": "plus",
+      "pr": 65,
+      "failed_head": "1f39b26766e9bf06dc03597fb983c95a3dbfe370",
+      "ci_run": 46866957304,
+      "cumulative_run": 46866957369,
+      "passed": 3789,
+      "failed": 3,
+      "skipped": 1,
+      "xfailed": 11,
+      "repair_sha": "46e20a8ee00219e9b7ba67a467101f530442d39c",
+      "status": "AWAIT_NATIVE_RUN",
+      "certification_pass_count": 0
+    },
+    "ler_ec_t_plus_candidate": {
+      "product": "plus",
+      "head_sha": "e16d1587400589551effdf2047cc58e0325198c3",
+      "branch": "sci/ler-ec-t-native-20261202",
+      "status": "CANDIDATE_UNEXECUTED",
+      "new_test_ids": [
+        "EC-T-06",
+        "EC-T-07",
+        "EC-T-08",
+        "EC-T-09",
+        "EC-T-11"
+      ],
+      "certification_pass_count": 0
+    },
+    "ler_ec_t_integrated_and_ui_candidate": {
+      "lite": {
+        "pr": 99,
+        "head_sha": "c84eb5ccc5d95308cb1f3640f1197353be69a123",
+        "checkout_sha": "318f1f3908641d59fe1db86f5faf4400ee731812",
+        "integrated_sha": "025ba678a2854f9d99e6c485312b40b8425fa09d",
+        "tree_identical": true,
+        "run_id": 46948172571,
+        "job_id": 143702052259,
+        "artifact_id": 15641603436,
+        "artifact_sha256": "7d8fe0570348b1dc80f6df1935d577b0ee6b963cecae23585877e11a710cae53",
+        "artifact_verified": false,
+        "counts": {
+          "REVIEW_TEST_OK": 135,
+          "REVIEW_NO_MAPPED_TEST": 405
+        },
+        "count_source": "provider job log; ZIP not inspected",
+        "cumulative_run_id": 46948172851,
+        "ci_run_id": 46948172223,
+        "s25_run_id": 46948172936,
+        "workflows_success": 16,
+        "tests_passed": 3301,
+        "expected_fail": 10,
+        "todo": 34,
+        "certification_pass_count": 0
+      },
+      "plus": {
+        "http_sha": "c7802e00b4f2dd3b8f064c87645cf1bfa879846b",
+        "run_id": 46949118650,
+        "job_id": 143705277977,
+        "artifact_id": 15642168121,
+        "artifact_sha256": "5ced445f723daafa94b4b181b029442489e679b15c8be9adffbf18d1e1f2e344",
+        "artifact_verified": false,
+        "tests_passed": 281,
+        "xfailed": 4,
+        "ui_sha": "030f78109a0ac9c85e9b196912d4dedf7a403854",
+        "candidate_sha": "c66ceba76623ab7b4d037d26675ee4cc1826836a",
+        "branch": "sci/ler-ec-t-interval-http-20261202",
+        "pr65_sha": "46e20a8ee00219e9b7ba67a467101f530442d39c",
+        "s19_run_id": 46940337143,
+        "s19_status": "queued",
+        "certification_pass_count": 0
+      }
+    },
+    "ler_in_le_and_rmt": {
+      "lite": {
+        "pr": 101,
+        "head_sha": "9d80c0cc7d48374be21d9ab2556562194725e553",
+        "checkout_sha": "0c2632350e3336829a078dc0f2606cb1627a3040",
+        "integrated_sha": "4bd38b224582c40b2b566946d0d6f4f02957a21d",
+        "tree_identical": true,
+        "workflows_success": 16,
+        "run_id": 47023016289,
+        "job_id": 143969116593,
+        "artifact_id": 15678968549,
+        "artifact_sha256": "a57d437463a72431ece69bd97472c2d102b2ffabe7ffffecc34df32ed8008e39",
+        "artifact_verified": false,
+        "counts": {
+          "REVIEW_TEST_OK": 154,
+          "REVIEW_NO_MAPPED_TEST": 386
+        },
+        "cumulative_run_id": 47023016156,
+        "tests_passed": 3321,
+        "expected_fail": 10,
+        "todo": 34,
+        "certification_pass_count": 0,
+        "next_pr": 102,
+        "next_sha": "65eddd7906305473733fa02c9842d64ee9e9a1af"
+      },
+      "plus": {
+        "head_sha": "47f209cea4184d9052543b5b34c599873f61a20e",
+        "run_id": 47022777146,
+        "job_id": 143968344264,
+        "tests_passed": 300,
+        "xfailed": 4,
+        "artifact_id": 15680527930,
+        "artifact_sha256": "86321b4b86762382f3512e8b1d364fd0f9e162063cf78a3becf4d90a734ab96d",
+        "ui_job_id": 143968343804,
+        "ui_passed": 50,
+        "ui_artifact_id": 15679414736,
+        "ui_artifact_sha256": "e6cdf8090c49e2a5f2194b4026961953e735500fe6e30131a88247b4e21f602c",
+        "artifact_verified": false,
+        "s19_run_id": 46940337143,
+        "s19_status": "FAIL_INFRA_SHUTDOWN_PARSING_01",
+        "next_sha": "642fd29c810b5f8b2ca28f9e0bd5b2dacbe85a6e",
+        "next_run_id": 47026562064,
+        "certification_pass_count": 0
+      },
+      "new_test_ids": {
+        "IN_R": 9,
+        "IN_M": 9,
+        "IN_T": 7
+      },
+      "status": "IN_PROGRESS"
+    },
+    "ler_in_rmt_and_lm_ler": {
+      "lite": {
+        "pr": 102,
+        "head_sha": "e1585da4a23712566e0bffcad7970df70c5d0fb3",
+        "checkout_sha": "7cb9846fb015356d1f5e69887d943a2642ab164f",
+        "integrated_sha": "afb27fb06ac5a72e99ccc16fad7dfb6d3d9facd1",
+        "tree_identical": true,
+        "workflows_success": 16,
+        "run_id": 47037837097,
+        "job_id": 144018406605,
+        "artifact_id": 15687410291,
+        "artifact_sha256": "77d71ec49aeceebf379c303e9b26811b125107bc7649f7b034069b1f360da9f4",
+        "artifact_verified": false,
+        "counts": {
+          "REVIEW_TEST_OK": 179,
+          "REVIEW_NO_MAPPED_TEST": 361
+        },
+        "cumulative_run_id": 47037837196,
+        "tests_passed": 3346,
+        "expected_fail": 10,
+        "todo": 34,
+        "certification_pass_count": 0,
+        "next_pr": 103,
+        "next_sha": "9cc9215b9ef1828cafa35b14f9c0d4104e82fe14",
+        "next_run_id": 47040118799
+      },
+      "plus": {
+        "head_sha": "5ba9c0998933dfe4a16bd22b9d45d81c584bf15a",
+        "run_id": 47037961963,
+        "job_id": 144018835723,
+        "tests_passed": 327,
+        "xfailed": 4,
+        "artifact_id": 15686546700,
+        "artifact_sha256": "e29095373cee542f34e6e48efc619ad34e2735a6854287cc3fc89ef73417c2ac",
+        "ui_job_id": 144018835891,
+        "ui_passed": 50,
+        "ui_artifact_id": 15687180857,
+        "artifact_verified": false,
+        "s19_run_id": 46940337143,
+        "s19_status": "FAIL_INFRA_SHUTDOWN_PARSING_01",
+        "next_sha": "0a423b09be1939c5db6e866e8cafc069fbe69503",
+        "next_run_id": 47040039996,
+        "certification_pass_count": 0
+      },
+      "new_test_ids": {
+        "LM_L": 15,
+        "LM_E": 15,
+        "LM_R": 15
+      },
+      "deferred": [
+        "LM-E-02",
+        "LM-E-05"
+      ],
+      "status": "IN_PROGRESS"
+    },
+    "sci_dep_macro_pace": {
+      "status": "SOURCE_CENSUS_VERIFIED_CONTRACTUAL_SCOPE_REVIEW_REQUIRED",
+      "source_case_count": 3451,
+      "raw_id_table_rows": 3457,
+      "recording_examples": 6,
+      "cohort_sha256": "d5e9392c5efc83bcce4bf05d7c2f657aafc2b15799323c8968751bb68578b766",
+      "contractual_denominator": null,
+      "contractual_pass_count": null,
+      "global_percentage": null,
+      "pace": {
+        "decision": "MEASURE",
+        "windows": 0,
+        "coordinator_sha": "ae4df88d5017e101a597bbe612e1c0e1454fc4f8",
+        "pace_blob": "abf3d1284f5c9cde6c86c3b264d0291cce6cb8fa"
+      },
+      "lite": {
+        "candidate": "4b74fb7c4a52d3302aa1e29bc5dd681fed6ba4fb",
+        "run": 47064031512,
+        "job": 144106314977,
+        "artifact_id": 15698421639,
+        "artifact_sha256": "94c5fac1d15930c6e320a843ee656889d1a1ef833555027e84748f20e96342bd",
+        "tests": 5,
+        "producer_run": 47056828035,
+        "consumer_run": 47056827911,
+        "producer_core_seconds": 99,
+        "consumer_core_seconds": 0,
+        "guard_seconds": 2,
+        "phases_omitted": 4
+      },
+      "plus": {
+        "candidate": "f1f1fc2353cd37428645c099f7e2e8e835ff5948",
+        "run": 47064060585,
+        "job": 144106414678,
+        "artifact_id": 15699130944,
+        "artifact_sha256": "74a1b25e4d30fe566d9baf40a8b4d11d8c31f0655c77877239c0a3110d16f625",
+        "tests": 5,
+        "producer_run": 47056838708,
+        "consumer_run": 47056838573,
+        "producer_core_seconds": 146,
+        "consumer_core_seconds": 138,
+        "guard_seconds": 93,
+        "phases_omitted": 0,
+        "guard_correction": "cae8674dc3dd8dc1d77bb295a696307bedb48dcf"
+      },
+      "active_development_hours": null,
+      "causal_savings_seconds": null,
+      "artifact_verified_locally": false,
+      "certification_pass_delta": null
+    },
+    "sci_dep_recovery_generalization": {
+      "status": "CANDIDATE_VERIFIED_SCOPE_REVIEW_PENDING",
+      "stem_authority": {
+        "commit": "ae4df88d5017e101a597bbe612e1c0e1454fc4f8",
+        "prompt_blob": "4d8bb5ec942f6408257c8894f026d5bca0e9d3ce",
+        "exact_sha_attempt_1_preserved": true
+      },
+      "dep07": {
+        "lite": {
+          "sha": "ac623240d71ba0772530d2276cb5241aeb7d1582",
+          "run": 47065660269,
+          "job": 144111876484,
+          "tests": 5
+        },
+        "plus": {
+          "sha": "00ba54cd772dcde4b5f9dbef0846dcd475309370",
+          "run": 47065681082,
+          "job": 144111943618,
+          "tests": 5
+        },
+        "authority": "REVIEW_ONLY_NO_PASS",
+        "integrated": false
+      },
+      "dep08": {
+        "scope": "sqrt(A*x+B) comparison integer C, bounded exact integer coefficients and nonzero slope",
+        "lite": {
+          "sha": "443ccac59067ee3dd8486a9a654428f15042ca40",
+          "run": 47065396012,
+          "job": 144110970133,
+          "tests": 106
+        },
+        "plus": {
+          "sha": "db37ea11ace04fad008cad50f35ceebfbb082658",
+          "run": 47065530233,
+          "job": 144111436920,
+          "tests": 12
+        },
+        "integrated": false
+      },
+      "dep11": {
+        "open_lite": 24,
+        "open_plus": 41,
+        "compared_to_canonical": {
+          "lite": [
+            105,
+            103,
+            92,
+            69,
+            62,
+            59,
+            58,
+            57
+          ],
+          "plus": [
+            70,
+            68,
+            65,
+            64,
+            63,
+            60,
+            56,
+            53
+          ]
+        },
+        "all_16": "DIFF_REVIEW",
+        "exact_candidate_overlap": [
+          {
+            "old_pr": 63,
+            "new_pr": 70,
+            "exact": 2,
+            "total": 2
+          },
+          {
+            "old_pr": 64,
+            "new_pr": 65,
+            "exact": 22,
+            "total": 24
+          }
+        ],
+        "closed": 0
+      },
+      "s25": {
+        "pr": 70,
+        "sha": "d524788f9a71fb68c65fbbadbbebdfb5125ac72b",
+        "run": 47065087411,
+        "jobs": [
+          144109915468,
+          144109958980,
+          144109959177
+        ],
+        "conclusion": "success",
+        "moderate": 9,
+        "high": 0,
+        "critical": 0,
+        "integrated": false
+      },
+      "s19": {
+        "historical_checkout": "6ec12a677fc81822305303de1ed47d41900a7644",
+        "candidate": "9206dce311d84479ee4f4ee2a5c50354cf22eca5",
+        "run": 47065192435,
+        "prior_validation_job": 144110273812,
+        "prior_validation": "success",
+        "total": 7138,
+        "prior_names_with_receipts": 7063,
+        "new_names_with_receipts": 10,
+        "remaining": 65,
+        "aggregate": "pending",
+        "no_transfer": true
+      },
+      "certification_pass_delta": 0,
+      "artifact_zip_verified_locally": false,
+      "contractual_denominator": null,
+      "global_percentage": null
+    },
+    "sci_dep_checkpoint_derivative_s19_20261203": {
+      "authority": "REVIEW_ONLY_NO_NEW_PASS",
+      "lite": {
+        "technical_head": "7f00c5d5ddec49730894776f00d3c8b084a70050",
+        "pr": 112,
+        "tested_pr_checkout": "2b61380b56c5feb8cab6767766630dc2516742e3",
+        "pr_workflows_success": 18,
+        "canonical_push_workflows_success": 8,
+        "ler": {
+          "run": 47126731624,
+          "job": 144325071697,
+          "tests_passed": 344,
+          "review_test_ok": 276,
+          "review_no_mapped_test": 264,
+          "pass": 0
+        },
+        "ci_run": 47126731612,
+        "cumulative_run": 47126731716,
+        "s25_pr_run": 47114402590
+      },
+      "plus": {
+        "canonical_head": "29aa79d02c8623dc56157d2eaa32bd4b0edc175d",
+        "failed_candidate": "b0db1569ddb218fd06aad2a21bc09de102045ca1",
+        "failed_run": 47127299051,
+        "failed_job": 144327132544,
+        "passed": 517,
+        "failed": 1,
+        "xfailed": 4,
+        "positive_observations": 276,
+        "review": 540,
+        "artifact_id": 15734535113,
+        "artifact_zip_verified_locally": false,
+        "repair_candidate": "f173bb9c9eccf16e268cbe239d5a6c4d7632f4bf",
+        "repair_run": 47128907558,
+        "repair_status": "SUCCESS_FOCAL_REVIEW_ONLY",
+        "repair_scope": "unevaluated rational affine AST; non-affine/domain-hole negatives",
+        "repair_job": 144332872343,
+        "repair_frontend_job": 144332873065,
+        "repair_tests_passed": 526,
+        "repair_xfailed": 4,
+        "repair_failures": 0,
+        "repair_artifact_id": 15734292889,
+        "repair_artifact_sha256": "ce4eb4adfad453e9e821b84c281e881e2160b0e1cd07cbff40f3dee630103c06",
+        "repair_artifact_zip_verified_locally": false,
+        "consolidation": {
+          "ancestor_prs": [
+            65,
+            68,
+            70
+          ],
+          "commits_ahead_of_pr65": 20,
+          "files_vs_canonical": 65,
+          "acceptance": "REVIEW_REQUIRED_FULL_GATES_NOT_MERGED"
+        }
+      },
+      "s19_historical": {
+        "checkout": "6ec12a677fc81822305303de1ed47d41900a7644",
+        "source_run": 46940337143,
+        "receipt_recovery_run": 47114086967,
+        "validated_partition": 395,
+        "total_partition": 400,
+        "completed_indices": [
+          1,
+          3,
+          4
+        ],
+        "receipt_artifacts": [
+          15723233962,
+          15726080596
+        ],
+        "recovery_candidate": "30e9e76f3a9c4d479359425cbc0a713278dcb88e",
+        "recovery_run": 47129170063,
+        "prior_validation_job": 144333824310,
+        "prior_validation": "SUCCESS",
+        "scheduled_indices": [
+          0,
+          2,
+          5,
+          7
+        ],
+        "isolated_timeout_index": 6,
+        "timeout_exit_code": 137,
+        "timeout_seconds": 360.036,
+        "current_independent_run": 47071491841,
+        "acceptance": "REVIEW_REQUIRED",
+        "score": null
+      },
+      "macro": {
+        "source_ids": 3451,
+        "raw_rows": 3457,
+        "recording_examples": 6,
+        "contractual_denominator": null,
+        "contractual_accepted_count": null,
+        "global_percentage": null,
+        "eligible_pace_windows": 0,
+        "decision": "MEASURE",
+        "new_integral_pass_accredited": 0
+      }
+    },
+    "sci_dep_mrt_boolean_20261203": {
+      "authority": "REVIEW_ONLY_NO_NEW_PASS",
+      "lite": {
+        "pr113": 113,
+        "shadow_integrated": "29722d362d2454b01048b21403d24691045ecdd1",
+        "pr114": 114,
+        "queue_integrated": "d688279537377a887da2ec0ce9b28c1d8d8f6e9b",
+        "tested_checkout": "7330373666dab34a33b9757d9751fed15aaa289f",
+        "pr_success": 13,
+        "queue_run": 47153398215,
+        "queue_count": 264,
+        "queue_sha256": "b8de3cb35b17b2d1cf7a361f805f02fd78f2c2048014dad316ae20146ae50c49",
+        "mrt_candidate_first": "9af26c0e78d9a5fc232edffa623ce950f010a34a",
+        "mrt_run": 47159531124,
+        "mrt_positive": 304,
+        "mrt_failed": 1,
+        "mrt_unmapped": 235,
+        "failed_id": "DV-M-03",
+        "second_candidate": "bbab86ce956a1e7d8aa1787a502ff9b02c5a85eb",
+        "second_run": 47159951359,
+        "second_failure": "invalid regex escape introduced by patch",
+        "latest_candidate": "43e3909975ee1c17589dac8aeda98eace9ce1874",
+        "latest_run": 47160141032,
+        "latest_status": "WAIT"
+      },
+      "plus": {
+        "pr65": 65,
+        "consolidated": "5333b419f6f191b67e2770f8af5be14b61c346e4",
+        "checkout": "e8c13e1b424a2ca25df9db8ef26b658c6be79636",
+        "failed_ci": 47152877252,
+        "failed_cumulative": 47152877187,
+        "passed": 4025,
+        "failed": 6,
+        "cause": "BooleanTrue rel_op before dispatch",
+        "s25_run": 47152877404,
+        "s25": "SUCCESS",
+        "boolean_candidate": "5512047fd7de03bf7d4667c7beb52518711696ce",
+        "boolean_run": 47159222505,
+        "boolean_tests_passed": 55,
+        "boolean_status": "SUCCESS_FOCAL",
+        "mrt_candidate": "b7792fe79b1b6c756e071a0b1782f3ef40258514",
+        "mrt_run": 47159744828,
+        "mrt_status": "WAIT",
+        "acceptance": "NOT_MERGED"
+      },
+      "s19": {
+        "historical_run": 47129170063,
+        "recovered": 396,
+        "partition": 400,
+        "remaining_indices": [
+          0,
+          5,
+          6,
+          7
+        ],
+        "prior_campaign": 47071491841,
+        "new_campaign": 47152877197,
+        "new_failed_job": 144424287403,
+        "missing_shard": "parsing-01",
+        "log_killed": 400,
+        "receipt": "MISSING",
+        "authority": "NO_PASS"
+      },
+      "macro": {
+        "source_ids": 3451,
+        "raw_rows": 3457,
+        "contractual_denominator": null,
+        "contractual_accepted_count": null,
+        "eligible_pace_windows": 0,
+        "decision": "MEASURE",
+        "new_pass": 0
+      }
+    },
+    "sci_dep04_intake_20261203": {
+      "authority": "TRIAGE_ONLY_NO_PASS_NO_REUSE",
+      "lite": {
+        "candidate": "2d084d31f709ad61f9add157cceea00ea906ef75",
+        "run": 47164653547,
+        "job": 144461282501,
+        "artifact": 15754799935,
+        "artifact_sha256": "0fc44641faf731d20e23ce93c49f18ce77754f2b464c41e62abbccb3e86c095c",
+        "archive_verified_by_native_job": true,
+        "origin_run": 47126731624,
+        "origin_checkout": "7f00c5d5ddec49730894776f00d3c8b084a70050",
+        "positive_needing_structured_authority": 276,
+        "unmapped": 264,
+        "historical_exact_mentions": 0,
+        "mrt_candidate": "5c2dbee2de0b286134f6a72c5167dadf76be5182",
+        "mrt_run": 47164751544,
+        "mrt_job": 144461643246,
+        "mrt_passed": 382,
+        "mrt_overlap_passed": 2,
+        "mrt_positive": 305,
+        "mrt_unmapped": 235,
+        "mrt_fail": 0,
+        "pr": 115,
+        "pr_status": "OPEN_GATES_PENDING"
+      },
+      "plus": {
+        "candidate": "019129987ebb429c64f389159b1e5fb782830a75",
+        "run": 47164678341,
+        "job": 144461370456,
+        "artifact": 15754343146,
+        "artifact_sha256": "9abca2cc9a687b1a740dc7fd865025da48f1c5aa0ed503a3c991643f6a2b3cf3",
+        "archive_verified_by_native_job": true,
+        "origin_run": 47159744828,
+        "origin_checkout": "b7792fe79b1b6c756e071a0b1782f3ef40258514",
+        "native_tests_passed": 555,
+        "expected_fail": 4,
+        "positive_needing_structured_authority": 305,
+        "unmapped": 235,
+        "historical_exact_mentions": 0,
+        "pr65": "OPEN_NOT_INTEGRATED",
+        "s19_run": 47152877197,
+        "s19_status": "ACTIVE_WITH_PARSING_01_MISSING_RECEIPT"
+      },
+      "macro": {
+        "source_ids": 3451,
+        "contractual_denominator": null,
+        "contractual_accepted_count": null,
+        "eligible_pace_windows": 0,
+        "new_pass": 0
+      }
+    },
+    "sci_dep04_historical_scope_20261203": {
+      "authority": "HISTORICAL_REFERENCE_ONLY_NO_PASS_NO_REUSE",
+      "lite": {
+        "integrated_pr": 115,
+        "merge": "7c30218032ad3bca172fcb1aef5e2093daaa4ba5",
+        "tested_pr_checkout": "ae29e6e1539088696bdac1fa098e67631d92b473",
+        "pr_workflows_success": 18,
+        "canonical_ler_run": 47211411371,
+        "canonical_ler_job": 144629495803,
+        "positive": 305,
+        "unmapped": 235,
+        "native_tests_passed": 382,
+        "overlap_passed": 2,
+        "canonical_ler_artifact": 15778085360,
+        "canonical_ler_artifact_sha256": "c5f285cb2e35d71cc7a58db4cccd9812b03115c5c877b50c841a39f9b550e3fe",
+        "history_candidate": "70692d71f66db4577d87f3f4dae9131cf589082d",
+        "history_commit": "86826905b17e2170def5f267631f2f4d22da06f7",
+        "history_blob": "1d759cd95ecd9b93321fdc0dc9139c53d4e12fb8",
+        "history_run": 47211969649,
+        "history_job": 144631441232,
+        "history_artifact": 15778125357,
+        "history_artifact_sha256": "4d20b82001cfdea412bea29f40ac8c8dd17afd0a7eac726a6c1210515bb52fc3",
+        "history_ids": 67,
+        "history_positive_now": 67,
+        "history_run_metadata_verified": 15,
+        "history_regression_tests": 28,
+        "history_candidate_state": "VERIFIED_NOT_INTEGRATED",
+        "canonical_push_pending": [
+          47211411411
+        ]
+      },
+      "plus": {
+        "native_candidate": "b7792fe79b1b6c756e071a0b1782f3ef40258514",
+        "native_run": 47159744828,
+        "positive": 305,
+        "unmapped": 235,
+        "history_candidate": "c0b53e9ddc6f02079693b19908fe7dedb577b140",
+        "history_commit": "2d8b1505bb567d8c7c2f3a0b0ad77fc7cc76c7a7",
+        "history_blob": "2af4e4effdb837d5f15cc7c7f6eca5782c3c245f",
+        "history_run": 47211993535,
+        "history_job": 144631530642,
+        "history_artifact": 15777068945,
+        "history_artifact_sha256": "bbe47a3297b57806a318b3cc09f75cebe76119652824f12814f79a544400cfe1",
+        "history_ids": 67,
+        "history_positive_now": 67,
+        "history_run_metadata_verified": 20,
+        "history_regression_tests": 28,
+        "reconciled_candidate": "f2bcdb98f4060e32c4dcb55e0c36c351262bf262",
+        "reconciled_branch": "sci/dep11-reconciled-plus-20261203",
+        "pr65_status": "OPEN_NOT_UPDATED_TO_AVOID_DUPLICATE_S19",
+        "active_s19": 47152877197,
+        "parsing_01_missing_receipt": true
+      },
+      "macro": {
+        "source_ids": 3451,
+        "contractual_denominator": null,
+        "contractual_accepted_count": null,
+        "new_pass": 0,
+        "eligible_pace_windows": 0,
+        "pace_decision": "MEASURE"
+      },
+      "limitations": [
+        "historical metadata only, no raw historical logs reviewed in this intervention",
+        "new historical report ZIP metadata only; original native archive bytes reconstructed in CI",
+        "no transfer of historical PASS_SCOPED or new acceptance"
+      ]
+    },
+    "sci_dep04_layer_ui_dep06_20261203": {
+      "authority": "EVIDENCE_REVIEW_NO_PASS_NO_REUSE",
+      "lite": {
+        "merged_prs": [
+          116,
+          117
+        ],
+        "pr116_merge": "1ac02cdcd872874a616c3b93b7ea9c37fdd4af83",
+        "pr116_tested_tree": "bd2d317ebc0cc2ab557321ffb0f967d101e73491",
+        "pr116_workflows": 14,
+        "pr116_postmerge_success": 5,
+        "pr117_merge": "8c907cef5fd4c22fdbc0a2b3ccdd4f8d7bdd4a51",
+        "pr117_tested_tree": "7258d1cbe730a257a076e46c72c7b59d1c01078b",
+        "pr117_workflows": 15,
+        "canonical_ler_run": 47226898916,
+        "job": 144683460979,
+        "artifact": 15784835639,
+        "artifact_digest": "99e11cfdc7952aa2a53b0a9d85ea5744fcd9c746e3ada076f6962a011b59190b",
+        "native_passed": 382,
+        "positive": 305,
+        "unmapped": 235,
+        "historical_layer_run": 47221231955,
+        "historical_layer_job": 144663705552,
+        "historical_layer_artifact": 15780662881,
+        "historical_layer_artifact_digest": "1a850f0d1de66eab78fdfd74d59dedc37b27ff5a01c49439330dc59f420461dc",
+        "historic_cumulative_raw_logs": 5,
+        "current_witness_ids": 67,
+        "regression_tests": 32,
+        "ui_initial": {
+          "sha": "082942a3c348aab4f91ec6592daa8bc699240ce1",
+          "run": 47227261743,
+          "job": 144684740823,
+          "artifact": 15784143089,
+          "passed": 6,
+          "failed": 24,
+          "cause": "harness selector for default plain numeric span, not established product defects"
+        },
+        "ui_repair": {
+          "sha": "57fb7569ea5922ba1896b02450e8b063dbc27629",
+          "run": 47227984649,
+          "status": "WAIT"
+        },
+        "canonical_scientific_run": 47226898656,
+        "canonical_scientific_status": "WAIT"
+      },
+      "plus": {
+        "native_candidate": "e83fa3c49b035e9a19c158ea0063f73d7e07310d",
+        "native_run": 47221590201,
+        "native_job": 144664942406,
+        "native_artifact": 15782671644,
+        "native_artifact_digest": "8f81fc35d3194c9eaf68be5b3bf4722db4567262a6fcbfb86f0633e5825be62b",
+        "native_passed": 555,
+        "expected_fail": 4,
+        "positive": 305,
+        "unmapped": 235,
+        "historical_layer_run": 47221251928,
+        "historical_layer_job": 144663775319,
+        "historical_layer_artifact": 15782635976,
+        "historical_layer_artifact_digest": "568a3c17ff152d8f2ef42e9d4575bd4e388dd2a6d4bf88cbdbef8682eca7546d",
+        "historic_cumulative_raw_logs": 5,
+        "current_witness_ids": 67,
+        "regression_tests": 32,
+        "ui_initial": {
+          "sha": "7192a9bfa9ae156982d332382ebb89fbe4d4b986",
+          "run": 47227280762,
+          "job": 144684808353,
+          "artifact": 15784283314,
+          "passed": 18,
+          "failed": 12,
+          "cause": "9 harness KaTeX HTML text-order failures, 3 native literal HTTP EV-L-04 failures not yet diagnosed"
+        },
+        "ui_repair": {
+          "sha": "237e822d954b0a9a6e644042f7098e96a5641bd1",
+          "run": 47227844475,
+          "status": "WAIT"
+        },
+        "s19": {
+          "source_run": 47152877197,
+          "source_checkout": "e8c13e1b424a2ca25df9db8ef26b658c6be79636",
+          "preflight_job": 144420181298,
+          "preflight_artifact": 15750082475,
+          "preflight_artifact_digest": "9bdecc14ad23a024f0a05217b25b3e1fdf5cf2aa537ddd92be054bed18779d86",
+          "inventory": 7769,
+          "inventory_sha256": "1892f0276b7f970fd5cc0e3a9ba58bd1e98356b20bf8d707d4ab72a4348e3dc5",
+          "failed_job": 144424287403,
+          "correction": "S19_SHARD selected400 killed400 log at 16:45:45 was emitted by mocked unit test before actual pip install and native mutation run. Native progress reached about 310/7769 global progress display before shutdown; no exact per-mutant terminal receipt. Do not accept 400 or 310.",
+          "active_job": 144424296743,
+          "active_status": "WAIT",
+          "synthetic_marker_repair": "09929013e87ea1c7d9090d8501653a50fbb28893",
+          "regression_run": 47227626852,
+          "regression_job": 144686014825,
+          "regression_artifact": 15783803744,
+          "regression_artifact_digest": "48402fb0c859393ad60a67d6aa9780a78d3d8f2961a715936298db35535d21cf",
+          "unit_tests_passed": 7,
+          "score": null,
+          "historical_recovery_396_of_400_separate": true
+        }
+      },
+      "macro": {
+        "source_ids": 3451,
+        "contractual_denominator": null,
+        "contractual_accepted_count": null,
+        "new_pass": 0,
+        "eligible_pace_windows": 0,
+        "pace_decision": "MEASURE",
+        "pace_note": "Prior verified STEM08 observation empty; no new contractual window. No new local pace execution claimed."
+      },
+      "limitations": [
+        "no current structured acceptance authority granted; historical scoped decisions preserved",
+        "UI artifact metadata only; failures read from job logs",
+        "S19 native failed shard no receipt, active full run not restarted",
+        "UI candidates not integrated"
+      ]
+    },
+    "sci_campaign_policy_20261203": {
+      "authority": "OWNER_EXECUTION_POLICY_ONLY_NO_ACCEPTANCE_CHANGE",
+      "source_inventory": {
+        "all": 3451,
+        "syntax_centered": 934,
+        "other_matrices": 2517,
+        "contractual_denominator": null
+      },
+      "campaign_scope": "ALL_ELIGIBLE_FAMILIES_OR_FULL_COMPATIBLE_MATRICES",
+      "reuse": "ONLY_VERIFIED_LOCAL_EQUIVALENT_SYNTAX_EVIDENCE",
+      "regression": "IMPACT_OR_CONTRACT_REQUIRED; UNKNOWN_FAIL_CLOSED",
+      "concurrency": {
+        "preferred": 20,
+        "alternatives": [
+          12,
+          16
+        ],
+        "standard_public_runners_only": true
+      },
+      "partition_strategy": "ADAPTIVE_BY_OBSERVED_COST_AND_RISK; NO_RIGID_MICROBATCH_CAP",
+      "acceptance": "BATCH_COMPLETE_ELIGIBLE_IDS_WITH_EXISTING_AUTHORITY",
+      "s19_candidate": "62d3ee6c8f5c13ce2e57524b4bee20858ace2648",
+      "s19_active_source": 47152877197,
+      "previous_scheduler_verified_run": 47231377751,
+      "new_profile_validation": "PENDING",
+      "audit": "STEM-LECCIONES-SCI-001",
+      "new_pass": 0
+    },
+    "sci_governing_prompt_v1_3": {
+      "status": "LOCAL_OWNER_MANDATE_EFFECTIVE_COORDINATOR_PR_PENDING",
+      "prompt_path": "qa/certification/PROMPT_SCI.md",
+      "prompt_blob": "e638abace62a0cb3849995e0345453ca2a6f4c39",
+      "coordinator_candidate": "ecb5b476ea2e976bb17162bf560827aa1688f3be",
+      "coordinator_pr": 120,
+      "authority": "EXECUTION_POLICY_ONLY_NO_ACCEPTANCE_CHANGE",
+      "scope": "M1-M6",
+      "new_pass": 0
+    },
+    "sci_dep04_balanced_log_20261203": {
+      "authority": "REVIEW_ONLY_NO_PASS_NO_REUSE",
+      "mandate_blob": "e638abace62a0cb3849995e0345453ca2a6f4c39",
+      "lite": {
+        "technical_head": "ad1a49df3e1e9cbdb4e48458aeb441793854bb42",
+        "literal_candidate": "57fb7569ea5922ba1896b02450e8b063dbc27629",
+        "run": 47227984649,
+        "job": 144687243708,
+        "passed": 30,
+        "failed": 0,
+        "artifact": 15785346112,
+        "artifact_digest": "3b41e8487a93917f0de202d377b158103c72e0cfa19cc220aaf584a631a91976",
+        "decision": "REVIEW_CANDIDATE_NOT_INTEGRATED",
+        "next": "Verify candidate tree and contractual coverage; no duplicate literal diagnostic."
+      },
+      "plus": {
+        "technical_head": "3baab84066fc8c030be344acc65a817ef9442c3f",
+        "failed_candidate": "237e822d954b0a9a6e644042f7098e96a5641bd1",
+        "failed_run": 47227844475,
+        "failed_job": 144686773446,
+        "passed": 27,
+        "failed": 3,
+        "root_cause": "Flat argument regex in rewriteLogSubscriptBase does not consume balanced fractional argument; HTTP log _3((1)/(27)) produces PARSE_ERROR on desktop/tablet/mobile.",
+        "repair": "6ac1f93ed32bd36fba6499683ad93fda1730e70d",
+        "diagnostic_trigger_repair": "5184f638d2e2729b89baaeac223b1ef6e234ae98",
+        "candidate_branch": "sci/dep04-ev-l-ui-plus-20261203",
+        "isolated_helper_before": 7,
+        "isolated_helper_after": 13,
+        "isolated_helper_cases": 13,
+        "new_vitest_cases": 12,
+        "native_run": 47236774514,
+        "native_job": 144717832834,
+        "native_status": "WAIT",
+        "planner_pr": 71,
+        "planner_s25_failure": 47211251543,
+        "s25_frontend_job": 144629006488,
+        "s25_high": 1,
+        "s25_critical": 1,
+        "planner_s19_run": 47211251585,
+        "decision": "CORRECTED_CANDIDATE_NOT_INTEGRATED",
+        "next": "Inspect Vitest and real browser HTTP evidence; reconcile S25 lock and existing planner PR independently; do not merge #71 or restart equivalent S19."
+      },
+      "s19": {
+        "source_run": 47152877197,
+        "inventory": 7769,
+        "missing_receipt": "parsing-01",
+        "observed_artifacts_first_page": 27,
+        "adaptive_candidate": "62d3ee6c8f5c13ce2e57524b4bee20858ace2648",
+        "diagnostic_run": 47232696178,
+        "diagnostic_job": 144703632964,
+        "artifact": 15787755127,
+        "artifact_digest": "201aade28b317659d96f77f7da630ea19c5b35bd06bddd374f7e4e2fa902ab78",
+        "partition_profiles": {
+          "legacy": 26,
+          "adaptive": 65,
+          "conservative": 79,
+          "wide": 37
+        },
+        "target_parallel": 20,
+        "inventory_equivalence": true,
+        "mutation_executed_by_diagnostic": false,
+        "score": null,
+        "decision": "REVIEW_RECEIPTS_RECOVER_MISSING_ONLY"
+      },
+      "macro": {
+        "source_ids": 3451,
+        "contractual_denominator": null,
+        "contractual_accepted_count": null,
+        "global_percentage": null,
+        "new_pass_accredited": 0,
+        "eligible_pace_windows": 0,
+        "pace_blob": "8b478becb00e559c14966b3f3873b2869bae1b52",
+        "pace_executed_locally": true,
+        "pace_decision": "MEASURE",
+        "causal_savings": null
+      },
+      "limitations": [
+        "Local helper copied from reviewed commit diff, no local MathLive runtime.",
+        "Prior native logs reviewed; ZIP content not independently inspected in this intervention.",
+        "Candidate CI still running; no acceptance or transfer of PASS.",
+        "No definitive global filter/concurrency changes; five comparable windows still required."
+      ]
+    },
+    "sci_dep10_dispatch_provenance_20261203": {
+      "authority": "AUDIT_REPAIR_CANDIDATE_NO_ACCEPTANCE_NO_REUSE",
+      "mandate_blob": "e638abace62a0cb3849995e0345453ca2a6f4c39",
+      "scope": [
+        "SCI-DEP-10",
+        "SCI-DEP-06",
+        "SCI-DEP-04",
+        "SCI-DEP-08"
+      ],
+      "literal": {
+        "plus": {
+          "candidate": "5184f638d2e2729b89baaeac223b1ef6e234ae98",
+          "run": 47236774514,
+          "job": 144717832834,
+          "unit_passed": 33,
+          "browser_http_passed": 30,
+          "artifact": 15787868988,
+          "digest": "a358cefff4b91bacaca43dda188310b35f3b39725f667dab84c11591d84b01dc",
+          "state": "VERIFIED_FOCAL_NOT_INTEGRATED"
+        },
+        "lite": {
+          "run": 47227984649,
+          "job": 144687243708,
+          "browser_passed": 30,
+          "state": "VERIFIED_FOCAL_NOT_INTEGRATED"
+        }
+      },
+      "dispatch_provenance": {
+        "root_cause": "Selecting earliest dispatch by SHA/time may misattribute concurrent request; canonical CAS failure can lose unpublished runner receipt.",
+        "changes": [
+          "unique token per runner run/attempt/gate; exact event, SHA and distinct positive run ID",
+          "remote HEAD check immediately before dispatch",
+          "explicit RUN decision required",
+          "upload receipt before canonical persistence; retain CAS"
+        ],
+        "shared_policy_blob": "3bf4e44a6bf8eb21266fd17ef26834ec08ccbe50",
+        "shared_tests_blob": "028059fef8a1bfc82561f8eefb5f6e977ecc2fa7",
+        "local_hash_verified": true,
+        "local_tests_passed": 8,
+        "local_tests_total": 8,
+        "lite": {
+          "candidate": "2d98a109c534a72c29019873a4fc757f5c02ce1f",
+          "pr": 118,
+          "cumulative_or_other_checks": "PENDING",
+          "runs_observed": [
+            47254264158,
+            47254264132,
+            47254264182,
+            47254264155
+          ]
+        },
+        "plus": {
+          "candidate": "ad8d4826563412d96c90b3e2d8431a8a1943b45f",
+          "base_candidate": "1532f8e3aff6a9faf3886ad3caf06dfd3bdd17b9",
+          "branch": "sci/dep10-dispatch-provenance-20261203",
+          "state": "PUBLISHED_NOT_PR_TO_AVOID_DUPLICATE_S19",
+          "planner_pr": 71,
+          "planner_s19": 47211251585,
+          "planner_s25_failed": 47211251543
+        },
+        "live_dispatch_correlation_verified": false
+      },
+      "s19": {
+        "source_run": 47152877197,
+        "source_checkout": "e8c13e1b424a2ca25df9db8ef26b658c6be79636",
+        "inventory": 7769,
+        "partition_count": 26,
+        "observed_backend_shard_artifacts": 25,
+        "missing": "parsing-01",
+        "original_job": 144424287403,
+        "root_cause": "runner shutdown signal during native execution; synthetic unittest marker is not a receipt",
+        "single_job_rerun_requested": true,
+        "provider_success": true,
+        "new_job": 144777750247,
+        "status": "QUEUED",
+        "other_shards_not_requested_for_rerun": true,
+        "attempt_authority": "DIAGNOSTIC_RECOVERY_ONLY_ATTEMPT1_CONTRACT_UNCHANGED",
+        "score": null
+      },
+      "macro": {
+        "source_ids": 3451,
+        "contractual_denominator": null,
+        "contractual_accepted_count": null,
+        "global_percentage": null,
+        "new_pass_accredited": 0,
+        "eligible_pace_windows": 0,
+        "pace_decision": "MEASURE",
+        "causal_savings": null
+      },
+      "next": "Verify Lite PR118 checks and real token/receipt path without duplicating valid gates; recover S19 parsing-01 receipt, confirm exact campaign identity and terminal union, obtain required adjudication; reconcile Plus candidate with #68/#71 and S25 without restarting active campaign; maintain audit focus.",
+      "limitations": [
+        "Native dispatch token path and durable artifact on CAS race not yet exercised end to end.",
+        "Local eight tests are common identical blobs, not 16 independent tests.",
+        "Artifact metadata inspected; ZIP content not independently reviewed.",
+        "No fresh comparable acceptance window; no new PASS or productivity claim."
+      ]
+    },
+    "sci_dep04_dep06_recovery_20261204": {
+      "authority": "RECOVERY_AND_INTEGRATION_OBSERVATION_NO_ACCEPTANCE",
+      "lite": {
+        "pr": 119,
+        "merge": "ed8a1c7a860d38d93525a1caf233bff7aa15e6c0",
+        "tested_checkout": "e5439a17a1de684c8fcf51ea6d3c14cb1ee33994",
+        "candidate": "4a7bba9b8532e4aac3e6781b70ec496fdc2e1f08",
+        "pr_checks_success": 13,
+        "run": 47281739825,
+        "artifact": 15814789109,
+        "receipt_count": 30,
+        "postmerge_runs": [
+          47283356009,
+          47283356032,
+          47283356048,
+          47283356091
+        ],
+        "postmerge_status": "QUEUED_AT_CUT"
+      },
+      "plus": {
+        "ui_candidate": "3edca6ddda21d3a5e8fb3787d789fd3c0a24a668",
+        "run": 47281822295,
+        "artifact": 15815382975,
+        "receipt_count": 30,
+        "pr72": 72,
+        "focused_run": 47282177283,
+        "focused_job": 144870663330,
+        "focused_status": "IN_PROGRESS",
+        "s25_run": 47282177307,
+        "s25_status": "SUCCESS_CANDIDATE_ONLY"
+      },
+      "s19": {
+        "source_run": 47152877197,
+        "recovery_run": 47282555778,
+        "checkout": "e8c13e1b424a2ca25df9db8ef26b658c6be79636",
+        "inventory_sha256": "1892f0276b7f970fd5cc0e3a9ba58bd1e98356b20bf8d707d4ab72a4348e3dc5",
+        "original_receipts": 25,
+        "original_observed": 7369,
+        "new_receipts": 8,
+        "new_observed": 160,
+        "indices": [
+          1,
+          3,
+          6,
+          7,
+          8,
+          11,
+          12,
+          15
+        ],
+        "artifacts": [
+          15815444831,
+          15816806399,
+          15815359567,
+          15817110418,
+          15815694728,
+          15816655295,
+          15815484582,
+          15815854135
+        ],
+        "observed": 7529,
+        "remaining": 240,
+        "counts": {
+          "killed": 3692,
+          "survived": 3824,
+          "no tests": 8,
+          "timeout": 5
+        },
+        "failed_chunk": 0,
+        "failed_job": 144871497147,
+        "failed_reason": "Shutdown signal during native Mutmut after successful full identity validation; no receipt",
+        "reconciler_candidate": "d336065688d65bad65f308e8f4cf7c5228e47e5e",
+        "reconciler_validation": "CODE_PUBLISHED; independent local ZIP union checked; new module not yet directly executed",
+        "acceptance": "REVIEW_REQUIRED"
+      },
+      "macro": {
+        "source_ids": 3451,
+        "contractual_denominator": null,
+        "contractual_accepted_count": null,
+        "new_pass_accredited": 0
+      },
+      "next": "Verify Lite post-merge runs and reconcile DEP10 PR118 against new base; collect exact S19 recovery receipts and diagnose only unresolved chunks, validate reconciler directly; inspect focused S19 PR72 and consolidate Plus candidates without mixing mutation universes."
+    },
+    "sci_dep10_dep04_dep06_20261204": {
+      "authority": "AUDIT_RECOVERY_AND_INTEGRATION_NO_ACCEPTANCE",
+      "lite": {
+        "dep10_pr": 120,
+        "merge": "3385015c3b1bc038eb7be4ed66f318e3c2e65018",
+        "pr_checkout": "9e31c296d0ac9993c9511ee1bddb16e458bc05c3",
+        "pr_checks_success": 12,
+        "postmerge_runs": [
+          47287685141,
+          47287685090,
+          47287685100,
+          47287685168,
+          47287685067,
+          47287685159
+        ],
+        "postmerge_success": 6,
+        "superseded_pr": 118,
+        "all_six_blobs_equal": true,
+        "live_dispatch_verified": false,
+        "dep04_pr119_postmerge_success": 4
+      },
+      "plus": {
+        "pr73": 73,
+        "base": "6e036f5fb9e3ed1f62435f357f0f7387af0ef99b",
+        "candidate": "8d79bb31476b806ab5bb3e6ad83bbce21b7020aa",
+        "native_run": 47287606799,
+        "native_job": 144887972458,
+        "unit_passed": 26,
+        "ui_http_passed": 30,
+        "artifact": 15818565639,
+        "digest": "e4016f91ec7149ab9ef90fb5d397fb695c9db67a4a8c15cf1d24eb2d9af755b6",
+        "authority": "REVIEW_ONLY",
+        "pr_status": "ACTIVE",
+        "pr_s25": 47290759294,
+        "pr_s19": 47290759375,
+        "focused_pr72": {
+          "run": 47282177283,
+          "job": 144870663330,
+          "status": "IN_PROGRESS",
+          "other_checks_success": 14
+        }
+      },
+      "s19": {
+        "source_run": 47152877197,
+        "source_checkout": "e8c13e1b424a2ca25df9db8ef26b658c6be79636",
+        "first_recovery": 47282555778,
+        "residual": 47285398133,
+        "chunk4_recovery": 47290835002,
+        "chunk4_candidate": "711e2e2b458b5e3f6bf683005cd020ed2f8e04b3",
+        "reconciler": "2ba6c30ec6ed750cd19925d0d87cb7b1992c309f",
+        "reconciler_status": "third-run code published, local independent union checked, third-run direct module validation pending",
+        "observed": 7734,
+        "inventory": 7769,
+        "counts": {
+          "killed": 3839,
+          "survived": 3875,
+          "no tests": 13,
+          "timeout": 7
+        },
+        "missing": 35,
+        "first_indices": [
+          1,
+          2,
+          3,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12,
+          13,
+          14,
+          15,
+          16,
+          17,
+          18,
+          19
+        ],
+        "residual_indices": [
+          0,
+          1,
+          4,
+          6,
+          7
+        ],
+        "residual_pending": [
+          2,
+          3,
+          5
+        ],
+        "chunk4_failed_job": 144871497232,
+        "chunk4_failure": "identity/tests successful, mutation cancelled, upload skipped, full log 404",
+        "chunk4_pending": 20,
+        "authority": "REVIEW_REQUIRED_NO_PASS"
+      },
+      "macro": {
+        "source_ids": 3451,
+        "contractual_denominator": null,
+        "accepted": null,
+        "new_pass": 0,
+        "eligible_pace_windows": 0
+      },
+      "next": "Recover exact missing 35 names from residual and chunk4 campaigns without duplicates; validate third-run reconciler on real artifacts; review PR73 native/CI/S25/S19 separately from PR72 focused; live dispatch DEP10 via authorized route only; continue macro evidence adjudication."
+    },
+    "sci_dep06_cl_gr_s25_20261204": {
+      "authority": "AUDIT_REPAIR_RECOVERY_ONLY_NO_ACCEPTANCE",
+      "source_ids": 3451,
+      "contractual_denominator": null,
+      "new_pass": 0,
+      "s19": {
+        "source_run": 47152877197,
+        "observed": 7749,
+        "inventory": 7769,
+        "counts": {
+          "killed": 3848,
+          "survived": 3880,
+          "no tests": 13,
+          "timeout": 8
+        },
+        "missing": 20,
+        "new_artifacts": [
+          15821172111,
+          15820841576,
+          15820686570
+        ],
+        "new_receipts": 15,
+        "residual_failed": [
+          144881030976,
+          144881031004,
+          144881031013,
+          144899334662
+        ],
+        "final_run": 47298826964,
+        "final_candidate": "ead039bc81febf86a4f697f7b00082d914111853",
+        "final_reconciler": "a15b1f5977b45513357e35b87f4f65906e21fd3c",
+        "final_validation": "prior success, native jobs active/queued, no new artifact at cut; direct extended reconciler pending"
+      },
+      "plus": {
+        "pr73": 73,
+        "head": "8d79bb31476b806ab5bb3e6ad83bbce21b7020aa",
+        "s25_fail": 47290759294,
+        "ci_fail": 47290759399,
+        "cumulative_fail": 47290759441,
+        "failed_ids": [
+          "CL-06",
+          "CL-07",
+          "CL-08",
+          "CL-09",
+          "GR-05",
+          "GR-06",
+          "GR-07"
+        ],
+        "s25_candidate": "f5940b1ca1d5364ce86fb2e6db3b2002f01a91f4",
+        "s25_run": 47298897210,
+        "converter_status": "SUCCESS",
+        "cl_gr_candidate": "3364dd2c8a5fb632c48311d966cfd430054c11b1",
+        "cl_gr_run": 47299089243,
+        "cl_gr_status": "QUEUED",
+        "focused_s19": 47282177283,
+        "pr73_s19": 47290759375
+      },
+      "lite": {
+        "dep10_merge": "3385015c3b1bc038eb7be4ed66f318e3c2e65018",
+        "postmerge_success": 6,
+        "live_dispatch_verified": false
+      },
+      "next": "Collect exact 20 final native receipts and validate extended union; review fresh S25 and CL/GR focused repair, reconcile narrow candidate with current canonical HEAD, preserve active S19 campaigns; adjudicate source scope without transferring PASS."
+    },
+    "sci_dep06_7766_verified_repairs_20261204": {
+      "authority": "AUDIT_RECOVERY_REPAIR_NO_ACCEPTANCE",
+      "s19": {
+        "source_run": 47152877197,
+        "source_checkout": "e8c13e1b424a2ca25df9db8ef26b658c6be79636",
+        "observed": 7766,
+        "inventory": 7769,
+        "counts": {
+          "killed": 3861,
+          "survived": 3882,
+          "no tests": 14,
+          "timeout": 9
+        },
+        "missing": 3,
+        "missing_names": [
+          "app.services.parsing.x__expand_sqrt_tokens__mutmut_10",
+          "app.services.parsing.x__expand_sqrt_tokens__mutmut_72",
+          "app.services.parsing.x__expand_sqrt_tokens__mutmut_91"
+        ],
+        "new_receipts": 17,
+        "final_run": 47298826964,
+        "terminal_failed_job": 144925082876,
+        "closing_jobs": [
+          144925082873,
+          144925082891
+        ],
+        "audit_commit": "1303047277bfc36efa2665a5706365d4ebe681e5",
+        "audit_run": 47303551206,
+        "audit_artifact": 15824677530,
+        "audit_digest": "d9005081490328fe38c0353d905f3182de8101b03acb059a7a64664ba5e165a2",
+        "audit_status": "SUCCESS; published reconciler executed natively; 68 provider ZIP SHA256 independently matched",
+        "diagnostic_commit": "e05e61ef83ea0c89cd10718c3053879739597f7b",
+        "diagnostic_run": 47303665316,
+        "diagnostic_authority": "DIAGNOSTIC_ONLY_NO_RECOVERY_NO_PASS",
+        "diagnostic_status": "IN_PROGRESS",
+        "focused_run": 47282177283,
+        "pr73_mutation": 47290759375
+      },
+      "plus": {
+        "pr73": 73,
+        "original_candidate": "8d79bb31476b806ab5bb3e6ad83bbce21b7020aa",
+        "s25_candidate": "f5940b1ca1d5364ce86fb2e6db3b2002f01a91f4",
+        "s25_run": 47298897210,
+        "s25_status": "SUCCESS_CANDIDATE_ONLY",
+        "audit_artifact": 15823847654,
+        "digest": "d45467597adca7de8331fb7b202f1845130bbc815ddfa2d934db78c1d92665e3",
+        "critical": 0,
+        "high": 0,
+        "moderate": 9,
+        "cl_gr_candidate": "3364dd2c8a5fb632c48311d966cfd430054c11b1",
+        "cl_gr_run": 47299089243,
+        "cl_gr_job": 144925818897,
+        "junit_artifact": 15822303707,
+        "junit_digest": "7abd5217f6f1e4cb6a92d0b5434d7cca36a525d8635923ad7f59a84bc997e15d",
+        "tests": 262,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "cl_gr_seven": "SUCCESS_NATIVE",
+        "candidate_files": 11,
+        "canonical_delta": "documentation only; no overlaps",
+        "consolidation": "WAIT active S19 before moving candidate/PR; no redundant run"
+      },
+      "macro": {
+        "source_ids": 3451,
+        "contractual_denominator": null,
+        "accepted": null,
+        "new_pass": 0,
+        "eligible_pace_windows": 0
+      },
+      "next": "Inspect bounded diagnostic and close only remaining 3 exact mutants under comparable identity; verify both active S19 campaigns, reconcile consolidated Plus 3364dd2 against latest canonical docs, fresh required controls before merge. Advance eligible adjudication; preserve all gates and no transferred PASS."
+    },
+    "sci_focused_export_consolidation_20261204": {
+      "authority": "AUDIT_RECOVERY_REPAIR_NO_ACCEPTANCE",
+      "s19": {
+        "observed": 7766,
+        "inventory": 7769,
+        "counts": {
+          "killed": 3861,
+          "survived": 3882,
+          "no tests": 14,
+          "timeout": 9
+        },
+        "missing_names": [
+          "app.services.parsing.x__expand_sqrt_tokens__mutmut_10",
+          "app.services.parsing.x__expand_sqrt_tokens__mutmut_72",
+          "app.services.parsing.x__expand_sqrt_tokens__mutmut_91"
+        ],
+        "final_run": 47298826964,
+        "failed_jobs": [
+          144925082876,
+          144925082873
+        ],
+        "closing_job": 144925082891,
+        "diagnostic": {
+          "run": 47303665316,
+          "artifact": 15825404318,
+          "sha256": "8dada9df4bc02d3348a2d9af309a6199c6d17fea11197d35e27dfb5c66e43ad9",
+          "identity": "historical exact",
+          "exit_code": 137,
+          "phase": "Generating mutants",
+          "external_limit_sec": 90,
+          "max_rss_kib": 49416,
+          "mutant_show": "FileNotFoundError",
+          "authority": "DIAGNOSTIC_ONLY_NO_RECOVERY_NO_PASS",
+          "cause": "UNKNOWN"
+        },
+        "focused": {
+          "pr": 72,
+          "run": 47282177283,
+          "job": 144870663330,
+          "artifact": 15824842812,
+          "sha256": "e97d55ee30abeba99dacaad8ca6dc855b891615557b75a8bd7b92fb8a0c7d3e5",
+          "tests": 516,
+          "exit_code": 0,
+          "legacy_rows": 5457,
+          "not_checked": 4692,
+          "survived": 763,
+          "timeout": 2,
+          "solve_blob": "2be7011a4dab6d850d297c7a753e2899c62992ea",
+          "two_families": {
+            "historical_survivors": 862,
+            "reported_survivors": 421,
+            "not_reported_as_survived": 441,
+            "verified_new_killed": 0
+          },
+          "authority": "REVIEW_REQUIRED_PARTIAL_EXPORT"
+        },
+        "harness": {
+          "candidate": "19add6977e71db7e46c18c26675f9a802ed68c64",
+          "run": 47306886918,
+          "job": 144952072963,
+          "unit_tests": 8,
+          "real_legacy_rejected": true,
+          "complete_native_mutation_validation": "PENDING",
+          "preflight": "separate native full inventory, exact identity"
+        },
+        "pr73_run": 47290759375,
+        "pr73_status": "IN_PROGRESS"
+      },
+      "plus": {
+        "consolidated_candidate": "ca05dc1f437b48f6500138a1e01c3e7e20651a64",
+        "base": "cd4c267ab2212f0571ae8cb669cef1f098753021",
+        "branch": "sci/dep04-consolidated-20261204",
+        "technical_files": 9,
+        "prior_native_s25": 47298897210,
+        "prior_native_cl_gr": 47299089243,
+        "prior_ui": 47287606799,
+        "temporary_workflows_omitted": 2,
+        "pr_status": "WAIT existing PR73 S19; no new PR or native run for consolidated SHA"
+      },
+      "macro": {
+        "source_ids": 3451,
+        "contractual_denominator": null,
+        "accepted": null,
+        "new_pass": 0,
+        "eligible_pace_windows": 0
+      },
+      "next": "Inspect last closing job and design nonduplicative generation-stage recovery of 3 exact names; use complete focused harness for targeted native validation, review PR73 S19 and consolidate nine-file candidate after required fresh gates, continue macro adjudication."
+    },
+    "sci_pr74_warm_recovery_lite_oracles_20261204": {
+      "authority": "AUDIT_REPAIR_RECOVERY_ONLY_NO_ACCEPTANCE",
+      "plus": {
+        "pr": 74,
+        "head": "ca05dc1f437b48f6500138a1e01c3e7e20651a64",
+        "base": "cb096f040a6eb624343b8ed49083f4cc9c994e58",
+        "checkout": "e62a98d42d444e748ffd0134b55adf65c4f84c91",
+        "changed_files": 9,
+        "mergeable": true,
+        "success": 9,
+        "in_progress": 7,
+        "queued": 1,
+        "ci": 47313212716,
+        "cumulative": 47313212521,
+        "s19": 47313212492,
+        "s25": 47313212698,
+        "ui": 47313212595,
+        "prior_pr73_s19": 47290759375,
+        "decision": "distinct candidate solve/evaluate/lockfile, no cancellation of prior run; no PASS transfer"
+      },
+      "s19": {
+        "observed": 7766,
+        "inventory": 7769,
+        "counts": {
+          "killed": 3861,
+          "survived": 3882,
+          "no tests": 14,
+          "timeout": 9
+        },
+        "missing": 3,
+        "failed_jobs": [
+          144925082876,
+          144925082873,
+          144925082891
+        ],
+        "warm_candidate": "64c8cc938fbd8f098b626adafe6cebd5aef091f9",
+        "warm_run": 47313334705,
+        "warm_job": 144973990846,
+        "status": "IN_PROGRESS generation with known original witness; no receipts",
+        "authority": "RECOVERY_CANDIDATE_REVIEW_ONLY",
+        "historical_witness_not_counted_twice": true
+      },
+      "frontend_mutation": {
+        "source_run": 47290759375,
+        "lite": {
+          "artifact": 15821102249,
+          "sha256": "f27a12511b880b1bd3b6702f873d81eaa4f1971d0dfbb8cc2aca4425355d14e7",
+          "checkout": "6cbec7645b73ad18875d4472182c704eb35228b0",
+          "killed": 223,
+          "survived": 1548,
+          "no_coverage": 390,
+          "threshold_break": 10.3,
+          "normalize_survived": 485,
+          "normalize_no_coverage": 63,
+          "normalize_blob_historical": "d93c7c3ffb08ed2a2d33ba12ef87feddc18bada8",
+          "normalize_blob_current": "d14f42e2e224f20c29e950fe256d9258244cfe4e",
+          "not_current_evidence": true
+        },
+        "plus": {
+          "artifact": 15820956007,
+          "sha256": "516eefb5c05d5aeb8d5096ae935db1fbf1fc1905814b2b81d7a4a884f9c4eb45",
+          "killed": 50,
+          "survived": 187,
+          "threshold_break": 15.3
+        },
+        "authority": "REVIEW_ONLY_NO_PASS"
+      },
+      "lite": {
+        "normalization_candidate": "8006891dfeb87ec50341582bd1f5d966e1da0eb6",
+        "run": 47313752702,
+        "planned_cases": 45,
+        "status": "QUEUED",
+        "product_code_unchanged": true
+      },
+      "macro": {
+        "source_ids": 3451,
+        "contractual_denominator": null,
+        "accepted": null,
+        "new_pass": 0,
+        "eligible_pace_windows": 0
+      },
+      "next": "Recover and validate three exact native receipts from warm generation campaign; inspect PR74 fresh gates and PR73 terminal S19, verify UI artifact; collect Lite independent normalization JUnit and pursue targeted mutation sensitivity on comparable checkout; advance eligible macro adjudication without PASS transfer."
+    },
+    "sci_dep04_bilateral_authority_pr74_pr121_20261204": {
+      "authority": "AUDIT_REPAIR_SCOPE_TRIAGE_NO_ACCEPTANCE",
+      "plus": {
+        "pr": 74,
+        "head": "ca05dc1f437b48f6500138a1e01c3e7e20651a64",
+        "checkout": "e62a98d42d444e748ffd0134b55adf65c4f84c91",
+        "success": 15,
+        "active": 2,
+        "ci": 47313212716,
+        "s19": 47313212492,
+        "s25": {
+          "run": 47313212698,
+          "artifact": 15830046449,
+          "digest": "9e2cd3bf1f5b9b4e2aeeadf1279f67147761d27df3eddaed0e725e2be31d2843",
+          "high": 0,
+          "critical": 0,
+          "moderate": 9
+        },
+        "ui": {
+          "run": 47313212595,
+          "artifact": 15829369377,
+          "digest": "c59d1c23a34aebad5384a82cae6d79e1180583eb5d94dd11ebed37c85fad72ec",
+          "receipts": 30,
+          "attempt": 1,
+          "retries": 0,
+          "domain": 6,
+          "fraction": 9,
+          "ev_l04": "-3 all profiles",
+          "authority": "REVIEW_ONLY"
+        },
+        "prior_pr73_s19": 47290759375
+      },
+      "lite": {
+        "pr": 121,
+        "head": "bc0c926a636dfb50633295a631c18d5de837f5c7",
+        "first_run": 47313752702,
+        "first_failure": "harness: Vitest include tests/**/*.test.ts; JUnit zero tests",
+        "corrected_run": 47316204807,
+        "job": 144983797649,
+        "artifact": 15829744946,
+        "digest": "b7f20c4556c0077d9accb6d38502db491c9c6efbd43cff6820dd16a6fb2182a1",
+        "passed": 45,
+        "failed": 0,
+        "errors": 0,
+        "skipped": 0,
+        "product_unchanged": true,
+        "pr_status": "OPEN_DRAFT_FRESH_CONTROLS_REQUIRED"
+      },
+      "s19": {
+        "observed": 7766,
+        "inventory": 7769,
+        "missing": 3,
+        "warm_run": 47313334705,
+        "warm_job": 144973990846,
+        "preflight": "SUCCESS exact original identity 7769 names witness killed",
+        "target_step": "CANCELLED runner shutdown signal",
+        "artifact": null,
+        "decision": "DIAGNOSE; do not repeat unchanged strategy; all 3 missing, no cause proven"
+      },
+      "macro": {
+        "candidate": "8e5e2eaabcfe62b979cf203b38e1dcef39671960",
+        "run": 47316724311,
+        "job": 144985558654,
+        "artifact": 15831765572,
+        "digest": "e161f0120a394b34c6ee857290484612ea519e03e412288578bbce89b6f85a72",
+        "source_ids_per_product": 3451,
+        "product_id_instances": 6902,
+        "matching_source_rows": 3451,
+        "cohort": "220241c4d87421bd373fb12b2beb33ccbedc7a4fd89b40a81bb5b43c043d6067",
+        "queue_sha256": "0ae4622ec950fe2227c881f4f8078417c588e9ef13860a7a078805a91da45687",
+        "structured_authority_required": {
+          "lite": 3451,
+          "plus": 3451
+        },
+        "structured_specs": {
+          "lite": 0,
+          "plus": 0
+        },
+        "historical_acceptance_named_docs": {
+          "lite": 122,
+          "plus": 100
+        },
+        "foreign_manifest_projected": false,
+        "contractual_denominator": null,
+        "accepted": null,
+        "new_pass": 0,
+        "eligible_pace_windows": 0
+      },
+      "next": "Inspect PR74 CI/S19 and PR121 fresh controls, reconcile existing 222 historical acceptance-named documents into explicit source-backed candidate authority without approval fabrication; prioritize eligible per-ID receipts; diagnose remaining 3 S19 mutants only on changed resource/isolation preconditions, preserve historical union."
     }
   },
   "pending_tr324_v2": {
@@ -1535,6 +3372,162 @@
         "GR-07"
       ],
       "certification_pass_count": 0
+    },
+    "candidate_review": {
+      "status": "REVIEW",
+      "pr": 58,
+      "sha": "0accff443ccc43e5fc45456c1324a95003531038",
+      "cumulative_run_id": 46608638675,
+      "s19_run_id": 46608638195,
+      "preflight_artifact_id": 15466839189,
+      "mutant_inventory": 6366,
+      "partitions": 22,
+      "reviewed_artifact_ids": [
+        15472025703,
+        15471971397,
+        15471761125,
+        15470547053,
+        15470033579,
+        15469208210,
+        15468974629,
+        15473372635,
+        15477465885,
+        15477018330,
+        15478823899,
+        15482382045,
+        15484329359,
+        15485369130,
+        15486427789,
+        15487319958,
+        15488089456,
+        15488264371,
+        15492259057,
+        15494200209,
+        15494210236
+      ],
+      "reviewed_assigned": 6226,
+      "partial_counts": {
+        "killed": 3512,
+        "survived": 2696,
+        "no tests": 13,
+        "timeout": 5
+      },
+      "failed_job_id": 142510632073,
+      "classification": "INFRA_SHUTDOWN_NO_FINAL_REPORT",
+      "concurrent_pr": 59,
+      "prior_baseline_retained": true,
+      "targeted_witness_candidate": {
+        "pr": 62,
+        "sha": "bbb9d7c5f782495a28fef38572a9e58e19fc2327",
+        "status": "REVIEW_SECURITY_BLOCKED",
+        "s19_run_id": 46727107139,
+        "artifact_id": 15534106809,
+        "artifact_sha256": "28746dd8909d1130e9c683a4a85740c33ecdfd90ef713c453bd162693b242076",
+        "cumulative_run_id": 46727107043,
+        "focused_tests": 488,
+        "survived": 342,
+        "timeout": 2,
+        "not_checked": 4184,
+        "s25_run_id": 46727106803,
+        "security_candidate": {
+          "sha": "20234ec2ba78557a5f9cefd85f3d14e64d59c097",
+          "branch": "sci/s25-cross-spawn-710-20261201",
+          "status": "S25_SUCCESS_NOT_INTEGRATED",
+          "run_id": 46743337220,
+          "prior_run_id": 46742567127,
+          "prior_artifact_id": 15539700718,
+          "prior_counts": {
+            "critical": 0,
+            "high": 1,
+            "moderate": 12
+          },
+          "counts": {
+            "critical": 0,
+            "high": 0,
+            "moderate": 9
+          }
+        }
+      },
+      "retry": {
+        "attempt": 2,
+        "job_id": 142928531810,
+        "status": "FAILURE_NO_ARTIFACT",
+        "recovery": {
+          "sha": "7f92c41fdea84fb2ec16419daedb413a164df5b8",
+          "run_id": 46742512136,
+          "original_checkout": "1bd4b924ce6ea1e8d62455cf589771de951c715f",
+          "subpartitions": 8,
+          "per_partition": 50,
+          "status": "PARTIAL_REVIEW_260",
+          "reviewed_subpartitions": [
+            3,
+            4,
+            5,
+            6,
+            7
+          ],
+          "reviewed_artifact_ids": [
+            15540155303,
+            15537394955,
+            15540635025,
+            15538654737,
+            15540071694
+          ],
+          "remaining_subpartitions": [
+            0,
+            1,
+            2
+          ],
+          "retry_attempt": 2,
+          "micro_recovery": {
+            "sha": "22c028419556308f0d1fa036e4cd15d8b2c3b005",
+            "run_id": 46766007374,
+            "chunk_size": 10,
+            "subpartitions": 15,
+            "reviewed_indices": [
+              0
+            ],
+            "reviewed_artifacts": [
+              {
+                "id": 15550945326,
+                "sha256": "a68d82f664637b476c7cc6f87e21c920f4a467c12c430e2d1343a091745d0df9",
+                "count": 10,
+                "killed": 4,
+                "survived": 6
+              }
+            ],
+            "failed_indices": [
+              1
+            ],
+            "remaining": 140
+          }
+        }
+      },
+      "ec_l_native_candidate": {
+        "sha": "a8c2f33194fd1acc2f5cc3c53208aa546e0cdeeb",
+        "branch": "sci/ler-ec-l-native-witnesses-20261201",
+        "run_id": 46755670083,
+        "artifact_id": 15545580576,
+        "artifact_sha256": "e1630f168441a7841cf671cb24837562659f4257bd1cacfc0797a374de0ba052",
+        "junit_sha256": "97ef2922a07faebbb9abef2925bfeccb95f1fb6677bda6d4c5fcd224882e7480",
+        "http_tests_passed": 12,
+        "status": "REVIEW_NATIVE_HTTP_SUCCESS_NOT_INTEGRATED",
+        "certification_pass_count": 0
+      },
+      "ec_e_native_candidate": {
+        "sha": "7625d19fdd4141e6e6c723dc977be5eb85ed54fb",
+        "branch": "sci/ler-ec-e-native-20261201",
+        "run_id": 46766282467,
+        "artifact_id": 15550456411,
+        "artifact_sha256": "864ec27dbea03e5af29cc3dfd4ed698924bec663e39ab6bb6db19e9ec71081bf",
+        "junit_sha256": "34226733c2e763e6a6fa90fb0c9d07e3f286f320beb199bf23560a813a38cb2c",
+        "http_tests_passed": 28,
+        "ec_l": 12,
+        "ec_e": 15,
+        "status": "REVIEW_NATIVE_HTTP_SUCCESS_NOT_INTEGRATED",
+        "certification_pass_count": 0
+      }
     }
-  }
+  },
+  "reconciled_head_sha": "a36865a755fa31a5cdde4f207335559bc1098f1b"
 }
