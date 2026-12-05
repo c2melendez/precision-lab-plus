@@ -1,0 +1,95 @@
+name: SCI DEP04 reconstruct fresh per-ID native observations
+on:
+  push:
+    branches: [sci/dep04-fresh-native-receipts-20261205]
+    paths: ['.github/workflows/sci-fresh-native-receipts.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 190a64f0b4c118a7388c70940b625d9321e39c55
+          persist-credentials: false
+      - name: Verify provider evidence, reconstruct native observations and gaps
+        run: |
+          python - <<'PY'
+          import hashlib,io,json,os,subprocess,sys,tempfile,zipfile
+          from collections import Counter
+          from pathlib import Path
+          sys.path.insert(0,"scripts/certification")
+          from batch_v2 import report
+          from adjudicate import adjudicate,strict_json
+          product="plus"
+          checkout="190a64f0b4c118a7388c70940b625d9321e39c55"
+          repo=os.environ["GITHUB_REPOSITORY"]
+          cases=json.loads('[["TR324",47504305539,145625026303,15925663077,"656e450b6eab18da3a11b88f927fe0a94bec0551757c4056f65539b1207638fc","tr324-plus-observations","Execute existing trig suites"]]')
+          def require(ok,msg):
+              if not ok: raise ValueError(msg)
+          def api(path):return subprocess.check_output(["gh","api",f"repos/{repo}/actions/{path}"])
+          def get(path):return strict_json(api(path).decode())
+          def sha(raw):return hashlib.sha256(raw).hexdigest()
+          require(repo=="c2melendez/precision-lab-"+product and subprocess.check_output(["git","rev-parse","HEAD"],text=True).strip()==checkout,"wrong checkout")
+          require(os.environ["GITHUB_RUN_ATTEMPT"]=="1","audit retry")
+          out=Path("native-receipts");out.mkdir()
+          summary=[]
+          for matrix,run,job,aid,digest,artifact_name,test_step in cases:
+              r=get(f"runs/{run}")
+              workflow=f".github/workflows/certification-{matrix.lower()}-v2.yml"
+              require(r["head_sha"]==checkout and r["head_branch"]=="qa/syntax-audit-in625-a1" and r["event"]=="push" and r["run_attempt"]==1 and r["status"]=="completed" and r["conclusion"]=="success" and r["path"].split("@")[0]==workflow,"run identity drift")
+              jpage=get(f"runs/{run}/attempts/1/jobs?per_page=100")
+              require(jpage["total_count"]==len(jpage["jobs"]),"incomplete jobs")
+              jobs=[j for j in jpage["jobs"] if j["name"]=="observations"]
+              require(len(jobs)==1 and jobs[0]["id"]==job and jobs[0]["status"]=="completed" and jobs[0]["conclusion"]=="success","job drift")
+              required=["Run actions/checkout@v4","Validate frozen sources and mapping",test_step,"Generate observations (not certification)","Run actions/upload-artifact@v4"]
+              if matrix=="LER":required.append("Produce contractual gap review from actual JUnit")
+              for step in required:
+                  matches=[s for s in jobs[0]["steps"] if s["name"]==step]
+                  require(len(matches)==1 and matches[0]["status"]=="completed" and matches[0]["conclusion"]=="success","required step ambiguity or failure: "+step)
+              apage=get(f"runs/{run}/artifacts?per_page=100")
+              require(apage["total_count"]==len(apage["artifacts"]),"incomplete artifacts")
+              artifacts=[a for a in apage["artifacts"] if a["name"]==artifact_name]
+              require(len(artifacts)==1,"ambiguous artifact")
+              a=artifacts[0]
+              require(a["id"]==aid and not a["expired"] and a["digest"]=="sha256:"+digest and a["workflow_run"]["id"]==run and a["workflow_run"]["head_sha"]==checkout,"artifact origin drift")
+              raw=api(f"artifacts/{aid}/zip")
+              require(len(raw)<=24*1024*1024 and sha(raw)==digest,"archive digest or size")
+              with zipfile.ZipFile(io.BytesIO(raw)) as z:
+                  names=[matrix.lower()+".xml",matrix.lower()+".json"]
+                  if matrix=="LER":names.append("ler-adjudication-review.json")
+                  entries=[e for e in z.infolist() if not e.is_dir()]
+                  require(len(entries)==len(names) and sum(e.file_size for e in entries)<=24*1024*1024 and z.testzip() is None,"archive member integrity")
+                  members={}
+                  for name in names:
+                      hits=[e for e in entries if e.filename.rsplit("/",1)[-1]==name]
+                      require(len(hits)==1,"missing/ambiguous member "+name)
+                      members[name]=z.read(hits[0])
+              obs=strict_json(members[names[1]].decode())
+              require(obs["sha"]==checkout and obs["product"]==product and obs["matrix"]==matrix and str(obs["run"])==str(run) and str(obs["attempt"])=="1" and obs["test_exit_code"]==0 and obs["certification_pass_count"]==0 and obs["junit_sha256"]==sha(members[names[0]]),"observation identity drift")
+              with tempfile.TemporaryDirectory() as tmp:
+                  xml=Path(tmp)/names[0];xml.write_bytes(members[names[0]])
+                  native=report(Path.cwd(),xml,product,checkout,str(run),"1",0,matrix)
+                  require(native==obs,"reconstruction mismatch")
+                  review=adjudicate(Path.cwd(),obs,xml,[],[])
+                  if matrix=="LER":require(review==strict_json(members[names[2]].decode()),"archived gap review mismatch")
+              rows=obs["rows"]
+              require(len(rows)==len({x["id"] for x in rows})=={"TR324":324,"LER":540}[matrix] and all(x["certification"]=="REVIEW" for x in rows),"cohort or authority drift")
+              require(review["certification_pass_count"]==0,"unexpected acceptance")
+              result={"authority":"NATIVE_OBSERVATION_INTEGRITY_ONLY_NO_PASS","product":product,"matrix":matrix,"checkout":checkout,"run":run,"job":job,"artifact":aid,"artifact_sha256":digest,"junit_sha256":obs["junit_sha256"],"counts":obs["counts"],"gap_counts":review["counts"],"certification_pass_count":0,"contractual_denominator":None,"rows":[{"id":row["id"],"source_sha256":row["source_sha256"],"fixture_row_sha256":row["fixture_row_sha256"],"observation":row["observation"],"tests":row["tests"],"gaps":gap["missing"]} for row,gap in zip(rows,review["rows"]) if row["id"]==gap["id"]]}
+              require(len(result["rows"])==len(rows),"gap alignment mismatch")
+              (out/(matrix.lower()+".json")).write_text(json.dumps(result,indent=2,ensure_ascii=False)+"\n")
+              summary.append({k:v for k,v in result.items() if k!="rows"})
+          (out/"summary.json").write_text(json.dumps(summary,indent=2)+"\n")
+          print("SCI_NATIVE_RECONSTRUCTION "+json.dumps(summary,sort_keys=True))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sci-fresh-native-receipts-plus
+          path: native-receipts/
+          if-no-files-found: error
