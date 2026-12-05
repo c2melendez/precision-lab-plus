@@ -1,0 +1,57 @@
+name: SCI TR324 remaining CL GR native diagnostics
+on:
+  push:
+    branches: [sci/dep09-tr324-bounded-cl-gr-20261205]
+    paths: ['.github/workflows/sci-tr324-bounded-cl-gr.yml']
+permissions:
+  contents: read
+jobs:
+  observe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: e0184256efbae11f8045b80ae67a819c32a97052
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Verify frozen source and mapping
+        run: python3 -m unittest discover -s scripts/certification -p test_batch_v2.py
+      - name: Install native dependencies
+        working-directory: backend
+        run: pip install -r requirements.txt -r requirements-qa.txt pytest-timeout
+      - name: Execute four remaining cases and preserve real outcomes
+        id: batch
+        working-directory: backend
+        env:
+          CORS_ORIGINS: https://security-test.example
+        run: |
+          mkdir -p ../cl-gr-evidence
+          set +e
+          python -m pytest -v --timeout=60 --timeout-method=signal tests/test_trigonometry_cl_gr_batch.py -k 'test_cl_11_bounded_tangent_inequality or test_cl_gr_normalized_equation_period_diagnostic or test_cl_10_real_domain_derivative_composition_diagnostic' --junitxml=../cl-gr-evidence/junit.xml
+          code=$?
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+          exit "$code"
+      - name: Reconstruct observations without promotion
+        if: always() && steps.batch.outputs.code != ''
+        run: |
+          set +e
+          python scripts/certification/batch_v2.py --matrix TR324 --product plus --xml cl-gr-evidence/junit.xml --output cl-gr-evidence/observations.json --sha e0184256efbae11f8045b80ae67a819c32a97052 --run "$GITHUB_RUN_ID" --attempt "$GITHUB_RUN_ATTEMPT" --exit-code "${{ steps.batch.outputs.code }}"
+          code=$?
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          d=json.loads(Path("cl-gr-evidence/observations.json").read_text())
+          rows={r["id"]:r["observation"] for r in d["rows"] if r["id"] in {"CL-10","CL-11","CL-12","GR-08"}}
+          assert len(rows)==4 and d["certification_pass_count"]==0
+          print("SCI_CL_GR_DIAGNOSTIC "+json.dumps(rows))
+          PY
+          exit "$code"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: sci-tr324-cl-gr-remaining-native
+          path: cl-gr-evidence/
+          if-no-files-found: error
