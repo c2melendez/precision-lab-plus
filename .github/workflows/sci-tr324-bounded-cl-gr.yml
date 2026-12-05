@@ -12,7 +12,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: e0184256efbae11f8045b80ae67a819c32a97052
+          ref: a32ed11a4be64f04b9bdd3d8147f8f8c366b1c9f
           persist-credentials: false
       - uses: actions/setup-python@v5
         with:
@@ -30,7 +30,7 @@ jobs:
         run: |
           mkdir -p ../cl-gr-evidence
           set +e
-          python -m pytest -v --timeout=60 --timeout-method=signal tests/test_trigonometry_cl_gr_batch.py -k 'test_cl_11_bounded_tangent_inequality or test_cl_gr_normalized_equation_period_diagnostic or test_cl_10_real_domain_derivative_composition_diagnostic' --junitxml=../cl-gr-evidence/junit.xml
+          python -m pytest -v --timeout=60 --timeout-method=signal tests/test_trigonometry_cl_gr_batch.py -k 'test_cl_11_bounded_tangent_inequality or test_cl_gr_normalized_equation_period_diagnostic or test_cl_10_real_domain_derivative_composition_diagnostic or test_cotangent_zero_reversed_and_period_scope or test_real_derivative_internal_arcsec_domain_controls' --junitxml=../cl-gr-evidence/junit.xml
           code=$?
           echo "code=$code" >> "$GITHUB_OUTPUT"
           exit "$code"
@@ -38,7 +38,7 @@ jobs:
         if: always() && steps.batch.outputs.code != ''
         run: |
           set +e
-          python scripts/certification/batch_v2.py --matrix TR324 --product plus --xml cl-gr-evidence/junit.xml --output cl-gr-evidence/observations.json --sha e0184256efbae11f8045b80ae67a819c32a97052 --run "$GITHUB_RUN_ID" --attempt "$GITHUB_RUN_ATTEMPT" --exit-code "${{ steps.batch.outputs.code }}"
+          python scripts/certification/batch_v2.py --matrix TR324 --product plus --xml cl-gr-evidence/junit.xml --output cl-gr-evidence/observations.json --sha a32ed11a4be64f04b9bdd3d8147f8f8c366b1c9f --run "$GITHUB_RUN_ID" --attempt "$GITHUB_RUN_ATTEMPT" --exit-code "${{ steps.batch.outputs.code }}"
           code=$?
           python - <<'PY'
           import json
