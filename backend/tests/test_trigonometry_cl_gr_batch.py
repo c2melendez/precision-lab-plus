@@ -90,3 +90,36 @@ def test_real_range_generalization(equation):
 def test_inverse_hyperbolic_valid_domain(expression):
     body=request("evaluate", {"expression":expression,"angle_unit":"rad"})
     assert body["success"],body
+
+
+# Native HTTP witnesses for the four direct-degree source cases. The
+# normalized request and angular-unit flag are not proof of the literal UI.
+DIRECT_DEGREES = [
+    ("GR-01", r"\sin\left(30^{\circ}\right)", r"\frac{1}{2}", "sin(30)", "sin(pi/6)", 0.5),
+    ("GR-02", r"\cos\left(60^{\circ}\right)", r"\frac{1}{2}", "cos(60)", "cos(pi/3)", 0.5),
+    ("GR-03", r"\tan\left(45^{\circ}\right)", "1", "tan(45)", "tan(pi/4)", 1),
+    ("GR-04", r"\sec\left(60^{\circ}\right)", "2", "sec(60)", "sec(pi/3)", 2),
+]
+
+
+@pytest.mark.parametrize("row", DIRECT_DEGREES, ids=lambda row: row[0])
+def test_direct_degree_native_http(row):
+    case_id, literal, expected, degree_expr, radian_expr, value = row
+    anchor(case_id, literal, expected)
+    for expression, unit in ((degree_expr, "deg"), (radian_expr, "rad")):
+        body = request("evaluate", {"expression": expression, "angle_unit": unit})
+        assert body["success"] is True and body["result_type"] == "scalar", body
+        assert body["result_approx"] == pytest.approx(value, abs=1e-10, rel=0), body
+        assert body["result_text"], body
+        # Rational exact output, independently checked without evaluating
+        # arbitrary result expressions. Accept integer or rational notation.
+        from fractions import Fraction
+        assert Fraction(body["result_text"].strip()) == Fraction(str(value)), body
+    # Same literal numeral in radian mode must not be implicitly converted.
+    direct = request("evaluate", {"expression": degree_expr, "angle_unit": "rad"})
+    function = {"sin": math.sin, "cos": math.cos, "tan": math.tan,
+                "sec": lambda x: 1 / math.cos(x)}
+    name, arg = degree_expr[:-1].split("(")
+    assert direct["success"] is True, direct
+    assert direct["result_approx"] == pytest.approx(function[name](float(arg)), abs=1e-10, rel=0), direct
+
