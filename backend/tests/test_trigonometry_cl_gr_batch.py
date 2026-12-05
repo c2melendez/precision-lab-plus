@@ -90,3 +90,50 @@ def test_real_range_generalization(equation):
 def test_inverse_hyperbolic_valid_domain(expression):
     body=request("evaluate", {"expression":expression,"angle_unit":"rad"})
     assert body["success"],body
+
+
+# These witnesses intentionally use the native normalized channel. The
+# existing public requests do not express an arbitrary domain interval
+# or a derivative evaluation point; no literal-channel acceptance follows.
+def test_cl_11_bounded_tangent_inequality():
+    import sympy as sp
+    from app.services import parsing, phase2_service
+    anchor("CL-11", r"\tan x>1", r"\frac{5\pi}{4}")
+    expected = sp.Union(sp.Interval.open(sp.pi/4, sp.pi/2),
+                        sp.Interval.open(5*sp.pi/4, 3*sp.pi/2))
+    for expression in ("tan(x)>1", "1<tan(x)"):
+        result = phase2_service.compute_inequality(parsing.parse_inequality_tree(expression), "x")
+        assert result.solution_set == expected
+        for point in (sp.pi/4, sp.pi/2, 5*sp.pi/4, 3*sp.pi/2, 0, 2*sp.pi):
+            assert result.solution_set.contains(point) == sp.false
+        for point in (sp.pi/3, 4*sp.pi/3):
+            assert result.solution_set.contains(point) == sp.true
+        body = request("inequality", {"inequality": expression, "variable": "x"})
+        assert body["success"] and body["result_text"] == str(expected), body
+        assert any("período" in warning and "2*pi" in warning for warning in body["warnings"]), body
+
+
+@pytest.mark.parametrize("row", [
+    ("CL-12", r"\cot x=0", r"\frac{3\pi}{2}", "cot(x)=0", "rad", {"pi/2", "3*pi/2"}),
+    ("GR-08", r"\sin x=\frac{1}{2}", r"150^{\circ}", "sin(x)=1/2", "deg", {"30", "150"}),
+], ids=lambda row: row[0])
+def test_cl_gr_normalized_equation_period_diagnostic(row):
+    case_id, literal, expected, equation, unit, roots = row
+    anchor(case_id, literal, expected)
+    body = request("solve", {"equation": equation, "variable": "x", "angle_unit": unit})
+    assert body["success"] and body["result_type"] == "equation_solutions", body
+    assert all(not root["is_complex"] for root in body["result_data"]), body
+    actual = [root["text"] for root in body["result_data"]]
+    assert len(actual) == len(roots) and set(actual) == roots, body
+
+
+def test_cl_10_real_domain_derivative_composition_diagnostic():
+    anchor("CL-10", r"\frac{d}{dx}\operatorname{arcsec} x", "fuera del dominio")
+    derivative = request("derivative", {"expression": "asec(x)", "variable": "x", "order": 1})
+    assert derivative["success"] and derivative["result_text"], derivative
+    body = request("evaluate", {"expression": derivative["result_text"],
+                               "substitutions": {"x": "1/2"}, "angle_unit": "rad"})
+    # The frozen exercise requires a real-domain error. A complex result,
+    # parse error, or successful nonnumeric response cannot satisfy it.
+    assert body["success"] is False and body["error_code"] == "DOMAIN_ERROR", body
+
