@@ -16,7 +16,7 @@ jobs:
       - name: Verify provider ZIPs and compare observed residuals without historical promotion
         run: |
           python - <<'PY'
-          import collections,hashlib,io,json,os,subprocess,zipfile
+          import collections,hashlib,io,json,os,re,subprocess,zipfile
           from pathlib import Path
           repo=os.environ["GITHUB_REPOSITORY"]
           def req(ok,msg):
@@ -45,11 +45,13 @@ jobs:
               req(len(matches)==1,"missing or duplicate member "+name)
               return z.read(matches[0])
           def read(z,name): return json.loads(member(z,name),object_pairs_hook=unique)
-          def results(z,name):
+          def parse_results(raw):
               d={}
-              for line in member(z,name).decode().splitlines():
+              for line in raw.decode().splitlines():
                   if not line.strip():continue
-                  k,v=line.rsplit(": ",1)
+                  m=re.fullmatch(r"\s*(\S+): ([a-z ]+)\s*",line)
+                  req(m is not None,"malformed native result line")
+                  k,v=m.groups()
                   req(k not in d,"duplicate mutant");d[k]=v
               return d
           def runmeta(run):
@@ -91,7 +93,7 @@ jobs:
           for index,run,jid,aid,known_digest in [
               (1,47480607823,145550373842,15915968009,"sha256:c1ddd8b8c7afbf3e4137a55cc71a2870fe377962eae6e1709af0bbf0c4433370"),
               (2,47486667114,145569800197,15918802687,"sha256:5c385f717ac3be3d98b0ec66769cb0222ec029c61f4877688150f32c4e2d898c"),
-              (0,47486667114,145569800437,None,None)]:
+              (0,47486667114,145569800437,15917949805,"sha256:08b054f901c1720f2e546441176b66b84d6a23550199b99a837d52bba81c9c43")]:
               meta=runmeta(run)
               if not job_ok(run,jid,index):
                   deferred.append({"index":index,"target":expected[index],"reason":"JOB_ACTIVE_NO_TERMINAL_RECEIPT"})
@@ -104,14 +106,13 @@ jobs:
               z=archive(run,aid,known_digest)
               r=read(z,"receipt.json");pf=read(z,"preflight.json")
               name=expected[index]; witness=pf["witness"]
-              inv=results(z,"mutmut-results-all.txt") if len([n for n in z.namelist() if n.endswith("/mutmut-results-all.txt") or n=="mutmut-results-all.txt"])==1 else None
-              if inv is None:
-                  names=[n for n in z.namelist() if n.endswith("mutmut-results-all.txt") and "preflight/" not in n]
-                  req(len(names)==1,"ambiguous post inventory")
-                  inv={}
-                  for line in z.read(names[0]).decode().splitlines():
-                      if not line.strip():continue
-                      k,v=line.rsplit(": ",1);req(k not in inv,"duplicate mutant");inv[k]=v
+              post_names=[n for n in z.namelist() if n.endswith("mutmut-results-all.txt") and "preflight/" not in n]
+              pre_names=[n for n in z.namelist() if n.endswith("mutmut-results-all.txt") and "preflight/" in n]
+              req(len(post_names)==len(pre_names)==1,"ambiguous native inventory")
+              inv=parse_results(z.read(post_names[0]))
+              initial=parse_results(z.read(pre_names[0]))
+              req(set(initial)==universe and initial.get(witness)=="killed" and all(v=="not checked" for k,v in initial.items() if k!=witness),"initial inventory mismatch")
+              print("SCI_NATIVE_INVENTORY_CHECK "+json.dumps({"index":index,"post_count":len(inv),"missing":len(universe-set(inv)),"extra":len(set(inv)-universe),"target_status":inv.get(name),"witness_status":inv.get(witness),"unrelated_terminal":sum(v!="not checked" for k,v in inv.items() if k not in {name,witness})}),flush=True)
               req(r["identity"]==pf["identity"]==identity and r["inventory_sha256"]==pf["inventory_sha256"]==digest and pf["total"]==7769,"receipt identity drift")
               req(set(k for group in pf["partitions"].values() for k in group)==universe and pf["status"]=="killed","preflight universe or witness drift")
               req(r["authority"]=="RESOURCE_BOUNDED_NATIVE_REVIEW_ONLY" and r["historical_union_eligible"] is False and r["target"]==name and r["index"]==index and r["run"]==str(run) and r["attempt"]==1 and r["source_run"]==47152877197,"receipt scope or authority")
