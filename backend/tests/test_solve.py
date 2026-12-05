@@ -1733,6 +1733,11 @@ def test_sci_dep08_interval_inconclusive_solver_fails_closed(monkeypatch,kind):
     x = sympy.Symbol("x")
     if kind == "nonfinite":
         raw = sympy.ImageSet(sympy.Lambda(x,x*sympy.pi),sympy.S.Integers)
+        # A broken guard must fail immediately, not enumerate an infinite
+        # set until Mutmut's timeout. Preserve the native nonfinite type.
+        def forbidden_iteration(_):
+            raise AssertionError("nonfinite set must be rejected before enumeration")
+        monkeypatch.setattr(type(raw),"__iter__",forbidden_iteration)
         equation = "exp(sin(x))=1, x in [0,pi]"
     elif kind == "outside":
         raw = sympy.FiniteSet(2*sympy.pi)
@@ -1743,3 +1748,74 @@ def test_sci_dep08_interval_inconclusive_solver_fails_closed(monkeypatch,kind):
     monkeypatch.setattr(sympy,"solveset",lambda *args,**kwargs:raw)
     with pytest.raises(NotImplementedError):
         solve_service._bounded_mixed_interval_result(equation,"x","rad")
+
+
+# SCI-DEP-06: the exact S19 mutant 16 changes continue to break while
+# scanning Pow atoms. Atom traversal is unordered: a constant radical must
+# not prevent discovery of a variable radical. Exercise both orderings of
+# the same native atom set without changing the mathematical expression.
+@pytest.mark.parametrize("name,n,sign", [("x",2,1),("y",3,1),("x",2,-1)])
+@pytest.mark.parametrize("constant_first", [True,False])
+def test_sci_dep06_radical_scan_order(monkeypatch,name,n,sign,constant_first):
+    v = sympy.Symbol(name)
+    eq = sympy.Eq(sympy.sqrt(v),sign*sympy.sqrt(n),evaluate=False)
+    difference = eq.lhs-eq.rhs
+    original_atoms = sympy.Basic.atoms
+    powers = original_atoms(difference,sympy.Pow)
+    assert len(powers) == 2
+    assert sum(v in p.base.free_symbols for p in powers) == 1
+    ordered = sorted(powers,key=lambda p:(v in p.base.free_symbols) == constant_first)
+    assert (v not in ordered[0].base.free_symbols) is constant_first
+    visited = []
+
+    def atoms(expr,*types):
+        if expr == difference and types == (sympy.Pow,):
+            visited.append(True)
+            return tuple(ordered)
+        return original_atoms(expr,*types)
+
+    monkeypatch.setattr(sympy.Basic,"atoms",atoms)
+    result = solve_service._radical_cases_result(eq,v,["witness"])
+    assert visited, "must exercise native radical scan"
+    assert result is not None
+    assert result.input_eq == eq and result.variable == v
+    assert result.result_type.value == "equation_solutions"
+    assert result.warnings == ["witness"]
+    expected = [sympy.Integer(n)] if sign == 1 else []
+    assert [sympy.sympify(s.text) for s in result.solutions] == expected
+    assert all(not s.is_complex for s in result.solutions)
+    assert result.steps[0].rule == "RadicalCandidates"
+
+
+# S19 mutant 17 changes the separate integer-exponent continue into break.
+# The same mathematical expression must retain both roots under either
+# traversal order; integer powers are not candidate radicals.
+@pytest.mark.parametrize("name", ["x","y"])
+@pytest.mark.parametrize("integer_first", [True,False])
+def test_sci_dep06_integer_power_does_not_interrupt_radical_scan(monkeypatch,name,integer_first):
+    v = sympy.Symbol(name)
+    eq = sympy.Eq(sympy.sqrt(v),v**2,evaluate=False)
+    difference = eq.lhs-eq.rhs
+    original_atoms = sympy.Basic.atoms
+    powers = original_atoms(difference,sympy.Pow)
+    assert len(powers) == 2
+    assert sum(bool(p.exp.is_Integer) for p in powers) == 1
+    ordered = sorted(powers,key=lambda p:bool(p.exp.is_Integer)!=integer_first)
+    assert bool(ordered[0].exp.is_Integer) is integer_first
+    visited = []
+
+    def atoms(expr,*types):
+        if expr == difference and types == (sympy.Pow,):
+            visited.append(True)
+            return tuple(ordered)
+        return original_atoms(expr,*types)
+
+    monkeypatch.setattr(sympy.Basic,"atoms",atoms)
+    result = solve_service._radical_cases_result(eq,v,["witness"])
+    assert visited
+    assert result is not None
+    assert result.input_eq == eq and result.variable == v
+    assert result.result_type.value == "equation_solutions"
+    assert result.warnings == ["witness"]
+    assert [sympy.sympify(s.text) for s in result.solutions] == [0,1]
+    assert all(not s.is_complex for s in result.solutions)
