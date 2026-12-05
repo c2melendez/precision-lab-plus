@@ -93,6 +93,9 @@ def trig_context(case, leaf, ids):
         if not re.search(r"\.\.|through|to\d|–|—|\bto\b",group,re.I):
             suite |= trig_matches(group, ids)
     if direct:
+        # A single-case context cannot silently contradict the explicit ID.
+        if len(suite)==1 and direct!=suite:
+            return set(), "conflicting_case_identity"
         return direct, "explicit_leaf"
     return suite, "single_case_context"
 
@@ -130,12 +133,20 @@ def observations(xml, ids, matrix='MV153'):
             mapped[next(iter(matches))].append(item)
         else:
             unmapped.append(item)
+    for items in mapped.values():
+        keys = [(i["classname"],i["name"]) for i in items]
+        if len(keys)!=len(set(keys)):
+            for i in items:
+                if i["status"] != "FAIL_OBSERVED":
+                    i["status"]="AMBIGUOUS_DUPLICATE_OBSERVED"
     return mapped, unmapped
 
 def row_state(items):
     states = {i["status"] for i in items}
     if "FAIL_OBSERVED" in states:
         return "FAIL_OBSERVED"
+    if "AMBIGUOUS_DUPLICATE_OBSERVED" in states:
+        return "REVIEW_DUPLICATE"
     if "SKIPPED_OBSERVED" in states:
         return "REVIEW_SKIPPED"
     if "CAPABILITY_NEGATIVE_OBSERVED" in states:
@@ -177,7 +188,7 @@ def main():
     result=report(ROOT,a.xml,a.product,a.sha,a.run,a.attempt,a.exit_code,a.matrix)
     a.output.write_text(json.dumps(result,indent=2,ensure_ascii=False)+"\n",encoding="utf-8")
     print(json.dumps(result["counts"],sort_keys=True))
-    return int(bool(a.exit_code or result["counts"].get("FAIL_OBSERVED")))
+    return int(bool(a.exit_code or result["counts"].get("FAIL_OBSERVED") or result["counts"].get("REVIEW_DUPLICATE")))
 
 if __name__=="__main__":
     raise SystemExit(main())
