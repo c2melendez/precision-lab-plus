@@ -1,0 +1,138 @@
+name: SCI S19 bounded native generated-function diagnostic
+on:
+  push:
+    branches: [sci/s19-final-20-exact-20261204]
+    paths: ['.github/workflows/s19-residual-loop-diagnostic.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  diagnostic:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      GH_TOKEN: ${{ github.token }}
+      CORS_ORIGINS: http://localhost:5173
+      PYTHONUNBUFFERED: '1'
+    steps:
+      - name: Verify failed prior experiment and preserved preconditions
+        run: |
+          python - <<'PY'
+          import os,json,subprocess
+          base=f'repos/{os.environ["GITHUB_REPOSITORY"]}/actions/runs/47471526269'
+          def get(p): return json.loads(subprocess.check_output(["gh","api",base+p]))
+          run=get("")
+          assert run["status"]=="completed" and run["conclusion"]=="failure" and run["run_attempt"]==1
+          assert {a["id"] for a in get("/artifacts?per_page=100")["artifacts"] if not a["expired"]}=={15912022943}
+          PY
+      - uses: actions/checkout@v4
+        with:
+          ref: e8c13e1b424a2ca25df9db8ef26b658c6be79636
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12.16'
+      - working-directory: backend
+        run: pip install -r requirements.txt -r requirements-qa.txt mutmut==3.8.0 idna==3.20
+      - uses: actions/download-artifact@v4
+        with:
+          name: s19-backend-preflight
+          run-id: 47152877197
+          github-token: ${{ github.token }}
+          path: historical
+      - name: Original preflight and exact generated source
+        working-directory: backend
+        run: |
+          mkdir -p ../bounded-diagnostic
+          python ../qa/s19/shard_mutmut.py preflight ../bounded-diagnostic/preflight
+          python - <<'PY'
+          import ast,hashlib,json,os,subprocess,sys
+          from pathlib import Path
+          sys.path.insert(0,"../qa/s19")
+          from shard_mutmut import identity,load_preflight,require
+          out=Path("../bounded-diagnostic")
+          old,expected,plan=load_preflight(Path("../historical"),identity())
+          fresh,actual,actual_plan=load_preflight(out/"preflight",identity())
+          require(old==fresh and expected==actual and plan==actual_plan and len(actual)==7769,"preflight drift")
+          names=[plan["parsing-01"][i] for i in (14,85,106)]
+          require(names==["app.services.parsing.x__expand_sqrt_tokens__mutmut_"+str(i) for i in (10,72,91)],"target identity drift")
+          require(os.environ["GITHUB_RUN_ATTEMPT"]=="1","not first attempt")
+          generated=Path("mutants/app/services/parsing.py")
+          original=Path("app/services/parsing.py")
+          def sha(p): return hashlib.sha256(p.read_bytes()).hexdigest()
+          for p,label in ((generated,"generated"),(original,"original")):
+              tree=ast.parse(p.read_text())
+              funcs={node.name:node for node in ast.walk(tree) if isinstance(node,ast.FunctionDef)}
+              for name in (["_expand_sqrt_tokens"] if label=="original" else [n.rsplit(".",1)[1] for n in names]):
+                  require(name in funcs,"missing generated function "+name)
+                  (out/(name+".py")).write_text(ast.unparse(funcs[name])+"\n")
+          for name in names:
+              p=subprocess.run(["mutmut","show",name],capture_output=True,text=True,timeout=30)
+              require(p.returncode==0 and p.stdout.strip(),"native diff missing "+name)
+              (out/(name.rsplit(".",1)[1]+".diff")).write_text(p.stdout)
+          record={"authority":"DIAGNOSTIC_ONLY_NO_HISTORICAL_UNION","identity":identity(),"inventory_sha256":old["inventory_sha256"],"generated_sha256":sha(generated),"original_sha256":sha(original),"names":names,"run":os.environ["GITHUB_RUN_ID"],"attempt":1,"previous_run":47471526269,"source_run":47152877197}
+          (out/"identity.json").write_text(json.dumps(record,indent=2))
+          print(json.dumps(record))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sci-s19-native-generated-functions
+          path: bounded-diagnostic/
+          if-no-files-found: error
+      - name: Isolate original and generated function calls with memory and time limits
+        working-directory: backend
+        run: |
+          python - <<'PY'
+          import json,subprocess,sys
+          from pathlib import Path
+          out=Path("../bounded-diagnostic")
+          record=json.loads((out/"identity.json").read_text())
+          # Literal inputs cover all branches, including ordinary non-radical text.
+          cases=["2+3","√2","√2.5","√x","√(4)","√(1+(2))","√","√("]
+          # A subprocess per call; no global monkeypatches, no native result fabrication.
+          worker=out/"bounded_call.py"
+          worker.write_text("""import faulthandler,json,resource,sys
+          from pathlib import Path
+          from typing import List
+          from app.services.parsing import ParseSecurityError
+          source,name,value=sys.argv[1:]
+          current=int(next(l.split()[1] for l in Path('/proc/self/status').read_text().splitlines() if l.startswith('VmSize:')))*1024
+          limit=current+128*1024*1024
+          resource.setrlimit(resource.RLIMIT_AS,(limit,limit))
+          faulthandler.dump_traceback_later(2,repeat=False)
+          scope={'List':List,'ParseSecurityError':ParseSecurityError}
+          try:
+              exec(compile(Path(source).read_text(),source,'exec'),scope)
+              result=scope[name](value)
+              print(json.dumps({'outcome':'RETURN','result':result},ensure_ascii=False))
+          except MemoryError:
+              print(json.dumps({'outcome':'MEMORY_LIMIT'}))
+          except ParseSecurityError as e:
+              print(json.dumps({'outcome':'DOMAIN_ERROR','detail':str(e)},ensure_ascii=False))
+          finally:
+              faulthandler.cancel_dump_traceback_later()
+          """.replace("\n          ","\n").lstrip())
+          results=[]
+          names=["_expand_sqrt_tokens"]+[n.rsplit(".",1)[1] for n in record["names"]]
+          for name in names:
+              for i,value in enumerate(cases):
+                  command=[sys.executable,"-c",worker.read_text(),str(out/(name+".py")),name,value]
+                  try:
+                      p=subprocess.run(command,capture_output=True,text=True,timeout=6)
+                      row={"function":name,"case":value,"exit_code":p.returncode,"stdout":p.stdout,"stderr":p.stderr}
+                  except subprocess.TimeoutExpired as exc:
+                      def decode(v):return v.decode(errors="replace") if isinstance(v,bytes) else v or ""
+                      row={"function":name,"case":value,"exit_code":None,"outcome":"EXTERNAL_TIMEOUT","stdout":decode(exc.stdout),"stderr":decode(exc.stderr)}
+                  results.append(row)
+                  (out/"calls.json").write_text(json.dumps(results,ensure_ascii=False,indent=2))
+                  print("SCI_BOUNDED_CALL "+json.dumps(row,ensure_ascii=False),flush=True)
+          assert len(results)==32
+          assert all(r.get("exit_code")==0 and json.loads(r["stdout"])["outcome"] in {"RETURN","DOMAIN_ERROR"} for r in results[:8]),"original control failed"
+          print("DIAGNOSTIC_ONLY: direct calls do not count as native terminal mutation evidence")
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: sci-s19-bounded-function-diagnostic-only
+          path: bounded-diagnostic/
+          if-no-files-found: error
