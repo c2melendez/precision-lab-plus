@@ -1,0 +1,66 @@
+name: SCI DEP04 TR324 identity regression and archived differential
+on:
+  push:
+    branches: [sci/dep04-tr324-identity-20261205]
+    paths: ['.github/workflows/sci-tr324-identity-differential.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Native regression
+        run: python3 -m unittest discover -s scripts/certification -p test_batch_v2.py -v
+      - name: Reconstruct frozen source and compare archived real observations
+        run: |
+          python3 - <<'PY'
+          import hashlib,io,json,os,subprocess,sys,zipfile
+          from collections import Counter
+          from pathlib import Path
+          sys.path.insert(0,"scripts/certification")
+          from batch_v2 import report,trig_fixture,sha
+          from adjudicate import strict_json
+          repo=os.environ["GITHUB_REPOSITORY"]
+          def api(path):return subprocess.check_output(["gh","api",f"repos/{repo}/actions/{path}"])
+          def need(ok,msg):
+              if not ok:raise ValueError(msg)
+          run=47504305539; aid=15925663077; checkout="190a64f0b4c118a7388c70940b625d9321e39c55"; digest="656e450b6eab18da3a11b88f927fe0a94bec0551757c4056f65539b1207638fc"
+          m=strict_json(api(f"artifacts/{aid}").decode())
+          raw=api(f"artifacts/{aid}/zip")
+          need(m["workflow_run"]["id"]==run and m["workflow_run"]["head_sha"]==checkout and not m["expired"] and m["digest"]=="sha256:"+digest and sha(raw)==digest,"artifact drift")
+          z=zipfile.ZipFile(io.BytesIO(raw))
+          need(z.testzip() is None,"ZIP integrity")
+          def member(name):
+              n=[x for x in z.namelist() if x.rsplit("/",1)[-1]==name]
+              need(len(n)==1,"ambiguous ZIP member")
+              return z.read(n[0])
+          old=strict_json(member("tr324.json").decode())
+          xml=Path("tr324-archive.xml");xml.write_bytes(member("tr324.xml"))
+          need(old["sha"]==checkout and old["product"]=="plus" and old["matrix"]=="TR324" and str(old["run"])==str(run) and str(old["attempt"])=="1" and old["test_exit_code"]==0 and old["junit_sha256"]==sha(xml.read_bytes()),"source drift")
+          fresh=report(Path.cwd(),xml,"plus",checkout,str(run),"1",0,"TR324")
+          old_by={x["id"]:x for x in old["rows"]}; new_by={x["id"]:x for x in fresh["rows"]}
+          need(len(old_by)==len(new_by)==324 and set(old_by)==set(new_by),"cohort drift")
+          source,_=trig_fixture(Path.cwd()); source={x["id"]:x for x in source}
+          need(all(old_by[i]["fixture_row_sha256"]==new_by[i]["fixture_row_sha256"] and old_by[i]["source_sha256"]==new_by[i]["source_sha256"] for i in old_by),"source hashes changed")
+          need(all(x["certification"]=="REVIEW" for x in fresh["rows"]) and fresh["certification_pass_count"]==0,"promotion")
+          changes=[{"id":i,"before":old_by[i]["observation"],"after":new_by[i]["observation"]} for i in old_by if old_by[i]["observation"]!=new_by[i]["observation"]]
+          need(not any(x["before"]!="REVIEW_TEST_OK" and x["after"]=="REVIEW_TEST_OK" for x in changes),"unexpected positive promotion")
+          queue=[{"id":x["id"],"state":x["observation"],"source_row":source[x["id"]]["source_row"],"fixture_row_sha256":x["fixture_row_sha256"],"tests":x["tests"]} for x in fresh["rows"] if x["observation"]!="REVIEW_TEST_OK"]
+          result={"authority":"ARCHIVED_MAPPING_DIFFERENTIAL_ONLY_NO_PASS","product":"plus","archive_checkout":checkout,"archive_run":run,"archive_digest":digest,"before":old["counts"],"after":fresh["counts"],"changes":changes,"queue":queue,"conflicting_tests":[x for x in fresh["unmapped_tests"] if x["mapping_basis"]=="conflicting_case_identity"],"new_pass":0}
+          Path("review-output").mkdir()
+          Path("review-output/report.json").write_text(json.dumps(result,ensure_ascii=False,indent=2)+"\n")
+          print("SCI_TR324_DIFFERENTIAL "+json.dumps({k:v for k,v in result.items() if k not in ("queue","conflicting_tests")}))
+          print("SCI_TR324_QUEUE "+json.dumps([{"id":x["id"],"state":x["state"]} for x in queue]))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sci-tr324-identity-differential-plus
+          path: review-output/
+          if-no-files-found: error
