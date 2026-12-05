@@ -1,0 +1,46 @@
+name: SCI Plus S25 targeted patched cross-spawn lock regeneration
+on:
+  push:
+    branches: [sci/s25-plus-cross-spawn-711-20261205]
+    paths: ['.github/workflows/sci-plus-cross-spawn-711-lock.yml']
+permissions:
+  contents: read
+jobs:
+  lock:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ca05dc1f437b48f6500138a1e01c3e7e20651a64
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Regenerate targeted lock without force
+        working-directory: frontend
+        run: |
+          npm view cross-spawn@7.1.1 version dist.integrity engines --json
+          npm pkg set overrides.cross-spawn=7.1.1
+          npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+          node --input-type=module -e 'import fs from "node:fs";const p=JSON.parse(fs.readFileSync("package-lock.json","utf8"));const rows=Object.entries(p.packages).filter(([k])=>k.endsWith("/cross-spawn"));if(!rows.length||rows.some(([k,v])=>v.version!=="7.1.1"))throw Error("cross-spawn pin mismatch");console.log("SCI_CROSS_SPAWN_LOCK "+JSON.stringify(rows))'
+          git diff --stat
+          git diff -- package.json package-lock.json
+          mkdir -p ../lock-evidence
+          cp package.json package-lock.json ../lock-evidence/
+          git diff -- package.json package-lock.json > ../lock-evidence/lock.patch
+          sha256sum package.json package-lock.json > ../lock-evidence/sha256.txt
+      - name: Native install and original S25 severity gate
+        working-directory: frontend
+        run: |
+          npm ci --ignore-scripts --no-fund
+          npm audit --json > ../lock-evidence/npm-audit.json || true
+          npm audit --audit-level=high
+          npm run typecheck
+          npm run build
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: sci-plus-cross-spawn-711-lock-evidence
+          path: lock-evidence/
+          if-no-files-found: error
