@@ -85,5 +85,38 @@ class BatchV2Tests(unittest.TestCase):
         self.assertEqual(len(other),2)
         self.assertEqual(row_state([{"status":"TEST_OK_OBSERVED"}]),"REVIEW_TEST_OK")
 
+    def test_tr324_rejects_conflicting_single_case_identity(self):
+        xml="""<testsuite>
+        <testcase classname="tests.test_trigonometry_ev_d01" name="test_numeric[EV-D-02]"/>
+        <testcase classname="tests.test_trigonometry_ev_d03" name="test_numeric[EV-D-03]"/>
+        <testcase classname="tests/trigonometryEvD04.audit.test.ts" name="EV-D-04 &gt; EV-D-05: value"/>
+        <testcase classname="tests.test_trigonometry_ev_d_batch" name="test_numeric[EV-D-06]"/>
+        </testsuite>"""
+        with tempfile.TemporaryDirectory() as tmp:
+            path=Path(tmp)/"junit.xml"; path.write_text(xml)
+            mapped,other=observations(path,[f"EV-D-{n:02d}" for n in range(1,7)],"TR324")
+        for n in (1,2,4,5):
+            self.assertEqual(row_state(mapped[f"EV-D-{n:02d}"]),"REVIEW_NO_MAPPED_TEST")
+        for n in (3,6):
+            self.assertEqual(row_state(mapped[f"EV-D-{n:02d}"]),"REVIEW_TEST_OK")
+        self.assertEqual([x["mapping_basis"] for x in other],["conflicting_case_identity"]*2)
+
+    def test_duplicate_identity_cannot_promote_or_mask_failure(self):
+        for matrix,prefix in (("TR324","EV-D"),("MV153","MV-A")):
+            with self.subTest(matrix=matrix), tempfile.TemporaryDirectory() as tmp:
+                path=Path(tmp)/"junit.xml"
+                path.write_text(f"""<testsuite>
+                <testcase classname="native" name="{prefix}-01 result"/>
+                <testcase classname="native" name="{prefix}-01 result"/>
+                <testcase classname="native" name="{prefix}-02 result"/>
+                <testcase classname="native" name="{prefix}-02 result"><failure/></testcase>
+                <testcase classname="native" name="{prefix}-03 result"/>
+                <testcase classname="independent" name="{prefix}-03 result"/>
+                </testsuite>""")
+                mapped,_=observations(path,[f"{prefix}-{n:02d}" for n in (1,2,3)],matrix)
+                self.assertEqual(row_state(mapped[f"{prefix}-01"]),"REVIEW_DUPLICATE")
+                self.assertEqual(row_state(mapped[f"{prefix}-02"]),"FAIL_OBSERVED")
+                self.assertEqual(row_state(mapped[f"{prefix}-03"]),"REVIEW_TEST_OK")
+
 if __name__=="__main__":
     unittest.main()
