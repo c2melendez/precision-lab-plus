@@ -43,3 +43,31 @@ def compute_derivative(expression: str, variable: str, order: int) -> Derivative
         has_detailed_steps=has_detailed_steps,
         warnings=warnings,
     )
+
+
+
+class RealDerivativeDomainError(ValueError):
+    """The requested point or derivative is outside the real finite domain."""
+
+
+def compute_real_derivative_at(expression: str, variable: str, order: int, point: str) -> sympy.Expr:
+    """Internal real-point evaluation; no change to the existing HTTP schema.
+
+    Require real finite values of the original expression and the derivative.
+    This is a pointwise domain check, not a proof of differentiability for
+    arbitrary piecewise or nonsmooth functions.
+    """
+    result = compute_derivative(expression, variable, order)
+    symbol = sympy.Symbol(variable)
+    value = parsing.parse_expression_tree(point, allow_equation=False)
+    if value.free_symbols or value.is_real is not True or value.is_finite is not True:
+        raise RealDerivativeDomainError("El punto debe ser real, finito y numérico.")
+    # For a direct real arcsec derivative, the endpoints +/-1 are not
+    # differentiable, and the interior (-1,1) is outside the real domain.
+    if result.input_expr == sympy.asec(symbol) and (abs(value) > 1) != sympy.true:
+        raise RealDerivativeDomainError("La derivada de arcsec exige |x| > 1.")
+    for expr in (result.input_expr, result.result_expr):
+        at_point = sympy.simplify(expr.subs(symbol, value))
+        if at_point.free_symbols or at_point.is_real is not True or at_point.is_finite is not True:
+            raise RealDerivativeDomainError("La expresión o su derivada no es real finita en el punto.")
+    return at_point
