@@ -277,6 +277,23 @@ def compute_inequality(inequality: sympy.core.relational.Relational, variable: s
             ["Resultado restringido a la rama principal (-pi/2, pi/2); la tangente es periódica."],
         )
 
+    # CL-11: expose the complete two-period branch of the strict tangent
+    # comparison in [0, 2*pi), following the existing period convention.
+    # Do not silently imply a global real solution or include poles.
+    tangent_greater_than_one = (
+        rel_op == ">" and inequality.lhs == tangent and inequality.rhs == 1
+    ) or (
+        rel_op == "<" and inequality.lhs == 1 and inequality.rhs == tangent
+    )
+    if tangent_greater_than_one:
+        return InequalityResult(
+            sympy.Union(
+                sympy.Interval.open(sympy.pi / 4, sympy.pi / 2),
+                sympy.Interval.open(5 * sympy.pi / 4, 3 * sympy.pi / 2),
+            ),
+            ["Resultado restringido al período [0, 2*pi); la solución se repite cada pi."],
+        )
+
     # IN-D-04: (2*sin(x)+1)*(sin(x)-1)<0 means -1/2<sin(x)<1.
     # The generic SymPy route returns only the first component. Preserve the
     # equality hole at pi/2 and every component of the frozen [0,2*pi) period.
