@@ -137,3 +137,24 @@ def test_cl_10_real_domain_derivative_composition_diagnostic():
     # parse error, or successful nonnumeric response cannot satisfy it.
     assert body["success"] is False and body["error_code"] == "DOMAIN_ERROR", body
 
+
+def test_cotangent_zero_reversed_and_period_scope():
+    body = request("solve", {"equation": "0=cot(x)", "variable": "x", "angle_unit": "rad"})
+    assert body["success"] and body["result_type"] == "equation_solutions", body
+    assert {r["text"] for r in body["result_data"]} == {"pi/2", "3*pi/2"}
+    assert len(body["result_data"]) == 2
+    assert any("[0, 2*pi]" in warning for warning in body["warnings"]), body
+
+
+def test_real_derivative_internal_arcsec_domain_controls():
+    # Internal capability only, not a CL-10 HTTP witness.
+    import sympy as sp
+    from app.services.derivative_service import compute_real_derivative_at, RealDerivativeDomainError
+    for point in ("1/2", "-1/2", "0", "1", "-1", "oo", "x"):
+        with pytest.raises(RealDerivativeDomainError):
+            compute_real_derivative_at("asec(x)", "x", 1, point)
+    for point in ("2", "-2"):
+        actual = compute_real_derivative_at("asec(x)", "x", 1, point)
+        assert sp.simplify(actual - 1/(2*sp.sqrt(3))) == 0
+    assert compute_real_derivative_at("x^2", "x", 1, "3") == 6
+
