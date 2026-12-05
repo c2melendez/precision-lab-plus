@@ -123,3 +123,40 @@ def test_direct_degree_native_http(row):
     assert direct["success"] is True, direct
     assert direct["result_approx"] == pytest.approx(function[name](float(arg)), abs=1e-10, rel=0), direct
 
+
+@pytest.mark.parametrize("row", [
+    ("CL-04", r"\lim_{x\to 0}\sin\frac{1}{x}", "sin(1/x)", "0"),
+    ("CL-05", r"\lim_{x\to\infty}\sin x", "sin(x)", "oo"),
+], ids=lambda row: row[0])
+def test_oscillatory_limit_native_http(row):
+    case_id, literal, expression, point = row
+    anchor(case_id, literal, "no existe")
+    # Independent exact phase sequences: pi/2 + 2*pi*n and 3*pi/2 + 2*pi*n
+    # have sin values +1 and -1; their preimages approach the stated point.
+    from app.services.phase2_service import compute_limit
+    import sympy as sp
+    directions = ("both", "left", "right") if point == "0" else ("both",)
+    for direction in directions:
+        result = compute_limit(expression, "x", point, direction)
+        assert result.dne and result.oscillatory and result.value is sp.nan
+        body = request("limit", {"expression": expression, "variable": "x",
+                                 "point": point, "direction": direction})
+        assert body["success"] is True and body["result_text"] == "DNE", body
+        assert "oscilación" in body["result_latex"], body
+        assert r"\neq" not in body["result_latex"], body
+        assert body.get("result_approx") is None, body
+
+
+@pytest.mark.parametrize("expression,point,expected", [
+    ("sin(x)", "0", "0"),
+    ("cos(x)", "0", "1"),
+    ("x*sin(1/x)", "0", "0"),
+    ("sin(x)/x", "oo", "0"),
+    ("tan(x)", "pi/2", "DNE"),
+])
+def test_oscillatory_limit_preserves_convergence_and_poles(expression, point, expected):
+    body = request("limit", {"expression": expression, "variable": "x",
+                             "point": point, "direction": "both"})
+    assert body["success"] is True and body["result_text"] == expected, body
+    assert "oscilación" not in body["result_latex"], body
+
