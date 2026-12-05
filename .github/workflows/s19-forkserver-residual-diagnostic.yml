@@ -1,0 +1,135 @@
+name: SCI S19 forkserver residual diagnostic (not acceptance)
+on:
+  push:
+    branches: [sci/s19-final-20-exact-20261204]
+    paths: ['.github/workflows/s19-forkserver-residual-diagnostic.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  diagnostic:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    env:
+      GH_TOKEN: ${{ github.token }}
+      CORS_ORIGINS: http://localhost:5173
+      PYTHONUNBUFFERED: '1'
+    steps:
+      - name: Verify previous recovery finished without target receipts
+        run: |
+          python - <<'PY'
+          import json,os,subprocess
+          repo=os.environ["GITHUB_REPOSITORY"]
+          def get(path):
+              return json.loads(subprocess.check_output(["gh","api",f"repos/{repo}/actions/runs/47460247059{path}"]))
+          run=get("")
+          assert run["status"]=="completed" and run["conclusion"]=="failure" and run["run_attempt"]==1
+          artifacts=get("/artifacts?per_page=100")["artifacts"]
+          expected={15906861508:"sci-s19-isolated-preflight-0",15906134463:"sci-s19-isolated-preflight-1",15907090837:"sci-s19-isolated-preflight-2"}
+          assert {a["id"]:a["name"] for a in artifacts if not a["expired"]}==expected
+          PY
+      - uses: actions/checkout@v4
+        with:
+          ref: e8c13e1b424a2ca25df9db8ef26b658c6be79636
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12.16'
+      - working-directory: backend
+        run: pip install -r requirements.txt -r requirements-qa.txt mutmut==3.8.0 idna==3.20
+      - uses: actions/download-artifact@v4
+        with:
+          name: s19-backend-preflight
+          run-id: 47152877197
+          github-token: ${{ github.token }}
+          path: historical
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: sci-s19-isolated-preflight-*
+          run-id: 47460247059
+          github-token: ${{ github.token }}
+          path: previous-preflights
+      - name: Reconcile previous preflights and establish diagnostic identity
+        working-directory: backend
+        run: |
+          python - <<'PY'
+          import json,sys,os
+          from pathlib import Path
+          sys.path.insert(0,"../qa/s19")
+          from shard_mutmut import identity,load_preflight,require
+          original=identity()
+          pf,inventory,plan=load_preflight(Path("../historical"),original)
+          require(len(inventory)==7769 and pf["status"]=="killed","historical scope drift")
+          results=[]
+          for i in range(3):
+              item=Path(f"../previous-preflights/sci-s19-isolated-preflight-{i}")
+              new,inv,p=load_preflight(item,original)
+              require(new==pf and inv==inventory and p==plan,"previous preflight drift")
+              results.append({"index":i,"inventory_sha256":new["inventory_sha256"],"status":new["status"]})
+          name=plan["parsing-01"][85]
+          require(name=="app.services.parsing.x__expand_sqrt_tokens__mutmut_72","wrong target")
+          require(os.environ["GITHUB_RUN_ATTEMPT"]=="1","not first attempt")
+          out=Path("../forkserver-diagnostic")
+          out.mkdir()
+          config=Path("pyproject.toml")
+          old=config.read_bytes()
+          require(b'[tool.mutmut]' in old and b'process_isolation' not in old,"unexpected configuration")
+          (out/"original-pyproject.toml").write_bytes(old)
+          config.write_bytes(old+b'\nprocess_isolation = "forkserver"\nforkserver_warmup = "none"\nlog_to_file = true\n')
+          (out/"diagnostic-pyproject.toml").write_bytes(config.read_bytes())
+          new=identity()
+          require(new["config_sha256"]!=original["config_sha256"],"configuration must differ")
+          require(all(new[k]==original[k] for k in original if k!="config_sha256"),"unexpected identity drift")
+          record={"authority":"DIAGNOSTIC_ONLY_NO_HISTORICAL_UNION","original_identity":original,"diagnostic_identity":new,"inventory_sha256":pf["inventory_sha256"],"previous_preflights":results,"source_run":47152877197,"previous_run":47460247059,"run":os.environ["GITHUB_RUN_ID"],"attempt":1,"witness":pf["witness"],"target":name,"max_children":1}
+          (out/"diagnostic.json").write_text(json.dumps(record,indent=2))
+          print(json.dumps(record))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sci-s19-forkserver-preconditions
+          path: forkserver-diagnostic/
+          if-no-files-found: error
+      - name: Single native forkserver pilot with bounded runtime and resource telemetry
+        working-directory: backend
+        run: |
+          python - <<'PY'
+          import json,sys,subprocess,time,resource
+          from pathlib import Path
+          sys.path.insert(0,"../qa/s19")
+          from shard_mutmut import identity,load_preflight,require,parse_results,export_results,TERMINAL
+          out=Path("../forkserver-diagnostic")
+          d=json.loads((out/"diagnostic.json").read_text())
+          pf,expected,plan=load_preflight(Path("../historical"),d["original_identity"])
+          require(identity()==d["diagnostic_identity"],"diagnostic identity drift")
+          require(not Path("mutants").exists(),"stale native state")
+          cmd=["timeout","--signal=INT","--kill-after=30s","18m","mutmut","run","--max-children","1",d["witness"],d["target"]]
+          start=time.monotonic()
+          p=subprocess.Popen(cmd)
+          with (out/"telemetry.jsonl").open("w") as log:
+              while p.poll() is None:
+                  row={"elapsed_s":round(time.monotonic()-start,2),"load":list(__import__("os").getloadavg()),"meminfo":Path("/proc/meminfo").read_text().splitlines()[:3]}
+                  print("SCI_RESOURCE "+json.dumps(row),flush=True)
+                  log.write(json.dumps(row)+"\n");log.flush()
+                  try:p.wait(timeout=15)
+                  except subprocess.TimeoutExpired:pass
+          rc=p.returncode
+          d.update(exit_code=rc,elapsed_s=round(time.monotonic()-start,2),child_maxrss_kib=resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss)
+          (out/"result.json").write_text(json.dumps(d,indent=2))
+          raw=export_results()
+          (out/"mutmut-results-all.txt").write_text(raw+"\n")
+          inv=parse_results(raw)
+          require(set(inv)==set(expected),"diagnostic inventory drift")
+          require(all(v=="not checked" for k,v in inv.items() if k not in {d["witness"],d["target"]}),"unexpected out-of-scope execution")
+          d.update(witness_status=inv[d["witness"]],target_status=inv[d["target"]])
+          (out/"result.json").write_text(json.dumps(d,indent=2))
+          print("SCI_DIAGNOSTIC "+json.dumps(d),flush=True)
+          require(rc==0 and inv[d["witness"]]=="killed" and inv[d["target"]] in TERMINAL,"diagnostic incomplete")
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: sci-s19-forkserver-diagnostic-only
+          path: |
+            forkserver-diagnostic/
+            backend/mutants/mutmut-debug.log
+          if-no-files-found: error
