@@ -1,0 +1,135 @@
+name: SCI S19 independent staged receipt comparability audit
+on:
+  push:
+    branches: [sci/s19-final-20-exact-20261204]
+    paths: ['.github/workflows/s19-staged-receipt-comparability-audit.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Verify provider ZIPs and compare observed residuals without historical promotion
+        run: |
+          python - <<'PY'
+          import collections,hashlib,io,json,os,subprocess,zipfile
+          from pathlib import Path
+          repo=os.environ["GITHUB_REPOSITORY"]
+          def req(ok,msg):
+              if not ok: raise ValueError(msg)
+          def api(path): return subprocess.check_output(["gh","api",f"repos/{repo}/actions/{path}"])
+          def get(path): return json.loads(api(path))
+          def unique(pairs):
+              d={}
+              for k,v in pairs:
+                  req(k not in d,"duplicate JSON key "+k); d[k]=v
+              return d
+          manifest=[]
+          def archive(run,aid,digest=None,name=None):
+              info=get(f"artifacts/{aid}")
+              req(info["workflow_run"]["id"]==run and not info["expired"],"artifact provenance")
+              req(name is None or info["name"]==name,"artifact name")
+              raw=api(f"artifacts/{aid}/zip")
+              actual="sha256:"+hashlib.sha256(raw).hexdigest()
+              req(actual==info["digest"] and (digest is None or actual==digest),"ZIP digest mismatch")
+              z=zipfile.ZipFile(io.BytesIO(raw))
+              req(z.testzip() is None and len(z.namelist())==len(set(z.namelist())),"ZIP CRC or duplicate path")
+              manifest.append({"run":run,"id":aid,"name":info["name"],"digest":actual})
+              return z
+          def member(z,name):
+              matches=[n for n in z.namelist() if n.rsplit("/",1)[-1]==name]
+              req(len(matches)==1,"missing or duplicate member "+name)
+              return z.read(matches[0])
+          def read(z,name): return json.loads(member(z,name),object_pairs_hook=unique)
+          def results(z,name):
+              d={}
+              for line in member(z,name).decode().splitlines():
+                  if not line.strip():continue
+                  k,v=line.rsplit(": ",1)
+                  req(k not in d,"duplicate mutant");d[k]=v
+              return d
+          def runmeta(run):
+              d=get(f"runs/{run}")
+              req(d["run_attempt"]==1,"not first attempt")
+              return d
+          def jobs(run):return get(f"runs/{run}/jobs?per_page=100")["jobs"]
+          def job_ok(run,jid,index):
+              a=[j for j in jobs(run) if j["id"]==jid and j["name"]==f"recover ({index})"]
+              req(len(a)==1,"missing exact job")
+              j=a[0]
+              if j["status"]!="completed":return False
+              req(j["conclusion"]=="success","job did not succeed")
+              for n in ("Establish identity and verify all original tests under resource bound","Native control with original unbounded generation preflight","Execute one exact mutant with resource bound and preserve native result"):
+                  s=[s for s in j["steps"] if s["name"]==n]
+                  req(len(s)==1 and s[0]["status"]=="completed" and s[0]["conclusion"]=="success","required step absent or ambiguous")
+              return True
+          oldrun=runmeta(47303551206)
+          req(oldrun["conclusion"]=="success","original audit not successful")
+          prior=archive(47303551206,15824677530,"sha256:d9005081490328fe38c0353d905f3182de8101b03acb059a7a64664ba5e165a2","sci-s19-audited-partial-union")
+          union=read(prior,"union.json")
+          hist=union["mutants"]
+          identity=union["identity"]
+          missing=union["remaining_names"]
+          expected=["app.services.parsing.x__expand_sqrt_tokens__mutmut_"+str(n) for n in (10,72,91)]
+          terminal={"killed","survived","no tests","timeout","caught by type check"}
+          req(union["authority"]=="REVIEW_REQUIRED_NO_PASS" and union["observed"]==len(hist)==7766 and set(missing)==set(expected),"historical scope drift")
+          req(not set(hist)&set(missing) and set(hist.values())<=terminal,"historical overlap or nonterminal")
+          universe=set(hist)|set(missing)
+          digest=hashlib.sha256("\n".join(sorted(universe)).encode()).hexdigest()
+          req(len(universe)==7769 and digest==union["inventory_sha256"],"inventory drift")
+          req(dict(collections.Counter(hist.values()))==union["counts"],"historical counts mismatch")
+          causal=archive(47473479874,15913465134,"sha256:76a9a9bb44b2c15d5718491de0d5299cf70c9e397c20e76fb7ac680ac76b94e8","sci-s19-bounded-function-diagnostic-only")
+          ci=read(causal,"identity.json")
+          req(ci["identity"]==identity and ci["inventory_sha256"]==digest and ci["names"]==expected,"causal identity drift")
+          recovered={}
+          deferred=[]
+          receipts=[]
+          for index,run,jid,aid,known_digest in [
+              (1,47480607823,145550373842,15915968009,"sha256:c1ddd8b8c7afbf3e4137a55cc71a2870fe377962eae6e1709af0bbf0c4433370"),
+              (2,47486667114,145569800197,15918802687,"sha256:5c385f717ac3be3d98b0ec66769cb0222ec029c61f4877688150f32c4e2d898c"),
+              (0,47486667114,145569800437,None,None)]:
+              meta=runmeta(run)
+              if not job_ok(run,jid,index):
+                  deferred.append({"index":index,"target":expected[index],"reason":"JOB_ACTIVE_NO_TERMINAL_RECEIPT"})
+                  continue
+              if aid is None:
+                  artifacts=get(f"runs/{run}/artifacts?per_page=100")["artifacts"]
+                  matches=[a for a in artifacts if a["name"] in {f"sci-s19-staged-pilot-review-{index}",f"sci-s19-staged-final-review-{index}"} and not a["expired"]]
+                  req(len(matches)==1,"missing or duplicate final artifact")
+                  aid=matches[0]["id"]
+              z=archive(run,aid,known_digest)
+              r=read(z,"receipt.json");pf=read(z,"preflight.json")
+              name=expected[index]; witness=pf["witness"]
+              inv=results(z,"mutmut-results-all.txt") if len([n for n in z.namelist() if n.endswith("/mutmut-results-all.txt") or n=="mutmut-results-all.txt"])==1 else None
+              if inv is None:
+                  names=[n for n in z.namelist() if n.endswith("mutmut-results-all.txt") and "preflight/" not in n]
+                  req(len(names)==1,"ambiguous post inventory")
+                  inv={}
+                  for line in z.read(names[0]).decode().splitlines():
+                      if not line.strip():continue
+                      k,v=line.rsplit(": ",1);req(k not in inv,"duplicate mutant");inv[k]=v
+              req(r["identity"]==pf["identity"]==identity and r["inventory_sha256"]==pf["inventory_sha256"]==digest and pf["total"]==7769,"receipt identity drift")
+              req(set(k for group in pf["partitions"].values() for k in group)==universe and pf["status"]=="killed","preflight universe or witness drift")
+              req(r["authority"]=="RESOURCE_BOUNDED_NATIVE_REVIEW_ONLY" and r["historical_union_eligible"] is False and r["target"]==name and r["index"]==index and r["run"]==str(run) and r["attempt"]==1 and r["source_run"]==47152877197,"receipt scope or authority")
+              req(r["address_space_limit_bytes"]==8589934592 and r["max_children"]==1 and r["min_available_kib"]==2097152 and r["generation_limit"]=="original_unmodified","resource policy drift")
+              req(r["terminal"] is True and r["exit_code"]==0 and r["supervisor_aborted"] is False and r["native_status"] in terminal,"nonterminal or supervisor aborted")
+              req(set(inv)==universe and inv[name]==r["native_status"] and inv[witness]=="killed" and all(v=="not checked" for k,v in inv.items() if k not in {name,witness}),"native inventory out of scope")
+              req(name not in hist and name not in recovered,"duplicate recovered identity")
+              recovered[name]=r["native_status"]
+              receipts.append({"target":name,"run":run,"job":jid,"artifact":aid,"native_status":r["native_status"],"elapsed_s":r["elapsed_s"],"comparability":"RESOURCE_BOUND_REVIEW_REQUIRED"})
+          candidate={**hist,**recovered}
+          req(len(candidate)==7766+len(recovered),"candidate overlap")
+          report={"authority":"COMPARABILITY_REVIEW_ONLY_NO_PASS_NO_HISTORICAL_PROMOTION","historical_observed":7766,"candidate_observed":len(candidate),"universe":7769,"historical_counts":union["counts"],"candidate_counts":dict(collections.Counter(candidate.values())),"candidate_receipts":receipts,"deferred":deferred,"remaining":sorted(universe-set(candidate)),"identity":identity,"inventory_sha256":digest,"historical_union_eligible":False,"certification_pass_count":0,"artifacts":manifest}
+          out=Path("comparability-audit");out.mkdir()
+          (out/"report.json").write_text(json.dumps(report,indent=2,sort_keys=True)+"\n")
+          print("SCI_COMPARABILITY "+json.dumps(report,sort_keys=True))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sci-s19-staged-comparability-review-only
+          path: comparability-audit/
+          if-no-files-found: error
