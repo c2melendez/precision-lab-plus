@@ -1,4 +1,4 @@
-name: SCI S19 recovery via independently warmed generation cache
+name: SCI S19 isolated residual recovery with early evidence
 on:
   push:
     branches: [sci/s19-final-20-exact-20261204]
@@ -9,11 +9,17 @@ permissions:
 jobs:
   recover:
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      max-parallel: 3
+      matrix:
+        target: [0, 1, 2]
     env:
       GH_TOKEN: ${{ github.token }}
       CORS_ORIGINS: http://localhost:5173
       PYTHONUNBUFFERED: '1'
+      TARGET_INDEX: ${{ matrix.target }}
     steps:
       - name: Verify all three terminal failed jobs and no previous receipts
         run: |
@@ -57,7 +63,13 @@ jobs:
         run: |
           mkdir -p ../warm-evidence
           python ../qa/s19/shard_mutmut.py preflight ../warm-evidence/preflight
-      - name: Verify cache identity and execute only absent names
+      - name: Persist preflight before target execution
+        uses: actions/upload-artifact@v4
+        with:
+          name: sci-s19-isolated-preflight-${{ matrix.target }}
+          path: warm-evidence/preflight/
+          if-no-files-found: error
+      - name: Verify cache identity and execute one absent name
         working-directory: backend
         run: |
           python - <<'PY'
@@ -76,25 +88,24 @@ jobs:
           require(names==["app.services.parsing.x__expand_sqrt_tokens__mutmut_10","app.services.parsing.x__expand_sqrt_tokens__mutmut_72","app.services.parsing.x__expand_sqrt_tokens__mutmut_91"],"wrong remaining names")
           require(os.environ["GITHUB_RUN_ATTEMPT"]=="1","attempt must be one")
           out=Path("../warm-evidence")
-          for i,name in enumerate(names):
-              # Same native tool/config/checkout/requirements, warm generation only.
-              # Check and persist each result independently; never count witness again.
-              rc=subprocess.call(["timeout","--signal=INT","--kill-after=30s","5m","mutmut","run",name])
-              raw=export_results()
-              inv=parse_results(raw)
-              (out/f"results-{i}.txt").write_text(raw+"\n")
-              require(set(inv)==set(expected),"inventory drift")
-              require(all(v==before[k] for k,v in inv.items() if k!=name),"out-of-target change")
-              record={"authority":"RECOVERY_CANDIDATE_REVIEW_ONLY","identity":pf["identity"],"preflight_inventory_sha256":pf["inventory_sha256"],"source_run":47152877197,"parent_run":47298826964,"parent_job":[144925082876,144925082873,144925082891][i],"run":os.environ["GITHUB_RUN_ID"],"attempt":os.environ["GITHUB_RUN_ATTEMPT"],"witness":witness,"name":name,"exit_code":rc,"status":inv[name]}
-              (out/f"receipt-{i}.json").write_text(json.dumps(record,indent=2))
-              if rc==0 and inv[name] in TERMINAL:
-                  before=inv
-              else:
-                  raise ValueError("nonterminal target; preserve receipts")
+          i=int(os.environ["TARGET_INDEX"])
+          require(0<=i<len(names),"invalid target index")
+          name=names[i]
+          # Isolate every target on an independent standard runner.
+          # Preserve the validated preflight before invoking native mutmut.
+          rc=subprocess.call(["timeout","--signal=INT","--kill-after=30s","12m","mutmut","run",name])
+          raw=export_results()
+          inv=parse_results(raw)
+          (out/f"results-{i}.txt").write_text(raw+"\n")
+          require(set(inv)==set(expected),"inventory drift")
+          require(all(v==before[k] for k,v in inv.items() if k!=name),"out-of-target change")
+          record={"authority":"RECOVERY_CANDIDATE_REVIEW_ONLY","identity":pf["identity"],"preflight_inventory_sha256":pf["inventory_sha256"],"source_run":47152877197,"parent_run":47298826964,"parent_job":[144925082876,144925082873,144925082891][i],"previous_warm_run":47313334705,"run":os.environ["GITHUB_RUN_ID"],"attempt":os.environ["GITHUB_RUN_ATTEMPT"],"witness":witness,"name":name,"exit_code":rc,"status":inv[name]}
+          (out/f"receipt-{i}.json").write_text(json.dumps(record,indent=2))
+          require(rc==0 and inv[name] in TERMINAL,"nonterminal target; preserve receipt")
           PY
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: sci-s19-warmed-recovery-review-only
+          name: sci-s19-isolated-recovery-review-only-${{ matrix.target }}
           path: warm-evidence/
           if-no-files-found: error
