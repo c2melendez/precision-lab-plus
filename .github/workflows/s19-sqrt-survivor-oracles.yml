@@ -1,0 +1,145 @@
+name: SCI S19 literal radical survivor oracle pilot
+on:
+  push:
+    branches: [sci/s19-final-20-exact-20261204]
+    paths: ['.github/workflows/s19-sqrt-survivor-oracles.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  pilot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    env:
+      GH_TOKEN: ${{ github.token }}
+      CORS_ORIGINS: http://localhost:5173
+      PYTHONUNBUFFERED: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: e8c13e1b424a2ca25df9db8ef26b658c6be79636
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 9e4b2cbc5e4ea740b6c5b7a9edf8d6005ffecea5
+          path: oracle-source
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12.16'
+      - working-directory: backend
+        run: pip install -r requirements.txt -r requirements-qa.txt mutmut==3.8.0 idna==3.20
+      - name: Verify historical survivor selection and audit artifact
+        working-directory: backend
+        run: |
+          python - <<'PY'
+          import json,os,sys,hashlib,subprocess,zipfile,io
+          from pathlib import Path
+          sys.path.insert(0,"../qa/s19")
+          from shard_mutmut import identity,require
+          repo=os.environ["GITHUB_REPOSITORY"]
+          def api(path):return subprocess.check_output(["gh","api",f"repos/{repo}/actions/{path}"])
+          def archive(run,aid,digest):
+              meta=json.loads(api(f"artifacts/{aid}"))
+              raw=api(f"artifacts/{aid}/zip")
+              require(meta["workflow_run"]["id"]==run and not meta["expired"] and meta["digest"]=="sha256:"+digest and hashlib.sha256(raw).hexdigest()==digest,"artifact drift")
+              z=zipfile.ZipFile(io.BytesIO(raw))
+              require(z.testzip() is None and len(z.namelist())==len(set(z.namelist())),"ZIP integrity")
+              return z
+          def read(z,name):
+              p=[n for n in z.namelist() if n.rsplit("/",1)[-1]==name]
+              require(len(p)==1,"missing member "+name)
+              return json.loads(z.read(p[0]))
+          hist=read(archive(47303551206,15824677530,"d9005081490328fe38c0353d905f3182de8101b03acb059a7a64664ba5e165a2"),"union.json")
+          audit=read(archive(47487437947,15919290288,"5af87f00a95671910996fd5af6971911661605b391c50ee38982f4762553213f"),"report.json")
+          require(hist["identity"]==audit["identity"]==identity() and audit["candidate_observed"]==7769 and not audit["remaining"],"source identity or audit drift")
+          family="app.services.parsing.x__expand_sqrt_tokens__mutmut_"
+          survivors=sorted((k for k,v in hist["mutants"].items() if k.startswith(family) and v=="survived"),key=lambda k:int(k.rsplit("_",1)[1]))
+          require(bool(survivors),"no historical survivors in family")
+          selected=survivors[:8]
+          out=Path("../sqrt-oracle-evidence");out.mkdir()
+          d={"authority":"NEW_ORACLE_DIAGNOSTIC_NO_HISTORICAL_PROMOTION","historical_identity":identity(),"inventory_sha256":hist["inventory_sha256"],"family_survivors":survivors,"selected":selected,"original_test_sha256":hashlib.sha256(Path("tests/test_parsing.py").read_bytes()).hexdigest(),"source_blob":subprocess.check_output(["git","hash-object","app/services/parsing.py"],text=True).strip(),"run":os.environ["GITHUB_RUN_ID"],"attempt":1}
+          require(os.environ["GITHUB_RUN_ATTEMPT"]=="1" and d["source_blob"]=="76860c299882f17426c837861b3283e30cf8ed09","unexpected source or attempt")
+          (out/"selection.json").write_text(json.dumps(d,indent=2))
+          print("SCI_SURVIVOR_SELECTION "+json.dumps(d))
+          PY
+      - name: Append independent tests and execute original test selection
+        working-directory: backend
+        run: |
+          cp ../oracle-source/qa/s19/test_sqrt_token_survivor_oracles.py ../sqrt-oracle-evidence/oracles.py
+          printf '\n\n' >> tests/test_parsing.py
+          cat ../sqrt-oracle-evidence/oracles.py >> tests/test_parsing.py
+          sha256sum tests/test_parsing.py ../sqrt-oracle-evidence/oracles.py > ../sqrt-oracle-evidence/test-hashes.txt
+          pytest -q tests/test_parsing.py -k 's19_sqrt_literal' --junitxml=../sqrt-oracle-evidence/oracle-junit.xml
+          pytest -q --disable-warnings tests/test_parsing.py tests/test_evaluate.py tests/test_solve.py tests/test_exhaustive_module13_security.py --junitxml=../sqrt-oracle-evidence/original-plus-oracles.xml
+      - name: Generate original inventory with strengthened test selection
+        working-directory: backend
+        run: |
+          python ../qa/s19/shard_mutmut.py preflight ../sqrt-oracle-evidence/preflight
+          python - <<'PY'
+          import json,sys,hashlib
+          from pathlib import Path
+          sys.path.insert(0,"../qa/s19")
+          from shard_mutmut import identity,load_preflight,require
+          out=Path("../sqrt-oracle-evidence")
+          d=json.loads((out/"selection.json").read_text())
+          pf,inv,plan=load_preflight(out/"preflight",identity())
+          require(pf["inventory_sha256"]==d["inventory_sha256"] and len(inv)==7769 and pf["status"]=="killed","inventory or control drift")
+          require(all(inv[k]=="not checked" for k in d["selected"]),"selection already executed")
+          d["new_test_sha256"]=hashlib.sha256(Path("tests/test_parsing.py").read_bytes()).hexdigest()
+          require(d["new_test_sha256"]!=d["original_test_sha256"],"new oracle tests absent")
+          d["generated_sha256"]=hashlib.sha256(Path("mutants/app/services/parsing.py").read_bytes()).hexdigest()
+          (out/"selection.json").write_text(json.dumps(d,indent=2))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sci-s19-sqrt-oracle-preconditions
+          path: sqrt-oracle-evidence/
+          if-no-files-found: error
+      - name: Run exact selected historical survivors with new oracles
+        working-directory: backend
+        run: |
+          python - <<'PY'
+          import json,os,signal,subprocess,sys,time
+          from pathlib import Path
+          sys.path.insert(0,"../qa/s19")
+          from shard_mutmut import identity,load_preflight,require,export_results,parse_results,TERMINAL
+          out=Path("../sqrt-oracle-evidence")
+          d=json.loads((out/"selection.json").read_text())
+          pf,before,_=load_preflight(out/"preflight",identity())
+          require(parse_results(export_results())==before,"pre-run drift")
+          cmd=["prlimit","--as=8589934592","--","timeout","--signal=INT","--kill-after=30s","18m","mutmut","run","--max-children","1",*d["selected"]]
+          p=subprocess.Popen(cmd,start_new_session=True)
+          aborted=False;start=time.monotonic()
+          with (out/"telemetry.jsonl").open("w") as f:
+              while p.poll() is None:
+                  available=int(next(l.split()[1] for l in Path("/proc/meminfo").read_text().splitlines() if l.startswith("MemAvailable:")))
+                  row={"elapsed_s":round(time.monotonic()-start,2),"available_kib":available}
+                  print("SCI_MEMORY "+json.dumps(row),flush=True);f.write(json.dumps(row)+"\n");f.flush()
+                  if available<2097152:
+                      aborted=True
+                      try:os.killpg(p.pid,signal.SIGINT)
+                      except ProcessLookupError:pass
+                      try:p.wait(timeout=10)
+                      except subprocess.TimeoutExpired:
+                          try:os.killpg(p.pid,signal.SIGKILL)
+                          except ProcessLookupError:pass
+                      break
+                  try:p.wait(timeout=5)
+                  except subprocess.TimeoutExpired:pass
+          rc=p.wait()
+          raw=export_results();(out/"post-results.txt").write_text(raw+"\n")
+          inv=parse_results(raw)
+          require(set(inv)==set(before) and all(inv[k]==before[k] for k in inv if k not in d["selected"]),"out-of-target change")
+          post={k:inv[k] for k in d["selected"]}
+          report={**d,"post_status":post,"previous_status":"survived","exit_code":rc,"supervisor_aborted":aborted,"new_killed_count":sum(v=="killed" for v in post.values()),"historical_union_eligible":False,"certification_pass_count":0}
+          (out/"report.json").write_text(json.dumps(report,indent=2))
+          print("SCI_NEW_ORACLE_REPORT "+json.dumps(report),flush=True)
+          require(not aborted and rc==0 and all(v in TERMINAL for v in post.values()),"incomplete focused run")
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: sci-s19-sqrt-oracle-review-only
+          path: sqrt-oracle-evidence/
+          if-no-files-found: error
