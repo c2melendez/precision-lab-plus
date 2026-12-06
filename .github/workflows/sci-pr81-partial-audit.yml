@@ -15,7 +15,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: a139bdcd4f2175b96ee06748a018db9f01e8756a
+          ref: 28067c5463ee062e3c7bdfc95791c08e8d15bb16
           persist-credentials: false
       - name: Verify complete provider pages and all native ZIP bytes
         run: python3 qa/s19/pr81_partial_audit.py
