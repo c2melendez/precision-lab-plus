@@ -1,0 +1,26 @@
+name: SCI PR81 audit interrupted native receipts
+on:
+  push:
+    branches: [sci/s19-pr81-segmented-20261205]
+    paths: ['.github/workflows/sci-pr81-partial-audit.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: a139bdcd4f2175b96ee06748a018db9f01e8756a
+          persist-credentials: false
+      - name: Verify complete provider pages and all native ZIP bytes
+        run: python3 qa/s19/pr81_partial_audit.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sci-pr81-partial-audit-review
+          path: audit-output/
+          if-no-files-found: error
