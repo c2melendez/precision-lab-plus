@@ -949,7 +949,7 @@ def parse_chained_inequalities(
     existente de parse_inequality_tree()."""
     validate_length(text)
     # Preserve whitespace inside operands: joining digits changes their value.
-    normalized = normalize_unicode(text).strip()
+    normalized = normalize_unicode(text).replace("≤", "<=").replace("≥", ">=").strip()
     if len(re.findall(r"<=|>=|<|>", normalized)) != 2:
         return None
     match = re.fullmatch(r"(.+?)\s*(<=|>=|<|>)\s*([A-Za-z])\s*(<=|>=|<|>)\s*(.+)", normalized)
@@ -1063,7 +1063,7 @@ def parse_inequality_tree(text: str) -> sympy.core.relational.Relational:
     source_arcosh = re.fullmatch(r"\s*\\operatorname\{arcosh\}\s+([A-Za-z])\s*<\s*1\s*", text)
     if source_arcosh:
         text = f"acosh({source_arcosh.group(1)})<1"
-    normalized = normalize_unicode(text)
+    normalized = normalize_unicode(text).replace("≤", "<=").replace("≥", ">=")
 
     found_operator = None
     for operator in _INEQUALITY_OPERATORS:
