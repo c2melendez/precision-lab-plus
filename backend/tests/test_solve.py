@@ -1415,3 +1415,33 @@ def test_r544_ambiguous_variable_without_hint_raises_with_every_free_symbol():
     message = str(info.value)
     assert "más de una variable libre" in message
     assert "a, b, x" in message
+
+
+@pytest.mark.parametrize("equation,expected", [
+    ("1/(x/(x-1))=1/(x/(x-1))", {0,1}),
+    ("1/((x-2)/(x+3))=1/((x-2)/(x+3))", {2,-3}),
+    ("1/((x-2)/(x-3)/(x-4))=0", {2,3,4}),
+    ("1/(x/(x/(x-1)))=0", {0,1}),
+    ("1/(x^2+1)=0", set()),
+    ("1/(x-2)+1/(x-2)=0", {2}),
+    ("1/2+1/(x+1)=0", {-1}),
+])
+def test_source_denominator_exclusions_include_nested_original_divisions(equation, expected):
+    x=sympy.Symbol("x")
+    actual=solve_service._source_denominator_exclusions(equation,x)
+    assert len(actual)==len(expected)
+    assert set(actual)=={sympy.Integer(v) for v in expected}
+
+
+@pytest.mark.parametrize("equation,excluded", [
+    ("1/(x/(x-1))=1/(x/(x-1))", {0,1}),
+    ("1/((x-2)/(x+3))=1/((x-2)/(x+3))", {2,-3}),
+])
+def test_nested_rational_identity_retains_inner_and_outer_domain(equation, excluded):
+    result=solve_service.solve_equation(equation,"x")
+    assert result.result_type.value=="identity"
+    steps=[step for step in result.steps if step.rule=="DomainRestriction"]
+    assert len(steps)==1
+    for point in excluded:
+        assert f"x≠{point}" in steps[0].description
+
