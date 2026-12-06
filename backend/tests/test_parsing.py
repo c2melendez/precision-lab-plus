@@ -643,3 +643,29 @@ def test_chain_never_concatenates_whitespace_separated_digits(monkeypatch):
     assert parsing.parse_chained_inequalities("1 2 < x < 3 4") == seen
     assert len(seen)==2 and "1 2" in seen[0] and "3 4" in seen[1]
 
+
+@pytest.mark.parametrize("text,operator", [
+    ("x≤3", "<="), ("x≥-2", ">="), ("2≤x", "<="), ("-1≥x", ">="),
+])
+def test_unicode_single_inequality_matches_ascii_relation(text, operator):
+    actual = parsing.parse_inequality_tree(text)
+    expected = parsing.parse_inequality_tree(text.replace("≤","<=").replace("≥",">="))
+    assert actual.rel_op == operator
+    assert actual.lhs == expected.lhs and actual.rhs == expected.rhs
+
+
+@pytest.mark.parametrize("text", ["x≤2≥1","x≥2<3","x<2≤3","x≤2≤3"])
+def test_unicode_mixed_relations_rejected_before_operand_parse(text, monkeypatch):
+    def forbidden(*args, **kwargs):
+        pytest.fail("Nested Unicode relation reached operand parsing")
+    monkeypatch.setattr(parsing,"_parse_side",forbidden)
+    with pytest.raises(parsing.ParseSecurityError,match="único operador"):
+        parsing.parse_inequality_tree(text)
+
+
+def test_unicode_descending_chain_keeps_orientation():
+    first,second=parsing.parse_chained_inequalities("4 ≥ x ≥ -2")
+    assert first.rel_op==second.rel_op==">="
+    assert first.lhs==4 and first.rhs==second.lhs==sympy.Symbol("x")
+    assert second.rhs==-2
+
