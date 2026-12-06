@@ -8,6 +8,7 @@ import hashlib
 import io
 import json
 import os
+import re
 import subprocess
 import zipfile
 from pathlib import Path
@@ -37,7 +38,9 @@ def native(raw):
     rows={}
     for line in raw.decode().splitlines():
         if not line.strip(): continue
-        k,v=line.split(": ",1)
+        match=re.fullmatch(r"\s*(\S+): ([a-z ]+)\s*",line)
+        need(match is not None,"unexpected native line: "+repr(line))
+        k,v=match.groups()
         need(k not in rows and v in STATUSES,"duplicate or invalid native status")
         rows[k]=v
     return rows
@@ -75,7 +78,9 @@ def main():
     ctx=j(z,"context.json"); pf=j(z,"preflight/preflight.json"); plan=j(z,"segments.json")
     inv=native(one(z,"preflight/mutmut-results-all.txt"))
     need(ctx["identity"]==pf["identity"] and ctx["identity"]["checkout"]==CHECKOUT and ctx["identity"]["mutmut"]=="3.8.0" and ctx["identity"]["python"]=="3.12.16","identity drift")
-    need(ctx["inventory_sha256"]==pf["inventory_sha256"]==DIGEST==sha("\n".join(sorted(inv)).encode()) and len(inv)==6302,"inventory drift")
+    actual_digest=sha("\n".join(sorted(inv)).encode())
+    print("SCI_PR81_INVENTORY_CHECK "+json.dumps({"context":ctx["inventory_sha256"],"preflight":pf["inventory_sha256"],"expected":DIGEST,"actual":actual_digest,"total":len(inv)}),flush=True)
+    need(ctx["inventory_sha256"]==pf["inventory_sha256"]==DIGEST==actual_digest and len(inv)==6302,"inventory drift")
     need(ctx["run"]==str(RUN) and ctx["attempt"]==1 and ctx["limit"]==8589934592 and ctx["floor"]==2097152 and ctx["max_children"]==1,"policy drift")
     flat=[k for v in plan.values() for k in v]
     need(len(plan)==35 and len(flat)==len(set(flat))==len(inv) and set(flat)==set(inv),"plan overlap/gap")
