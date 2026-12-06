@@ -1,0 +1,26 @@
+name: SCI PR81 independent residual union audit
+on:
+  push:
+    branches: [sci/s19-pr81-segmented-20261205]
+    paths: ['.github/workflows/sci-pr81-residual-audit.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 87718f9cd07d2f55da3f580e31cea1e0fcde3521
+          persist-credentials: false
+      - name: Authenticate 17 residual ZIPs and reconstruct complete candidate union
+        run: python3 qa/s19/pr81_residual_audit.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sci-pr81-independent-comparability-review
+          path: audit-output/
+          if-no-files-found: error
