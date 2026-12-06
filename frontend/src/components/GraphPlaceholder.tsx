@@ -44,6 +44,7 @@ export function GraphPlaceholder({ canGraph = false, onGraph }: GraphPlaceholder
         <button
           type="button"
           onClick={onGraph}
+          aria-label="Graficar la expresión actual"
           className="rounded-md bg-marker px-4 py-1.5 text-sm font-semibold text-chrome hover:bg-marker/90"
         >
           Graficar
