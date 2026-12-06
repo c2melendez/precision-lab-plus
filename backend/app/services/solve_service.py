@@ -1036,7 +1036,11 @@ def _source_denominator_exclusions(
                 index = slash + 1
                 continue
             denominator_text = equation_text[start + 1:end]
-            index = end + 1
+            # A denominator may itself contain division. Visit each original
+            # slash, even inside this balanced group, so cancellation cannot
+            # hide an inner domain restriction. The source length is bounded
+            # by the already validated public parser.
+            index = slash + 1
         else:
             end = start
             while end < len(equation_text) and (
