@@ -781,7 +781,8 @@ def _real_radical_value(radicand: sympy.Expr, index: int) -> Optional[sympy.Expr
 
 
 def _radical_cases_result(
-    eq: sympy.Eq, var: sympy.Symbol, warnings: List[str]
+    eq: sympy.Eq, var: sympy.Symbol, warnings: List[str],
+    domain_exclusions: Optional[List[sympy.Expr]] = None,
 ) -> Optional[SolveResult]:
     """Algebra114 AS-RAD: real n-th root equations by elimination and verification.
 
@@ -830,6 +831,15 @@ def _radical_cases_result(
         solutions: List[sympy.Expr] = []
         notes: List[str] = []
         for candidate in candidates:
+            # The difference used for elimination can simplify away an original
+            # denominator. Reject its known excluded points before evaluating
+            # the resultant candidates, regardless of the simplified residual.
+            if any(sympy.simplify(candidate - point) == 0 for point in (domain_exclusions or [])):
+                notes.append(
+                    f"Candidato {var} = {candidate}: anula un denominador original; "
+                    "se descarta (raíz extraña)."
+                )
+                continue
             values = {}
             reason = None
             for node, base, index in radicals:
@@ -2124,7 +2134,7 @@ def solve_equation(
         cases_result = _absolute_value_cases_result(eq, var, warnings)
         if cases_result is not None:
             return cases_result
-        radical_result = _radical_cases_result(eq, var, warnings)
+        radical_result = _radical_cases_result(eq, var, warnings, domain_exclusions)
         if radical_result is not None:
             return radical_result
     if steps_and_solutions is None:
