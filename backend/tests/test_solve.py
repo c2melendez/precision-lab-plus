@@ -1445,3 +1445,40 @@ def test_nested_rational_identity_retains_inner_and_outer_domain(equation, exclu
     for point in excluded:
         assert f"x≠{point}" in steps[0].description
 
+
+@pytest.mark.parametrize("expression,expected,excluded", [
+    ("sqrt(x)=1", set(), [1]),
+    ("sqrt(x^2)=2", {-2}, [2]),
+    ("sqrt(x^2)=2", {2}, [-2]),
+    ("sqrt(x^2)=2", {-2,2}, [1]),
+])
+def test_radical_candidate_guard_keeps_original_domain(expression,expected,excluded):
+    from app.services.parsing import parse_expression_tree
+    x=sympy.Symbol("x")
+    eq=parse_expression_tree(expression,allow_equation=True)
+    result=solve_service._radical_cases_result(eq,x,[],[sympy.Integer(v) for v in excluded])
+    assert result is not None
+    assert result.result_type.value=="equation_solutions"
+    assert {sympy.sympify(root.text) for root in result.solutions}=={sympy.Integer(v) for v in expected}
+    if set(excluded)&({1} if expression=="sqrt(x)=1" else {-2,2}):
+        assert "anula un denominador original" in result.steps[0].description
+
+
+@pytest.mark.parametrize("equation,expected", [
+    ("sqrt(x)+(x-1)/(x-1)=2", set()),
+    ("sqrt(x)+(x-2)/(x-2)=2", {"1"}),
+    ("sqrt(x^2)+(x-2)/(x-2)=3", {"-2"}),
+    ("sqrt(x^2)+(x+2)/(x+2)=3", {"2"}),
+    ("sqrt(x)=x-2", {"4"}),
+    ("sqrt(x)=-1", set()),
+    ("(x^2+1)/(x-2)=0", {"-I","I"}),
+])
+def test_solve_verifies_roots_and_preserves_complex_contract(equation,expected):
+    body=_solve(equation,variable="x").json()
+    assert body["success"] is True,body
+    if not expected and body["result_type"]=="contradiction":
+        return
+    assert body["result_type"]=="equation_solutions",body
+    actual=[sympy.sympify(root["text"]) for root in body["result_data"]]
+    assert len(actual)==len(expected) and set(actual)=={sympy.sympify(v) for v in expected},body
+
