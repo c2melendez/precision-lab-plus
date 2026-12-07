@@ -51,7 +51,7 @@ def main():
     need(pf["identity"]==prior["identity"] and pf["identity"]["checkout"]==CHECKOUT and pf["inventory_sha256"]==prior["inventory_sha256"]==DIGEST==sha("\n".join(sorted(inv)).encode()) and len(inv)==6333,"inventory drift")
     need(prior["authority"]=="INTERRUPTED_NATIVE_OBSERVATIONS_REVIEW_ONLY_NO_PASS" and prior["certification_pass_count"]==0 and prior["historical_union_eligible"] is False,"prior authority")
     complete=prior["complete"]; interrupted=prior["interrupted"]
-    need(len(complete)==6133 and len(interrupted)==24 and not set(complete)&set(interrupted),"prior observation partition")
+    need(len(complete)==6133 and len(interrupted)==174 and not set(complete)&set(interrupted),"prior observation partition")
     pending=set(inv)-set(complete)-set(interrupted)
     flat=[k for names in parts.values() for k in names]
     need(len(pending)==26 and pending==set(prior["remaining"])==set(flat) and len(flat)==26 and len(parts)==2,"residual partition")
