@@ -1,0 +1,26 @@
+name: SCI PR82 independent residual union audit
+on:
+  push:
+    branches: [sci/s19-pr82-segmented-20261206]
+    paths: ['.github/workflows/sci-pr82-residual-audit.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: effb9a868e11f01cbe9ae1def42c6565f45c22e3
+          persist-credentials: false
+      - name: Authenticate exact residual ZIPs and reconstruct candidate union
+        run: python3 qa/s19/pr82_residual_audit.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sci-pr82-independent-comparability-review
+          path: audit-output/
+          if-no-files-found: error
