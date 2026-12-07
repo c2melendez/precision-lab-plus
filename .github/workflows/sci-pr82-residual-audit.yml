@@ -15,7 +15,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: effb9a868e11f01cbe9ae1def42c6565f45c22e3
+          ref: 343c239b4621eb7dd96ac1ae30923bd553ff4d75
           persist-credentials: false
       - name: Authenticate exact residual ZIPs and reconstruct candidate union
         run: python3 qa/s19/pr82_residual_audit.py
