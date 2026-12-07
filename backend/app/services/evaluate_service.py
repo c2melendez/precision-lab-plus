@@ -13,6 +13,7 @@ a valores PURAMENTE numéricos (sin variables libres) — si no, `VALIDATION_ERR
 """
 
 from dataclasses import dataclass
+from math import isqrt
 from typing import Dict, Optional
 
 import sympy
@@ -100,6 +101,31 @@ def _apply_degree_conversion(expr: sympy.Expr) -> sympy.Expr:
     return expr.replace(_is_direct_trig, _convert)
 
 
+def _exact_numeric_output(expr: sympy.Expr) -> sympy.Expr:
+    """Reduce integer sums and perfect-square roots without expanding the input."""
+    if expr.is_Add:
+        total = 0
+        for term in expr.args:
+            if term.is_Integer:
+                total += int(term)
+            elif (
+                term.is_Mul
+                and len(term.args) == 2
+                and term.args[0] == -1
+                and term.args[1].is_Integer
+            ):
+                total -= int(term.args[1])
+            else:
+                return expr
+        return sympy.Integer(total)
+    if expr.is_Pow and expr.exp == sympy.S.Half and expr.base.is_Integer:
+        radicand = int(expr.base)
+        root = isqrt(abs(radicand))
+        if root * root == abs(radicand):
+            return root * sympy.I if radicand < 0 else sympy.Integer(root)
+    return expr
+
+
 def evaluate(
     expression: str,
     angle_unit: str = "rad",
@@ -172,4 +198,6 @@ def evaluate(
 
     approx = float(numeric_value) if numeric_value.is_real else None
 
-    return EvaluateResult(expr=expr, input_expr=input_expr, is_numeric=True, approx_value=approx)
+    return EvaluateResult(
+        expr=_exact_numeric_output(expr), input_expr=input_expr, is_numeric=True, approx_value=approx
+    )
