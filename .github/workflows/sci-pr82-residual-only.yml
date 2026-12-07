@@ -1,0 +1,191 @@
+name: SCI PR82 residual-only native recovery
+on:
+  push:
+    branches: [sci/s19-pr82-segmented-20261206]
+    paths: ['.github/workflows/sci-pr82-residual-only.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    outputs:
+      matrix: ${{ steps.plan.outputs.matrix }}
+    env:
+      CORS_ORIGINS: http://localhost:5173
+      PYTHONUNBUFFERED: '1'
+      PYTHONPATH: ${{ github.workspace }}/historical-tooling/qa/s19
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 67f53e379d2022fceb55e684d8284b930c96f3a8
+          path: product
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: e4b846e129f2a8e1fac6e7dcbdbec2269c3d2815
+          path: tooling
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: e8c13e1b424a2ca25df9db8ef26b658c6be79636
+          path: historical-tooling
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12.16'
+      - name: Install identical native QA stack
+        working-directory: product/backend
+        run: pip install -r requirements.txt -r requirements-qa.txt mutmut==3.8.0 idna==3.20
+      - name: Authenticate audited residual plan and original native preflight ZIPs
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python - <<'PY'
+          import hashlib,io,json,os,subprocess,zipfile
+          from pathlib import Path
+          repo=os.environ["GITHUB_REPOSITORY"]
+          assert repo=="c2melendez/precision-lab-plus"
+          def api(path):return subprocess.check_output(["gh","api",f"repos/{repo}/actions/{path}"])
+          def get(path):return json.loads(api(path))
+          def verified(run,head,conclusion,job,aid,name,digest):
+              r=get(f"runs/{run}")
+              assert r["head_sha"]==head and r["run_attempt"]==1 and r["status"]=="completed" and r["conclusion"]==conclusion
+              j=get(f"jobs/{job}")
+              assert j["run_id"]==run and j["status"]=="completed" and j["conclusion"]=="success"
+              a=get(f"artifacts/{aid}")
+              assert a["name"]==name and not a["expired"] and a["workflow_run"]["id"]==run and a["workflow_run"]["head_sha"]==head and a["digest"]=="sha256:"+digest
+              raw=api(f"artifacts/{aid}/zip")
+              assert len(raw)<32*1024*1024 and hashlib.sha256(raw).hexdigest()==digest
+              z=zipfile.ZipFile(io.BytesIO(raw))
+              files=[i for i in z.infolist() if not i.is_dir()]
+              assert len(files)==len({i.filename for i in files}) and sum(i.file_size for i in files)<64*1024*1024 and z.testzip() is None
+              return {i.filename:z.read(i) for i in files}
+          a=verified(47768401537,"bf08604eacda3b039d3acc707bbcd6f7216b8b2f","success",146458780008,16037461399,"sci-pr82-independent-partial-audit","eb8cabc4784ed208781a975fea377f0827536093c2d9770f10545f26f96eac8a")
+          p=verified(47747773171,"efbb8fd3ec1d2612840b222ad65a4b6fdd80558f","failure",146393414888,16029130565,"sci-pr82-segment-plan","09cee1033e93ad4bb8a9211f6087944c3a37ec8e0eec559801473e56c1ad9993")
+          def one(data,name):
+              hits=[v for k,v in data.items() if k==name or k.endswith("/"+name)]
+              assert len(hits)==1,name
+              return hits[0]
+          audit=json.loads(one(a,"report.json"))
+          parts=json.loads(one(a,"residual-plan.json"))
+          assert audit["complete_terminal"]==6133 and audit["interrupted_terminal"]==174 and audit["remaining_count"]==26 and audit["candidate_observed"]==6307
+          assert len(parts)==2 and sum(map(len,parts.values()))==26
+          out=Path("product/residual-plan");out.mkdir()
+          (out/"preflight").mkdir()
+          (out/"audit.json").write_bytes(one(a,"report.json"))
+          (out/"segments.json").write_bytes(one(a,"residual-plan.json"))
+          for name in ["preflight.json","mutmut-results-all.txt"]:
+              (out/"preflight"/name).write_bytes(one(p,"preflight/"+name))
+          print("SCI_AUTHENTICATED_RESIDUAL_PLAN 26 names in 2 segments")
+          PY
+      - name: Validate exact residual partition and environment
+        id: plan
+        working-directory: product/backend
+        run: python ../../tooling/qa/s19/pr82_residual.py prepare
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sci-pr82-authenticated-residual-plan
+          path: product/residual-plan/
+          if-no-files-found: error
+  segment:
+    needs: prepare
+    runs-on: ubuntu-latest
+    timeout-minutes: 80
+    strategy:
+      fail-fast: false
+      max-parallel: 20
+      matrix: ${{ fromJSON(needs.prepare.outputs.matrix) }}
+    env:
+      CORS_ORIGINS: http://localhost:5173
+      PYTHONUNBUFFERED: '1'
+      PYTHONPATH: ${{ github.workspace }}/historical-tooling/qa/s19
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 67f53e379d2022fceb55e684d8284b930c96f3a8
+          path: product
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: e4b846e129f2a8e1fac6e7dcbdbec2269c3d2815
+          path: tooling
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: e8c13e1b424a2ca25df9db8ef26b658c6be79636
+          path: historical-tooling
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12.16'
+      - name: Install identical native QA stack
+        working-directory: product/backend
+        run: pip install -r requirements.txt -r requirements-qa.txt mutmut==3.8.0 idna==3.20
+      - uses: actions/download-artifact@v4
+        with:
+          name: sci-pr82-authenticated-residual-plan
+          path: product/residual-plan
+      - name: Verify original mutation-selected tests
+        working-directory: product/backend
+        run: pytest -q --disable-warnings tests/test_parsing.py tests/test_evaluate.py tests/test_solve.py tests/test_exhaustive_module13_security.py
+      - name: Recover only exact unresolved mutant names
+        working-directory: product/backend
+        env:
+          SEGMENT: ${{ matrix.segment }}
+        run: python ../../tooling/qa/s19/pr82_residual.py segment "$SEGMENT"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: sci-pr82-native-${{ matrix.segment }}
+          path: product/residual-evidence/
+          if-no-files-found: error
+  aggregate:
+    needs: [prepare, segment]
+    if: always() && needs.prepare.result == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      CORS_ORIGINS: http://localhost:5173
+      PYTHONUNBUFFERED: '1'
+      PYTHONPATH: ${{ github.workspace }}/historical-tooling/qa/s19
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 67f53e379d2022fceb55e684d8284b930c96f3a8
+          path: product
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: e4b846e129f2a8e1fac6e7dcbdbec2269c3d2815
+          path: tooling
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: e8c13e1b424a2ca25df9db8ef26b658c6be79636
+          path: historical-tooling
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12.16'
+      - name: Install identical native QA stack
+        working-directory: product/backend
+        run: pip install -r requirements.txt -r requirements-qa.txt mutmut==3.8.0 idna==3.20
+      - uses: actions/download-artifact@v4
+        with:
+          name: sci-pr82-authenticated-residual-plan
+          path: product/residual-plan
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: sci-pr82-native-residual-*
+          path: product/all-residuals
+      - name: Verify disjoint residual and previously audited native observations
+        working-directory: product/backend
+        run: python ../../tooling/qa/s19/pr82_residual.py aggregate
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: sci-pr82-residual-aggregate-review
+          path: product/residual-evidence/
+          if-no-files-found: error
