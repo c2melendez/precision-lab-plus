@@ -1,0 +1,169 @@
+name: SCI PR82 S19 segmented native recovery
+on:
+  push:
+    branches: [sci/s19-pr82-segmented-20261206]
+    paths: ['.github/workflows/sci-pr82-s19-segmented.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    outputs:
+      matrix: ${{ steps.plan.outputs.matrix }}
+    env:
+      CORS_ORIGINS: http://localhost:5173
+      PYTHONUNBUFFERED: '1'
+      PYTHONPATH: ${{ github.workspace }}/historical-tooling/qa/s19
+    steps:
+      - name: Verify original cancellation and exact PR identity
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python - <<'PY'
+          import json,os,subprocess
+          repo=os.environ["GITHUB_REPOSITORY"]
+          def get(path):return json.loads(subprocess.check_output(["gh","api",f"repos/{repo}/{path}"]))
+          r=get("actions/runs/47706305083")
+          assert r["head_sha"]=="056d0eea848435a245c8cb92ea5a25350c121a87" and r["run_attempt"]==1 and r["status"]=="completed" and r["conclusion"]=="cancelled"
+          j=get("actions/jobs/146261625182")
+          assert j["run_id"]==r["id"] and j["conclusion"]=="cancelled"
+          assert not any(a["name"]=="s19-plus-backend-mutmut" for a in get("actions/runs/47706305083/artifacts?per_page=100")["artifacts"])
+          p=get("pulls/82")
+          assert p["head"]["sha"]==r["head_sha"] and p["merge_commit_sha"]=="67f53e379d2022fceb55e684d8284b930c96f3a8" and p["merged"] is False
+          PY
+      - uses: actions/checkout@v4
+        with:
+          ref: 67f53e379d2022fceb55e684d8284b930c96f3a8
+          path: product
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 70beb3ecbcf36106b02a48f8993687634a32b6b4
+          path: tooling
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: e8c13e1b424a2ca25df9db8ef26b658c6be79636
+          path: historical-tooling
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12.16'
+      - name: Install reproducible native QA stack
+        working-directory: product/backend
+        run: pip install -r requirements.txt -r requirements-qa.txt mutmut==3.8.0 idna==3.20
+      - name: Verify original mutation-selected tests
+        working-directory: product/backend
+        run: pytest -q --disable-warnings tests/test_parsing.py tests/test_evaluate.py tests/test_solve.py tests/test_exhaustive_module13_security.py
+      - name: Generate exact native inventory and disjoint partitions
+        id: plan
+        working-directory: product/backend
+        run: python ../../tooling/qa/s19/pr82_segmented.py prepare
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: sci-pr82-segment-plan
+          path: product/segment-evidence/
+          if-no-files-found: error
+  segment:
+    needs: prepare
+    runs-on: ubuntu-latest
+    timeout-minutes: 105
+    strategy:
+      fail-fast: false
+      max-parallel: 20
+      matrix: ${{ fromJSON(needs.prepare.outputs.matrix) }}
+    env:
+      CORS_ORIGINS: http://localhost:5173
+      PYTHONUNBUFFERED: '1'
+      PYTHONPATH: ${{ github.workspace }}/historical-tooling/qa/s19
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 67f53e379d2022fceb55e684d8284b930c96f3a8
+          path: product
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 70beb3ecbcf36106b02a48f8993687634a32b6b4
+          path: tooling
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: e8c13e1b424a2ca25df9db8ef26b658c6be79636
+          path: historical-tooling
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12.16'
+      - name: Install reproducible native QA stack
+        working-directory: product/backend
+        run: pip install -r requirements.txt -r requirements-qa.txt mutmut==3.8.0 idna==3.20
+      - uses: actions/download-artifact@v4
+        with:
+          name: sci-pr82-segment-plan
+          path: product/segment-plan
+      - name: Verify original mutation-selected tests
+        working-directory: product/backend
+        run: pytest -q --disable-warnings tests/test_parsing.py tests/test_evaluate.py tests/test_solve.py tests/test_exhaustive_module13_security.py
+      - name: Execute exact selected segment and retain native results
+        working-directory: product/backend
+        env:
+          SEGMENT: ${{ matrix.segment }}
+        run: python ../../tooling/qa/s19/pr82_segmented.py segment "$SEGMENT"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: sci-pr82-native-${{ matrix.segment }}
+          path: product/segment-evidence/
+          if-no-files-found: error
+  aggregate:
+    needs: [prepare, segment]
+    if: always() && needs.prepare.result == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      CORS_ORIGINS: http://localhost:5173
+      PYTHONUNBUFFERED: '1'
+      PYTHONPATH: ${{ github.workspace }}/historical-tooling/qa/s19
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 67f53e379d2022fceb55e684d8284b930c96f3a8
+          path: product
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 70beb3ecbcf36106b02a48f8993687634a32b6b4
+          path: tooling
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: e8c13e1b424a2ca25df9db8ef26b658c6be79636
+          path: historical-tooling
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12.16'
+      - name: Install reproducible native QA stack
+        working-directory: product/backend
+        run: pip install -r requirements.txt -r requirements-qa.txt mutmut==3.8.0 idna==3.20
+      - uses: actions/download-artifact@v4
+        with:
+          name: sci-pr82-segment-plan
+          path: product/segment-plan
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: sci-pr82-native-*
+          path: product/all-segments
+      - name: Verify exact disjoint terminal union
+        working-directory: product/backend
+        run: python ../../tooling/qa/s19/pr82_segmented.py aggregate
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: sci-pr82-segment-aggregate-review
+          path: product/segment-evidence/
+          if-no-files-found: error
