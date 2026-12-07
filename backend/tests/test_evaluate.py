@@ -22,6 +22,26 @@ def _evaluate(**payload):
     return client.post("/api/v1/evaluate", json=payload)
 
 
+@pytest.mark.parametrize(
+    ("exponent", "exact", "approx"),
+    [
+        (0, "1", 1.0),
+        (1, "I", None),
+        (2, "-1", -1.0),
+        (3, "-I", None),
+        (4, "1", 1.0),
+        (-1, "-I", None),
+        (-2, "-1", -1.0),
+    ],
+)
+def test_integer_power_of_imaginary_unit_preserves_exact_display(exponent, exact, approx):
+    body = _evaluate(expression=f"i^({exponent})").json()
+    assert body["success"] is True
+    assert body["result_text"] == exact
+    assert body["result_latex"] == sympy.latex(sympy.sympify(exact))
+    assert body["result_approx"] == approx
+
+
 # ---------------------------------------------------------------------------
 # Inyecciones -> PARSE_ERROR
 # ---------------------------------------------------------------------------

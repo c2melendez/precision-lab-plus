@@ -102,7 +102,7 @@ def _apply_degree_conversion(expr: sympy.Expr) -> sympy.Expr:
 
 
 def _exact_numeric_output(expr: sympy.Expr) -> sympy.Expr:
-    """Reduce integer sums and perfect-square roots without expanding the input."""
+    """Reduce supported exact numeric forms without expanding the input."""
     if expr.is_Add:
         total = 0
         for term in expr.args:
@@ -118,6 +118,8 @@ def _exact_numeric_output(expr: sympy.Expr) -> sympy.Expr:
             else:
                 return expr
         return sympy.Integer(total)
+    if expr.is_Pow and expr.base == sympy.I and expr.exp.is_Integer:
+        return (sympy.S.One, sympy.I, -sympy.S.One, -sympy.I)[int(expr.exp) % 4]
     if expr.is_Pow and expr.exp == sympy.S.Half and expr.base.is_Integer:
         radicand = int(expr.base)
         root = isqrt(abs(radicand))
