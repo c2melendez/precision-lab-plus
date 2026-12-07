@@ -1,0 +1,26 @@
+name: SCI PR82 independent segment receipt audit
+on:
+  push:
+    branches: [sci/s19-pr82-segmented-20261206]
+    paths: ['.github/workflows/sci-pr82-partial-audit.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 37438081e3d6c9f2e6f7af211aab53b7ee1d7f91
+          persist-credentials: false
+      - name: Authenticate exact plan, native receipts and aggregate
+        run: python3 qa/s19/pr82_partial_audit.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sci-pr82-independent-partial-audit
+          path: audit-output/
+          if-no-files-found: error
