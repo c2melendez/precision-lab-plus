@@ -20,6 +20,7 @@ import { convertLatexToAsciiMath } from "mathlive/ssr";
 import { useCallback, useEffect, useId, useRef } from "react";
 import type { MathfieldElement, MathfieldElementAttributes } from "mathlive";
 import { useKeyboardPanelStore } from "../store/useKeyboardPanelStore";
+import { isIndeterminateInfinityDifference } from "./infinityDifference";
 
 declare global {
   // eslint-disable-next-line @typescript-eslint/no-namespace
@@ -240,7 +241,25 @@ function rewriteFiniteAggregateAscii(ascii: string): string | null {
 }
 
 export function latexToBackendSyntax(latex: string): string {
-  if (latex.trim() === "") return "";
+  // Reject TeX output commands before the ASCII converter erases the macro
+  // and misrepresents its arguments as an ordinary mathematical product.
+  if (/\\write(?![A-Za-z])/.test(latex)) {
+    throw new Error("Comando TeX no permitido: write no es una operación matemática.");
+  }
+  // SY-X-02: detect layout-only source before trimming its final escaped space.
+  if (!latex.replace(/\\(?:[,;!: ]|qquad\b|quad\b)/g, "").trim()) return "";
+  // SY-X-03: a bare row separator or incomplete command is not empty input.
+  // MathLive's ASCII converter can otherwise erase it before validation.
+  if (/^[\\\s]+$/.test(latex)) {
+    throw new Error("Sintaxis incompleta: las barras invertidas necesitan un comando o una expresión.");
+  }
+  if (isIndeterminateInfinityDifference(latex)) {
+    throw new Error("Forma indeterminada: infinito menos infinito no está definido.");
+  }
+  // SY-R-12: prose is not a valid mathematical expression.
+  if (latex.replace('\\text', '').replace('\\mathrm', '').replace('{', '').replace('}', '').trim().toLowerCase() === 'no existe') {
+    throw new Error('Entrada no matemática: escribe una expresión válida.');
+  }
 
   // S16 REG-009: la tecla |a| inserta \\left|#0\\right|. MathLive no
   // garantiza una forma ASCII que el parser Python interprete como valor

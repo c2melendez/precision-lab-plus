@@ -313,9 +313,22 @@ export function BasicMode() {
       return;
     }
 
-    const trimmed = latexToBackendSyntax(latex);
+    // Reject the literal locally before any HTTP request. An old backend
+    // result must not announce a second (stale) error for this submission.
+    const rejectLocal = (message: string) => {
+      setValidationError(message);
+      setErrorMessage(null);
+      setLastResult(null);
+    };
+    let trimmed: string;
+    try {
+      trimmed = latexToBackendSyntax(latex);
+    } catch (error) {
+      rejectLocal(error instanceof Error ? error.message : "La expresión no es válida.");
+      return;
+    }
     if (!trimmed) {
-      setValidationError("La expresión no puede estar vacía.");
+      rejectLocal("La expresión no puede estar vacía.");
       return;
     }
     setValidationError(null);

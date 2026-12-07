@@ -325,3 +325,24 @@ describe("BasicMode", () => {
     expect(useUIStore.getState().activeMode).toBe("basic");
   });
 });
+
+
+it("clears the prior backend error when a new empty expression is rejected locally", async () => {
+  mockedCallApi.mockResolvedValueOnce({
+    success: false, operation: "evaluate", request_id: "rejected",
+    error_code: "PARSE_ERROR", error_message: "Previous backend error",
+    steps: [], warnings: [], has_detailed_steps: false, duration_ms: 1,
+  } as never);
+  render(<BasicMode />);
+  const field = screen.getByLabelText("Expresión");
+  const form = screen.getByRole("button", { name: "Evaluar" }).closest("form")!;
+  fireEvent.change(field, { target: { value: "bad" } });
+  fireEvent.submit(form);
+  await waitFor(() => expect(screen.getByText("Previous backend error")).toBeInTheDocument());
+  fireEvent.change(field, { target: { value: "" } });
+  fireEvent.submit(form);
+  expect(screen.getAllByRole("alert")).toHaveLength(1);
+  expect(screen.getByRole("alert")).toHaveTextContent("La expresión no puede estar vacía.");
+  expect(screen.queryByText("Previous backend error")).not.toBeInTheDocument();
+  expect(mockedCallApi).toHaveBeenCalledTimes(1);
+});

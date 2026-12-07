@@ -86,3 +86,17 @@ describe("latexToBackendSyntax — Fase 10 (funciones de estadística)", () => {
     expect(latexToBackendSyntax("xyz")).toBe("x y z");
   });
 });
+
+
+describe("SCI source-level local rejection before conversion", () => {
+  it("distinguishes layout-only input from an incomplete command", () => {
+    expect(latexToBackendSyntax("\\,\\;\\quad\\qquad")).toBe("");
+    expect(() => latexToBackendSyntax("\\\\")).toThrow("Sintaxis incompleta");
+  });
+  it("rejects non-mathematical prose and infinite subtraction before erasure", () => {
+    expect(() => latexToBackendSyntax("\\text{no existe}")).toThrow("Entrada no matemática");
+    expect(() => latexToBackendSyntax("\\infty-\\infty")).toThrow("Forma indeterminada");
+    expect(() => latexToBackendSyntax("\\left(-\\infty\\right)-\\left(-\\infty\\right)")).toThrow("Forma indeterminada");
+    expect(latexToBackendSyntax("2+3")).toBe("2+3");
+  });
+});
