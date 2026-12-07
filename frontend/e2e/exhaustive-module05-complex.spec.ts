@@ -42,7 +42,10 @@ test("suite original módulo 5: Argand 3+4i usa ejes Re e Im", async ({ page }) 
   await setExpression(page, "3+4i");
   // BasicMode usa el estado React `latex` para construir la petición.
   // "Graficar" se habilita solo cuando React ya consumió el evento input.
-  await expect(page.getByRole("button", { name: "Graficar", exact: true }).first()).toBeVisible();
+  const graphAction = page.getByRole("button", { name: "Graficar la expresión actual", exact: true }).first();
+  await expect(graphAction).toBeVisible();
+  await expect(graphAction).toBeEnabled();
+  await expect(graphAction).toHaveText("Graficar");
 
   // El contenido del teclado se registra en un store mediante useEffect.
   // Cerrarlo y reabrirlo después de la actualización de `latex` garantiza
