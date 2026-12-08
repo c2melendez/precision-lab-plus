@@ -364,3 +364,21 @@ def test_non_length_validation_keeps_generic_error():
     assert body["success"] is False
     assert body["error_code"] == "VALIDATION_ERROR"
     assert body["error_message"] == "El payload enviado no cumple el schema esperado."
+
+
+@pytest.mark.parametrize("expression", ["10^(10^10)", "9^(9^9)", "2^(2^14)", "3**(3**9)"])
+def test_nested_integer_exponent_rejected_before_expansion(expression):
+    response = _evaluate(expression=expression)
+    assert response.status_code == 200
+    body = response.json()
+    assert body["success"] is False
+    assert body["error_code"] == "COMPLEXITY_LIMIT"
+    assert body["result_text"] is None
+    assert body["result_latex"] is None
+
+
+@pytest.mark.parametrize(("expression", "expected"), [("2^(2^3)", 256), ("3^(2^2)", 81)])
+def test_nested_small_integer_exponent_remains_eligible(expression, expected):
+    body = _evaluate(expression=expression).json()
+    assert body["success"] is True
+    assert body["result_approx"] == expected
