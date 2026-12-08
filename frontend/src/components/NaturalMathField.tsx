@@ -71,6 +71,7 @@ function rewriteNthRoot(ascii: string): string {
  * legítima entre variables de una letra (ej. "x y(z)").
  */
 const KNOWN_MULTI_LETTER_FUNCTION_NAMES = [
+  "abs",
   "median",
   "stdev",
   "mean",
