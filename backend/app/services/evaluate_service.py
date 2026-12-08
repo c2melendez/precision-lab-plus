@@ -121,6 +121,23 @@ def _exact_numeric_output(expr: sympy.Expr) -> sympy.Expr:
         return sympy.Integer(total)
     if expr.is_Pow and expr.base == sympy.I and expr.exp.is_Integer:
         return (sympy.S.One, sympy.I, -sympy.S.One, -sympy.I)[int(expr.exp) % 4]
+    # A positive perfect integer root has an exact scalar display. The
+    # unevaluated parser may represent 1/n as Mul(1, Pow(n,-1)).
+    # Recognize only this bounded shape; do not expand general powers or
+    # reinterpret negative radicands as real roots.
+    if expr.is_Pow and expr.base.is_Integer and expr.base >= 0:
+        exponent = expr.exp
+        degree = None
+        if exponent.is_Rational and exponent.p == 1:
+            degree = int(exponent.q)
+        elif exponent.is_Mul and len(exponent.args) == 2 and exponent.args[0] == 1:
+            reciprocal = exponent.args[1]
+            if reciprocal.is_Pow and reciprocal.exp == -1 and reciprocal.base.is_Integer:
+                degree = int(reciprocal.base)
+        if degree is not None and 2 <= degree <= 64:
+            root, exact = sympy.integer_nthroot(int(expr.base), degree)
+            if exact:
+                return sympy.Integer(root)
     if expr.is_Pow and expr.exp == sympy.S.Half and expr.base.is_Integer:
         radicand = int(expr.base)
         root = isqrt(abs(radicand))

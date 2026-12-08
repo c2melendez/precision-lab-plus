@@ -400,3 +400,20 @@ def test_inline_binding_real_http(expression,expected):
 @pytest.mark.parametrize("expression",["x con e=2","x con x=y","x con x=2 con y=3"])
 def test_invalid_inline_binding_not_successful(expression):
     assert _evaluate(expression=expression).json()["success"] is False
+
+
+@pytest.mark.parametrize(("expression","expected"),[
+    ("8**(1/3)",2),("81**(1/4)",3),("32**(1/5)",2)
+])
+def test_exact_perfect_positive_integer_roots(expression,expected):
+    body=_evaluate(expression=expression).json()
+    assert body["success"] is True
+    assert body["result_text"] == str(expected)
+    assert body["result_approx"] == expected
+
+
+def test_nonperfect_cube_root_not_rounded_to_integer():
+    body=_evaluate(expression="2**(1/3)").json()
+    assert body["success"] is True
+    assert body["result_approx"] == pytest.approx(2**(1/3))
+    assert body["result_text"] not in ("1","2")
