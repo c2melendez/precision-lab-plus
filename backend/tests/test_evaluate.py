@@ -23,6 +23,16 @@ def _evaluate(**payload):
 
 
 @pytest.mark.parametrize(
+    ("expression", "expected"),
+    [("3-3", 0.0), ("-5+5", 0.0), ("1/1000000000000000000", 1e-18)],
+)
+def test_numeric_approximation_preserves_exact_cancellation(expression, expected):
+    body = _evaluate(expression=expression).json()
+    assert body["success"] is True
+    assert body["result_approx"] == expected
+
+
+@pytest.mark.parametrize(
     ("exponent", "exact", "approx"),
     [
         (0, "1", 1.0),

@@ -178,8 +178,9 @@ def evaluate(
         ):
             raise DomainErrorResult("El resultado no está definido en este dominio.")
 
+    exact_output = _exact_numeric_output(expr)
     try:
-        numeric_value = expr.evalf()
+        numeric_value = exact_output.evalf()
     except (AttributeError, ZeroDivisionError, ValueError, OverflowError) as exc:
         raise DomainErrorResult("El resultado no está definido en este dominio.") from exc
     needs_pole_check = (
@@ -201,5 +202,5 @@ def evaluate(
     approx = float(numeric_value) if numeric_value.is_real else None
 
     return EvaluateResult(
-        expr=_exact_numeric_output(expr), input_expr=input_expr, is_numeric=True, approx_value=approx
+        expr=exact_output, input_expr=input_expr, is_numeric=True, approx_value=approx
     )
