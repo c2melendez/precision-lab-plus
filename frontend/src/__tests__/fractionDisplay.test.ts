@@ -62,3 +62,12 @@ describe("toMixedFracLatex", () => {
     expect(toMixedFracLatex(-4, 4)).toBe("-1");
   });
 });
+
+// Independent scalar contracts; canonical implementation is byte-identical.
+describe("S19 exact fraction display contracts",()=>{
+  it.each([
+    [" \\frac{57}{2} ",57,2],["- \\frac{7}{3}",-7,3],["-\\frac{1}{9}",-1,9],["\\frac{0}{5}",0,5],
+  ] as const)("parses %s exactly",(source,n,d)=>expect(parseFracLatex(source)).toEqual({n,d}));
+  it.each(["\\frac{2}{0}","\\frac{a}{2}","\\frac{1.5}{2}","2+\\frac{1}{3}","\\frac{1}{3}+2","\\frac{1}{-2}","0.5","\\frac{}{3}","\\frac{3}{}"])("rejects noncanonical fraction %s",(source)=>expect(parseFracLatex(source)).toBeNull());
+  it.each([[7,3,"2\\frac{1}{3}"],[-7,3,"-2\\frac{1}{3}"],[6,3,"2"],[-6,3,"-2"],[3,3,"1"],[2,3,null],[-2,3,null],[0,3,null]] as const)("mixed %s/%s",(n,d,expected)=>expect(toMixedFracLatex(n,d)).toBe(expected));
+});

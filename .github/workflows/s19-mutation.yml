@@ -240,6 +240,30 @@ jobs:
               "app.schemas.responses*"
           fi
           rc=$?
+          # Preserve the historical partial text and original process result.
+          # A full-state export is a diagnostic receipt, not an acceptance
+          # decision. In particular, not-checked entries remain visible.
+          mutmut results --all true > ../reports/s19/mutmut-results-all.txt 2>&1
+          export_rc=$?
+          printf '%s\n' "$export_rc" > ../reports/s19/mutmut-results-all-exit-code.txt
+          S19_RUN_RC="$rc" S19_EXPORT_RC="$export_rc" python - <<'PYCODE'
+          import hashlib, importlib.metadata, json, os, pathlib, subprocess, sys
+          report = pathlib.Path("../reports/s19/mutmut-results-all.txt")
+          payload = {
+              "schema": 1, "authority": "DIAGNOSTIC_ONLY",
+              "checkout_sha": subprocess.check_output(["git","rev-parse","HEAD"],text=True).strip(),
+              "run_id": os.environ.get("GITHUB_RUN_ID"),
+              "run_attempt": os.environ.get("GITHUB_RUN_ATTEMPT"),
+              "job": os.environ.get("GITHUB_JOB"),
+              "scope": os.environ.get("SCOPE"),
+              "python": sys.version,
+              "mutmut": importlib.metadata.version("mutmut"),
+              "mutation_exit_code": int(os.environ["S19_RUN_RC"]),
+              "export_exit_code": int(os.environ["S19_EXPORT_RC"]),
+              "all_states_sha256": hashlib.sha256(report.read_bytes()).hexdigest(),
+          }
+          pathlib.Path("../reports/s19/mutmut-export-identity.json").write_text(json.dumps(payload,indent=2)+"\n")
+          PYCODE
           mutmut results > ../reports/s19/mutmut-results.txt 2>&1
           for status in survived timeout; do
             report="../reports/s19/mutmut-${status}.txt"
