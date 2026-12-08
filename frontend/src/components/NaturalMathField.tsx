@@ -243,6 +243,13 @@ function rewriteFiniteAggregateAscii(ascii: string): string | null {
 }
 
 export function latexToBackendSyntax(latex: string): string {
+  // These entire non-mathematical source markers describe missing input;
+  // MathLive would turn them into multiplication or quoted ASCII prose.
+  // Preserve the distinction from an actual valid math expression.
+  const marker=latex.normalize("NFC").trim();
+  if (/^[*∗]\s*\(\s*vacía\s*\)\s*[*∗]$/i.test(marker)) return "";
+  if (/^\\(?:text|mathrm)\s*\{\s*\(\s*entrada\s+incompleta\s*\)\s*\}$/i.test(marker))
+    throw new Error("Sintaxis incompleta: completa la expresión.");
   // Reject TeX output commands before the ASCII converter erases the macro
   // and misrepresents its arguments as an ordinary mathematical product.
   if (/\\write(?![A-Za-z])/.test(latex)) {

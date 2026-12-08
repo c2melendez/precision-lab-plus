@@ -166,3 +166,14 @@ describe("detectCalculusIntent (Fase 2 — fusión de modos, proyecto con backen
     });
   });
 });
+
+
+describe("SCI integral literal reentry",()=>{
+  it.each([["\\int x\\,dx","x","x"],["\\int t\\,dt","t","t"],["\\int 3\\,dt","3","t"],["\\int x dx","x","x"]])("routes %s as a complete scalar integral",(latex,body,variable)=>{
+    expect(detectCalculusIntent(latex)).toEqual({kind:"integral",variable,lowerBound:null,upperBound:null,innerLatex:body});
+  });
+  it("does not discard surrounding arithmetic",()=>{
+    expect(detectCalculusIntent("2+\\int x\\,dx")).toBeNull();
+    expect(detectCalculusIntent("\\int x\\,dx+2")).toBeNull();
+  });
+});

@@ -267,6 +267,11 @@ function getComputeEngine(): ComputeEngine {
 function detectIntegral(latex: string): Extract<CalculusIntent, { kind: "integral" }> | null {
   const trimmed = latex.trim();
   if (trimmed.length === 0) return null;
+  // Literal scalar integrands can be canonicalized by Compute Engine into
+  // a non-Integrate node. Recognize the complete unbounded template first,
+  // without accepting nested operators, suffixes or arbitrary AST nodes.
+  const scalar=/^\\int\s*([A-Za-z]|\d+(?:\.\d+)?)\s*(?:\\,|\\ )?\s*d\s*([A-Za-z])$/s.exec(trimmed);
+  if(scalar)return {kind:"integral",variable:scalar[2],lowerBound:null,upperBound:null,innerLatex:scalar[1]};
 
   let expr;
   try {

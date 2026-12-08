@@ -114,3 +114,17 @@ describe("SCI literal inline binding",()=>{
     expect(()=>latexToBackendSyntax("x\\ \\text{con}\\ e=3")).toThrow();
   });
 });
+
+
+describe("SCI literal missing and incomplete input markers",()=>{
+  it("rejects the original missing-input annotation before ASCII conversion",()=>{
+    expect(latexToBackendSyntax("*(vacía)*")).toBe("");
+    expect(latexToBackendSyntax("∗ ( vacía ) ∗")).toBe("");
+    expect(latexToBackendSyntax("2*(x)*3")).not.toBe("");
+  });
+  it("distinguishes the original incomplete-input annotation from empty input",()=>{
+    expect(()=>latexToBackendSyntax("\\text{(entrada incompleta)}")).toThrow("Sintaxis incompleta");
+    expect(()=>latexToBackendSyntax("\\mathrm{(entrada incompleta)}")).toThrow("Sintaxis incompleta");
+    expect(latexToBackendSyntax("2+3")).toBe("2+3");
+  });
+});
