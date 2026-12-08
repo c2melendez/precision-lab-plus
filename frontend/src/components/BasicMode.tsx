@@ -48,6 +48,7 @@ import { useKeyboardPanelStore } from "../store/useKeyboardPanelStore";
 import { useLayoutModeStore } from "../store/useLayoutModeStore";
 import { CalculatorScreen } from "./CalculatorScreen";
 import { detectCalculusIntent, type CalculusIntent } from "./calculusIntent";
+import { parseInlineBinding } from "./inlineBinding";
 import { latexToBackendSyntax } from "./NaturalMathField";
 import { NaturalMathKeyboard } from "./NaturalMathKeyboard";
 import { KeyboardBasicPanel } from "./KeyboardBasicPanel";
@@ -333,8 +334,9 @@ export function BasicMode() {
     }
     setValidationError(null);
 
-    const isInequality = INEQUALITY_OPERATOR_PATTERN.test(trimmed);
-    const isEquation = !isInequality && trimmed.includes("=");
+    const inlineBinding = parseInlineBinding(latex);
+    const isInequality = !inlineBinding && INEQUALITY_OPERATOR_PATTERN.test(trimmed);
+    const isEquation = !inlineBinding && !isInequality && trimmed.includes("=");
 
     const substitutionsPayload =
       !isInequality && !isEquation && substitutions.length > 0

@@ -100,3 +100,17 @@ describe("SCI source-level local rejection before conversion", () => {
     expect(latexToBackendSyntax("2+3")).toBe("2+3");
   });
 });
+
+
+describe("SCI literal inline binding",()=>{
+  it("preserves the cube root and single binding",()=>{
+    expect(latexToBackendSyntax("\\sqrt[3]{x}\\ \\text{con}\\ x=27")).toBe("((x)**(1/(3))) con x=(27)");
+  });
+  it("preserves typed absolute delimiters and signed controls",()=>{
+    expect(latexToBackendSyntax("\\left\\lvert x\\right\\rvert\\ \\text{con}\\ x=-4")).toBe("abs(-4)");
+    expect(latexToBackendSyntax("\\left\\lvert x\\right\\rvert+x\\ \\text{con}\\ x=4")).toBe("(abs(x)+x) con x=(4)");
+  });
+  it("refuses reserved bindings",()=>{
+    expect(()=>latexToBackendSyntax("x\\ \\text{con}\\ e=3")).toThrow();
+  });
+});

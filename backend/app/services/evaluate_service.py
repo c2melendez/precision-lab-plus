@@ -14,6 +14,7 @@ a valores PURAMENTE numéricos (sin variables libres) — si no, `VALIDATION_ERR
 
 from dataclasses import dataclass
 from math import isqrt
+import re
 from typing import Dict, Optional
 
 import sympy
@@ -128,11 +129,49 @@ def _exact_numeric_output(expr: sympy.Expr) -> sympy.Expr:
     return expr
 
 
+
+def _plain_inline_math(source: str) -> str:
+    # The existing safe parser still validates every mathematical fragment.
+    parsing.validate_length(source)
+    text = parsing.normalize_unicode(source).strip()
+    if not re.fullmatch(r"[A-Za-z0-9_+\-*/^().,\s{}]+", text):
+        raise parsing.ParseSecurityError("Sintaxis no admitida en la sustitución inline.")
+    stack = []
+    for char in text:
+        if char in "({":
+            stack.append(char)
+        elif char in ")}":
+            if not stack or stack.pop() != ({"}": "{", ")": "("}[char]):
+                raise parsing.ParseSecurityError("Agrupación desequilibrada en sustitución inline.")
+    if stack:
+        raise parsing.ParseSecurityError("Agrupación incompleta en sustitución inline.")
+    return text.replace("{", "(").replace("}", ")")
+
+
+def normalize_inline_substitution(expression, substitutions):
+    normalized = (expression.replace("\\text{con}", " con ")
+                  .replace("\\mathrm{con}", " con ").replace("\\ ", " "))
+    inline = re.fullmatch(r"\s*(.+?)\s+con\s+([A-Za-z])\s*=\s*(.+?)\s*", normalized, re.S)
+    if not inline:
+        return expression, substitutions
+    body, variable, raw_value = inline.groups()
+    if len(re.findall(r"\bcon\b", normalized)) != 1:
+        raise SubstitutionValidationError("Solo se admite una sustitución inline.")
+    if variable in {"e", "i", "E", "I"} or substitutions:
+        raise SubstitutionValidationError("Sustitución inline reservada o mezclada con substitutions.")
+    value = _plain_inline_math(raw_value)
+    parsed = _validate_and_parse_substitutions({variable: value})[sympy.Symbol(variable)]
+    if parsed.is_real is not True or parsed.is_finite is not True:
+        raise SubstitutionValidationError("El valor inline debe ser un número real finito.")
+    return _plain_inline_math(body), {variable: value}
+
+
 def evaluate(
     expression: str,
     angle_unit: str = "rad",
     substitutions: Optional[Dict[str, str]] = None,
 ) -> EvaluateResult:
+    expression, substitutions = normalize_inline_substitution(expression, substitutions)
     substitution_map = _validate_and_parse_substitutions(substitutions)
 
     input_expr = parsing.parse_expression_tree(expression, allow_equation=False)

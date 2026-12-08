@@ -382,3 +382,21 @@ def test_nested_small_integer_exponent_remains_eligible(expression, expected):
     body = _evaluate(expression=expression).json()
     assert body["success"] is True
     assert body["result_approx"] == expected
+
+
+@pytest.mark.parametrize(("expression","expected"),[
+    ("((x)**(1/(3))) con x=(27)",3),
+    ("((y)**(1/(3))) con y=(64)",4),
+    ("(abs(x)+x) con x=(-4)",0),
+    ("(abs(x)+x) con x=(4)",8),
+])
+def test_inline_binding_real_http(expression,expected):
+    body=_evaluate(expression=expression).json()
+    assert body["success"] is True
+    assert body["result_approx"] == expected
+    assert body["result_text"] == str(expected)
+
+
+@pytest.mark.parametrize("expression",["x con e=2","x con x=y","x con x=2 con y=3"])
+def test_invalid_inline_binding_not_successful(expression):
+    assert _evaluate(expression=expression).json()["success"] is False
