@@ -49,12 +49,28 @@ class RoutingTests(unittest.TestCase):
         for profile, (workflow, job, _, steps) in scope.PROFILES.items():
             current = (ROOT / ".github/workflows" / workflow).read_text()
             old = subprocess.check_output(["git", "show", f"HEAD:.github/workflows/{workflow}"], cwd=ROOT, text=True)
-            self.assertEqual(scope.job_contract(current, job), scope.job_contract(old, job), profile)
+            self.assertEqual(scope.profile_contract(current, profile), scope.profile_contract(old, profile), profile)
             for step in steps:
                 self.assertIn(step, scope.job_contract(current, job))
         lite = scope.job_contract((ROOT / ".github/workflows/s19-mutation.yml").read_text(), "lite-frontend-stryker")
         self.assertIn("6cbec7645b73ad18875d4472182c704eb35228b0", lite)
         self.assertIn("@stryker-mutator/core@10.0.0", lite)
+
+    def test_backend_partition_contract_covers_all_receipt_producers(self):
+        workflow = (ROOT / ".github/workflows/s19-mutation.yml").read_text()
+        shard = scope.job_contract(workflow, "plus-backend-mutmut-shard")
+        preflight = scope.job_contract(workflow, "plus-backend-mutmut-preflight")
+        aggregate = scope.job_contract(workflow, "plus-backend-mutmut")
+        self.assertIn("Verify mutation-specific backend tests", shard)
+        self.assertIn("Run bounded mutation shard and preserve full status inventory", shard)
+        self.assertIn("Execute one real mutant and verify complete export", preflight)
+        self.assertIn("Prove exact coverage and aggregate distinct mutant results", aggregate)
+        baseline = scope.profile_contract(workflow, "mutation_backend")
+        for text in ("Run bounded mutation shard", "Execute one real mutant", "scope=focused", "max-parallel: 2"):
+            changed = workflow.replace(text, text + " changed")
+            self.assertNotEqual(baseline, scope.profile_contract(changed, "mutation_backend"))
+        for path in ("qa/s19/shard_mutmut.py", "qa/s19/test_shard_mutmut.py"):
+            self.assertTrue(scope.affected([path], "mutation_backend"))
 
     def test_source_ref_or_command_change_is_not_discarded_as_routing(self):
         value = "jobs:\n  sample:\n    if: inputs.run\n    needs: validate-request\n    steps:\n      - run: original\n"
@@ -87,6 +103,17 @@ class EvidenceTests(unittest.TestCase):
 
     def decide(self, runs=None, reviews=None):
         return scope.mutation_decision(runs or [self.run], reviews if reviews is not None else [self.review], self.profile, self.fp)
+
+    def test_resource_bounded_backend_is_review_only_even_with_green_aggregate(self):
+        profile = "mutation_backend"
+        self.job["name"] = "mutation / plus-backend-mutmut"
+        self.job["steps"] = [{"name": name, "status": "completed", "conclusion": "success"}
+                             for name in scope.PROFILES[profile][3]]
+        review = {**self.review, "profile": profile}
+        self.assertEqual(scope.mutation_decision([self.run], [review], profile, self.fp), ("REVIEW", 2, 7))
+        # Focused-only success or an incomplete aggregate cannot be reused.
+        self.job["steps"][-1]["conclusion"] = "skipped"
+        self.assertEqual(scope.mutation_decision([self.run], [review], profile, self.fp)[0], "RUN")
 
     def test_reviewed_real_job_can_be_reused_despite_unrelated_parent_security_failure(self):
         self.assertEqual(self.decide(), ("REUSE", 2, 7))
