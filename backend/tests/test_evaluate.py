@@ -342,3 +342,25 @@ def test_stdev_with_single_value_is_parse_error():
     body = response.json()
     assert body["success"] is False
     assert body["error_code"] == "PARSE_ERROR"
+
+
+def test_overlength_expression_returns_specific_safe_validation_error():
+    # HTTP schema rejects before evaluation; do not echo the source.
+    response = _evaluate(expression="1+" * 4999 + "12")
+    assert response.status_code == 422
+    body = response.json()
+    assert body["success"] is False
+    assert body["error_code"] == "VALIDATION_ERROR"
+    assert body["error_message"] == "Entrada demasiado larga: el máximo permitido es de 500 caracteres."
+    assert body["result_text"] is None
+    assert body["result_latex"] is None
+    assert body["request_id"]
+
+
+def test_non_length_validation_keeps_generic_error():
+    response = _evaluate(expression=[])
+    assert response.status_code == 422
+    body = response.json()
+    assert body["success"] is False
+    assert body["error_code"] == "VALIDATION_ERROR"
+    assert body["error_message"] == "El payload enviado no cumple el schema esperado."
