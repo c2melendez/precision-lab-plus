@@ -595,3 +595,54 @@ def test_s19_sqrt_literal_token_oracles(source, expected):
 def test_s19_sqrt_literal_invalid_token_oracles(source):
     with pytest.raises(parsing.ParseSecurityError):
         parsing._expand_sqrt_tokens(source)
+
+
+# SCI S19: exact source normalization oracles for parse_inequality_tree.
+# These expected operands are constructed directly, never by reparsing the
+# production-normalized string. Use another variable to detect hardcoding.
+@pytest.mark.parametrize("variable", ["x", "t"])
+@pytest.mark.parametrize("source,operator,left,right", [
+    (r"\arctan @<1", "<", lambda v: sympy.atan(v), lambda v: sympy.Integer(1)),
+    (r"\arctan(2@)\ge\frac{\pi}{4}", ">=", lambda v: sympy.atan(2*v), lambda v: sympy.pi/4),
+    (r"\arcsin @<\arccos @", "<", lambda v: sympy.asin(v), lambda v: sympy.acos(v)),
+    (r"\operatorname{arccot} @<\frac{\pi}{4}", "<", lambda v: sympy.acot(v), lambda v: sympy.pi/4),
+    (r"\arcsin(2@-1)\ge0", ">=", lambda v: sympy.asin(2*v-1), lambda v: sympy.Integer(0)),
+    (r"\sinh @>0", ">", lambda v: sympy.sinh(v), lambda v: sympy.Integer(0)),
+    (r"\cosh @<2", "<", lambda v: sympy.cosh(v), lambda v: sympy.Integer(2)),
+    (r"\tanh @\le\frac{1}{2}", "<=", lambda v: sympy.tanh(v), lambda v: sympy.Rational(1,2)),
+    (r"\sinh @<-1", "<", lambda v: sympy.sinh(v), lambda v: sympy.Integer(-1)),
+    (r"\sinh @ \cosh @>0", ">", lambda v: sympy.sinh(v)*sympy.cosh(v), lambda v: sympy.Integer(0)),
+    (r"\cosh(2@)\le3", "<=", lambda v: sympy.cosh(2*v), lambda v: sympy.Integer(3)),
+    (r"\operatorname{sech} @>\frac{1}{2}", ">", lambda v: sympy.sech(v), lambda v: sympy.Rational(1,2)),
+    (r"\cosh @\ge1", ">=", lambda v: sympy.cosh(v), lambda v: sympy.Integer(1)),
+    (r"\cosh @<1", "<", lambda v: sympy.cosh(v), lambda v: sympy.Integer(1)),
+    (r"\operatorname{arsinh} @>1", ">", lambda v: sympy.asinh(v), lambda v: sympy.Integer(1)),
+    (r"\operatorname{arsinh} @\le0", "<=", lambda v: sympy.asinh(v), lambda v: sympy.Integer(0)),
+    (r"\operatorname{arcoth} @>\ln 2", ">", lambda v: sympy.acoth(v), lambda v: sympy.log(2)),
+    (r"\operatorname{artanh} @<0", "<", lambda v: sympy.atanh(v), lambda v: sympy.Integer(0)),
+    (r"\operatorname{artanh} @\ge\frac{1}{2}\ln 3", ">=", lambda v: sympy.atanh(v), lambda v: sympy.log(3)/2),
+    (r"\operatorname{arcosh} @\ge0", ">=", lambda v: sympy.acosh(v), lambda v: sympy.Integer(0)),
+    (r"\operatorname{arcosh} @<1", "<", lambda v: sympy.acosh(v), lambda v: sympy.Integer(1)),
+])
+def test_s19_inequality_source_exact_operands(variable, source, operator, left, right):
+    v = sympy.Symbol(variable)
+    result = parsing.parse_inequality_tree("  " + source.replace("@", variable) + "  ")
+    assert isinstance(result, sympy.core.relational.Relational)
+    assert result.rel_op == operator
+    assert result.lhs == left(v)
+    assert result.rhs == right(v)
+    assert result.free_symbols == {v}
+
+
+@pytest.mark.parametrize("text,operator", [
+    ("2*x+1<3*y-4", "<"), ("2*x+1>3*y-4", ">"),
+    ("2*x+1<=3*y-4", "<="), ("2*x+1>=3*y-4", ">="),
+    ("2*x+1≤3*y-4", "<="), ("2*x+1≥3*y-4", ">="),
+])
+def test_s19_inequality_distinct_sides_exact_operator(text, operator):
+    x,y = sympy.symbols("x y")
+    result = parsing.parse_inequality_tree(text)
+    assert result.rel_op == operator
+    assert result.lhs == 2*x+1
+    assert result.rhs == 3*y-4
+    assert result.free_symbols == {x,y}
