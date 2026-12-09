@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": 687,
+  "revision": 688,
   "repository": "c2melendez/precision-lab-plus",
   "canonical_branch": "qa/syntax-audit-in625-a1",
   "technical_baseline_sha": "fe90cd2729a09fabfe7a2d5a22223902b20cd496",
@@ -34,7 +34,7 @@
   "next_action": {
     "id": "SCI-AUDIT-MANDATE-V1-3-IMPLEMENTATION",
     "status": "IN_PROGRESS",
-    "action": "Reconcile source-backed local acceptance authority by ID (222 historical acceptance-named documents), prioritize Lite IT-S-01..07 reviewed native engine/Worker handler receipts and Plus TR324 ten unmapped IDs plus EV-D-01 skipped literal LaTeX HTTP; do not invent approval or conflate handler with browser. Diagnose cancelled S19 47504305560 and incomplete focal terminal export; preserve distinct historical 7766/7769 and 7769/7769 REVIEW_ONLY candidate, recover before rerunning. Preserve SG28/DIST and EV-D-01 blockers, measure net scientific PASS."
+    "action": "Complete Plus TR324 candidate sci/tr324-oscillation-degree-20261209: preserve verified 41/41 at 33385e603cab03d5c1e02a87dfc10ae27907d4b0, add native source-bound witnesses/repair for CL-10, CL-11, CL-12, GR-08 and diagnose EV-D-01 literal LaTeX HTTP; consolidate then verify affected gates and integrate with CAS, no PASS from focal diagnostics. Continue source-backed acceptance authority review of historical documents (17 TR324 per product reviewed, other content pending) and Lite IT-S-01..07 reviewed engine/Worker handler receipts (not browser). Diagnose S19 47504305560 cancellation and incomplete focal terminal export; preserve 7766/7769 historical and 7769/7769 REVIEW_ONLY separate; preserve SG28/DIST and EV-D-01 blockers; measure net scientific PASS."
   },
   "blockers": [
     {
@@ -77,7 +77,7 @@
     "qa/certification/GLOBAL_CERTIFICATION_DASHBOARD.md",
     "qa/certification/BATCH_80_01.md"
   ],
-  "updated_utc": "2026-12-09T11:41:00Z",
+  "updated_utc": "2026-12-09T11:56:02Z",
   "evidence": {
     "cumulative": {
       "gate": "cumulative",
@@ -3001,6 +3001,61 @@
       },
       "net_new_pass": 0,
       "contractual_denominator": null
+    },
+    "sci_tr324_oscillation_degree_candidate_20261209": {
+      "authority": "CANDIDATE_FOCAL_EVIDENCE_ONLY_NO_PASS_NO_REUSE",
+      "inventory": {
+        "lite_acceptance_named": 122,
+        "plus_acceptance_named": 100,
+        "identical_path_and_blob": 18,
+        "tr324_named_per_product": 17,
+        "tr324_identical_blobs": 14,
+        "tr324_different_local_documents": 3,
+        "tr324_historical_ids": 28,
+        "ler_its_acceptance_named": 0,
+        "scope": "Historical TR324 documents reviewed by content and blob identity; not fresh acceptance or evidence reuse; other historical documents still require content review."
+      },
+      "plus": {
+        "branch": "sci/tr324-oscillation-degree-20261209",
+        "base": "32eed06739788201ff505a8145432948a65a9e6e",
+        "initial_candidate": "b0a67154eb0cd4505aaadc7379a2d7f784dc4bcc",
+        "initial_run": 48296111134,
+        "initial_job": 148275819115,
+        "initial_artifact": 16280241967,
+        "initial_artifact_sha256": "efff4aecca9a8aff5d5ca1e9139d74c6ab60d50da2430d9ae919f456b9ce5166",
+        "initial_junit_sha256": "6493f00addc304e96606899a5101c97d4c8725dba0a76c6e21ead83c8f05704d",
+        "initial_tests_passed": 40,
+        "initial_failed": [
+          "CL-04"
+        ],
+        "candidate_sha": "33385e603cab03d5c1e02a87dfc10ae27907d4b0",
+        "run": 48296289398,
+        "job": 148276445487,
+        "artifact": 16279834509,
+        "artifact_sha256": "a62d9bc19713bda8dbb78a00a7a7d0352865e89c5f0b159489351bc5f194be3d",
+        "junit_sha256": "2231c9d6c852b3ee611ba54e835f23b4de93276134f07c175ff0c2a92d057071",
+        "verified_bytes": true,
+        "tests": 41,
+        "fail": 0,
+        "skip": 0,
+        "new_native_candidate_witness_ids": [
+          "CL-04",
+          "CL-05",
+          "GR-01",
+          "GR-02",
+          "GR-03",
+          "GR-04"
+        ],
+        "remaining_unmapped": [
+          "CL-10",
+          "CL-11",
+          "CL-12",
+          "GR-08"
+        ],
+        "integrated": false
+      },
+      "net_new_pass": 0,
+      "global_certification": "OPEN"
     }
   },
   "pending_tr324_v2": {
