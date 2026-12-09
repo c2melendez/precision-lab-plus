@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": 691,
+  "revision": 692,
   "repository": "c2melendez/precision-lab-plus",
   "canonical_branch": "qa/syntax-audit-in625-a1",
   "technical_baseline_sha": "fe90cd2729a09fabfe7a2d5a22223902b20cd496",
@@ -34,7 +34,7 @@
   "next_action": {
     "id": "SCI-AUDIT-MANDATE-V1-3-IMPLEMENTATION",
     "status": "IN_PROGRESS",
-    "action": "Reconcile Lite canonical integrated b92680b645befdf6a175b06a1c2a6db741a8c5d1 (PR147 merged; 18/18 PR controls; only 3 continuity documents differ from tested tree). Inspect 7 postmerge runs (CI48305271950, LER48305271987, TR32448305271954, runner48305271941, syntax48305271820, 48305271808, 48305271961), checkout/log/ZIP and identity; update technical baseline only after actual evidence. Plus PR86 15/16 successful, only S19 backend job148284235257 run48297862660 in progress; review terminal identities/export before integration, no repeat or cancellation. Complete authority review of IT-S-01..07 with local source and existing acceptance authority; no invented PASS; LER 540 REVIEW_TEST_OK. Independently address bounded EV-D-01 literal normalization with security regressions when nonconflicting; CL-10 capability-negative. Keep SG28/DIST, S19 historical 7766/7769 vs 7769/7769 REVIEW_ONLY and global OPEN. Measure net scientific PASS."
+    "action": "Lite b92680b645befdf6a175b06a1c2a6db741a8c5d1 postmerge 7/7 SUCCESS; no duplicate rerun. LER 540 REVIEW, TR324 322 positive observations and 2 capability-negative; IT-S source rows 5 exact special primitives + 2 honest non-elementary, resolve local structured acceptance and required reviewed layers/gates before PASS. Keep formal technical_baseline_sha/baseline_case historical scoped acceptance until corresponding authority and security gate are reconciled. Plus PR86 head19636f88e5c4502019440f30f94dfa816f4f1317 15/16 SUCCESS, full S19 backend job148284235257 run48297862660 active; inspect terminal identities/export and do not duplicate/cancel. EV-D-01 independent candidate fd51c07eae31dfd4a7d4861957fae031e77b12f8, exact focal run48312703514 169/169 including original literal and security controls, artifact verified; consolidate into next appropriate PR only after active mutation campaign is reconciled, verify affected broad gates, no new overlapping mutation campaign. Preserve CL-10 capability-negative, SG28/DIST, S19 historical 7766/7769 and candidate 7769/7769 REVIEW_ONLY, global OPEN. Net scientific PASS 0; no production change."
   },
   "blockers": [
     {
@@ -77,7 +77,7 @@
     "qa/certification/GLOBAL_CERTIFICATION_DASHBOARD.md",
     "qa/certification/BATCH_80_01.md"
   ],
-  "updated_utc": "2026-12-09T12:47:27Z",
+  "updated_utc": "2026-12-09T13:29:08Z",
   "evidence": {
     "cumulative": {
       "gate": "cumulative",
@@ -3372,6 +3372,126 @@
           "artifact_bytes_reviewed": false
         },
         "integrated": false
+      },
+      "net_new_pass": 0,
+      "global_certification": "OPEN"
+    },
+    "sci_lite_postmerge_ev_d01_candidate_20261209": {
+      "authority": "RECONCILED_TECHNICAL_EVIDENCE_REVIEW_ONLY",
+      "lite": {
+        "integrated": "b92680b645befdf6a175b06a1c2a6db741a8c5d1",
+        "postmerge_success": 7,
+        "postmerge_total": 7,
+        "ci": {
+          "run": 48305271950,
+          "job": 148307911869,
+          "passed": 3847,
+          "expected_fail": 10,
+          "todo": 34,
+          "core_artifact": 16284129258,
+          "sha256": "3875402a75b6f58b8167ccd0eded5f2b174639a8239b2ae9ac6db7362768b22f",
+          "verified": true,
+          "audit_artifact": 16285113729,
+          "audit_sha256": "7fb973419f04c810e0aa67127574e7902b7b118c1befb8ac84d2df330a20d7b7",
+          "npm_vulnerabilities": 0
+        },
+        "ler": {
+          "run": 48305271987,
+          "job": 148307909903,
+          "artifact": 16285540265,
+          "sha256": "3eeb2d7d47f646975f26c9bc11130f23304dcb42ddb75eadd00dfed07e115013",
+          "junit_sha256": "0a990cbeb5b17eafb4a4cd17ff4d7c1e75e7152c1275d64a452984bf423264ed",
+          "passed": 643,
+          "review_test_ok": 540,
+          "review": 540,
+          "unmapped": 84,
+          "verified": true
+        },
+        "tr324": {
+          "run": 48305271954,
+          "job": 148307910017,
+          "artifact": 16283854391,
+          "sha256": "b47c6f204244dc443f6661732a1fbc592b7f23cf52c9ce8533ef9bfc643db657",
+          "junit_sha256": "a8c73acb7817f25a8d856568cc6afd32536de897511e4a8acfc3829d9ec79aff",
+          "passed": 878,
+          "review_test_ok": 322,
+          "review_capability_negative": 2,
+          "unmapped": 247,
+          "verified": true
+        },
+        "runner": {
+          "run": 48305271941,
+          "job": 148307910620
+        },
+        "scientific": {
+          "run": 48305271820,
+          "job": 148307909363,
+          "passed": 456
+        },
+        "cumulative": {
+          "run": 48305271808,
+          "job": 148307932822,
+          "exact_reuse_origin": 48305271950
+        },
+        "h1d": {
+          "run": 48305271961,
+          "job": 148307910952,
+          "passed": 22
+        },
+        "it_s_review": {
+          "source_rows_reviewed": 7,
+          "positive_primitives": 5,
+          "source_declared_non_elementary": 2,
+          "source_receipt_artifact": 16285100363,
+          "missing": "explicit structured local acceptance authority and required reviewed receipts per layer/gate",
+          "status": "REVIEW"
+        }
+      },
+      "plus": {
+        "pr86": {
+          "head": "19636f88e5c4502019440f30f94dfa816f4f1317",
+          "success": 15,
+          "total": 16,
+          "s19": {
+            "run": 48297862660,
+            "backend_job": 148284235257,
+            "status": "IN_PROGRESS",
+            "lite_frontend_job": 148284235273,
+            "score": 10.32,
+            "threshold": 10.3,
+            "artifact": 16282702593,
+            "sha256": "1db0e2929db79307251d4220ea93a3334b9333c01c88eb0be95ee79efb8ecc23",
+            "verified": true,
+            "counts": {
+              "Killed": 223,
+              "Survived": 1548,
+              "NoCoverage": 390
+            }
+          }
+        },
+        "ev_d01": {
+          "branch": "sci/tr324-ev-d01-literal-20261209",
+          "base": "b3b38950b5e7e4602839e63796546fdfc681ca57",
+          "head": "fd51c07eae31dfd4a7d4861957fae031e77b12f8",
+          "run": 48312703514,
+          "job": 148333799833,
+          "attempt": 1,
+          "artifact": 16289461725,
+          "sha256": "118d06a6f213e3242f090b73ca57139ef67edb6cf66f2e5dc3b33a2306d4f50d",
+          "junit_sha256": "77156e72563fc4de54a5736bb4dad5114390ba6629860ac293f45b978faddff0",
+          "passed": 169,
+          "failed": 0,
+          "skipped": 0,
+          "verified": true,
+          "literal_tests": 28,
+          "existing_ascii": 2,
+          "security_regressions": 139,
+          "exact_literal": true,
+          "integrated": false,
+          "pr_opened": false,
+          "scope": "whole expression rational pi trig call, six allowlisted functions, matched delimiters, bounded integers; normal guards retained",
+          "status": "REVIEW_ONLY"
+        }
       },
       "net_new_pass": 0,
       "global_certification": "OPEN"
