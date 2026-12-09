@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": 690,
+  "revision": 691,
   "repository": "c2melendez/precision-lab-plus",
   "canonical_branch": "qa/syntax-audit-in625-a1",
   "technical_baseline_sha": "fe90cd2729a09fabfe7a2d5a22223902b20cd496",
@@ -34,7 +34,7 @@
   "next_action": {
     "id": "SCI-AUDIT-MANDATE-V1-3-IMPLEMENTATION",
     "status": "IN_PROGRESS",
-    "action": "Reconcile Plus PR86 head 19636f88e5c4502019440f30f94dfa816f4f1317: 14/16 completed SUCCESS at observation; CI48297862777 and full S19 48297862660 active, never duplicate. Review remaining jobs/receipts, resolve exact checkout/tree versus current canonical documentation-only drift, integrate with CAS after applicable controls. Reconcile Lite PR147 head 1f857e217c67f6119c478f16fcc860ee4089fb35 and applicable PR gates; preserve 28/28 engine+Worker and 21/21 browser source-bound receipts with literal/serialized identity; integrate only after applicable controls. Prepare independent local acceptance authority by ID without promotion, including IT-S-01..05 exact primitives and IT-S-06..07 honest non-elementary outcomes, not claimed as elementary primitives; historical acceptance documents still require review. Diagnose bounded EV-D-01 literal normalization with security controls independently when nonconflicting; CL-10 remains capability-negative. Preserve S19 historical 7766/7769 vs candidate 7769/7769 REVIEW_ONLY; recover incomplete terminal exports before repeat; SG28/DIST, EV-D-01 and global OPEN. Measure net scientific PASS."
+    "action": "Reconcile Lite canonical integrated b92680b645befdf6a175b06a1c2a6db741a8c5d1 (PR147 merged; 18/18 PR controls; only 3 continuity documents differ from tested tree). Inspect 7 postmerge runs (CI48305271950, LER48305271987, TR32448305271954, runner48305271941, syntax48305271820, 48305271808, 48305271961), checkout/log/ZIP and identity; update technical baseline only after actual evidence. Plus PR86 15/16 successful, only S19 backend job148284235257 run48297862660 in progress; review terminal identities/export before integration, no repeat or cancellation. Complete authority review of IT-S-01..07 with local source and existing acceptance authority; no invented PASS; LER 540 REVIEW_TEST_OK. Independently address bounded EV-D-01 literal normalization with security regressions when nonconflicting; CL-10 capability-negative. Keep SG28/DIST, S19 historical 7766/7769 vs 7769/7769 REVIEW_ONLY and global OPEN. Measure net scientific PASS."
   },
   "blockers": [
     {
@@ -77,7 +77,7 @@
     "qa/certification/GLOBAL_CERTIFICATION_DASHBOARD.md",
     "qa/certification/BATCH_80_01.md"
   ],
-  "updated_utc": "2026-12-09T12:23:07Z",
+  "updated_utc": "2026-12-09T12:47:27Z",
   "evidence": {
     "cumulative": {
       "gate": "cumulative",
@@ -3264,6 +3264,114 @@
           "recovery": "6 native recovery observations across 3 viewports",
           "integrated": false
         }
+      },
+      "net_new_pass": 0,
+      "global_certification": "OPEN"
+    },
+    "sci_pr147_integrated_pr86_wait_s19_20261209": {
+      "authority": "INTEGRATED_TECHNICAL_NOT_SCIENTIFIC_PASS",
+      "lite": {
+        "pr": 147,
+        "head": "1f857e217c67f6119c478f16fcc860ee4089fb35",
+        "tested_merge": "7769af0bb0463fa54a881106d8a9a40def653538",
+        "tested_tree": "f2c25bee5e7ed999e378e4f88a6050a6e0b80b55",
+        "preintegration": "d1468d37d74eefad8df6d63882d515a6c43afaa5",
+        "integrated": "b92680b645befdf6a175b06a1c2a6db741a8c5d1",
+        "integrated_tree": "d305c2d7daf780de24d2ff46d2ff09f68ec64658",
+        "verified_tree_diff": [
+          "qa/certification/CURRENT_STATE.md",
+          "qa/certification/EXECUTION_LOG.md",
+          "qa/certification/continuity.json"
+        ],
+        "pr_success": 18,
+        "pr_total": 18,
+        "ci": {
+          "run": 48301199911,
+          "job": 148293647281,
+          "passed": 3847,
+          "expected_fail": 10,
+          "todo": 34,
+          "core_artifact": 16283091961,
+          "core_sha256": "829e490b335791f9f8f6eb68858e9056b61198bad21c40dd5ffef6c5c7f53baf"
+        },
+        "cumulative": {
+          "run": 48301200091,
+          "job": 148293649602,
+          "reuse_origin": 48301199911,
+          "exact_checkout": true
+        },
+        "e2e": {
+          "run": 48301199960,
+          "job": 148293648247,
+          "passed": 1034
+        },
+        "s25": {
+          "run": 48301199948,
+          "job": 148293648239,
+          "artifact": 16284595341,
+          "sha256": "11158c0bd8ed93bd8aef5d1add71c0da3d5312954895e7d9a22f86686825f334",
+          "npm_vulnerabilities": 0
+        },
+        "native": {
+          "run": 48301199866,
+          "job": 148293647481,
+          "artifact": 16285100363,
+          "sha256": "07fd1311b2476d6b60ddf98cb4bc2e750c912c54732492ebd456cdad99d68a6b",
+          "junit_sha256": "8400e3330e1a02d1896cc70f8ecdfc3bf79b717994022381024b0d060581ee10",
+          "unit": 28,
+          "browser": 21,
+          "receipts_verified": 21,
+          "unique_requests": 21,
+          "literal_exact": 21
+        },
+        "ler": {
+          "run": 48301199870,
+          "job": 148293648858,
+          "artifact": 16283646287,
+          "sha256": "754e441e68763e287d109d7c83750ca580a50892ac8089ba333729a6bfcb556e",
+          "junit_sha256": "1491f9467f62bd66bf1a461adafd6e78f6a633972150108e34dad9e05a039562",
+          "passed": 643,
+          "review_test_ok": 540,
+          "certification_pass": 0
+        },
+        "postmerge": {
+          "runner": 48305271941,
+          "ci": 48305271950,
+          "ler": 48305271987,
+          "tr324": 48305271954,
+          "syntax": 48305271820,
+          "h1d_or_cumulative": [
+            48305271808,
+            48305271961
+          ],
+          "status": "WAIT"
+        }
+      },
+      "plus": {
+        "pr": 86,
+        "head": "19636f88e5c4502019440f30f94dfa816f4f1317",
+        "tested_merge": "736ed9195603bef530c46188cc1adb840a421f09",
+        "success": 15,
+        "total": 16,
+        "ci": {
+          "run": 48297862777,
+          "backend_job": 148281937182,
+          "passed": 3764,
+          "skipped": 1,
+          "xfailed": 11
+        },
+        "s19": {
+          "run": 48297862660,
+          "backend_job": 148284235257,
+          "status": "IN_PROGRESS",
+          "lite_frontend_job": 148284235273,
+          "score": 10.32,
+          "threshold": 10.3,
+          "artifact": 16282702593,
+          "sha256_reported": "1db0e2929db79307251d4220ea93a3334b9333c01c88eb0be95ee79efb8ecc23",
+          "artifact_bytes_reviewed": false
+        },
+        "integrated": false
       },
       "net_new_pass": 0,
       "global_certification": "OPEN"
