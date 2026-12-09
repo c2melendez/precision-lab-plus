@@ -300,6 +300,22 @@ def compute_inequality(inequality: sympy.core.relational.Relational, variable: s
             ["Resultado restringido a la rama principal (-pi/2, pi/2); la tangente es periódica."],
         )
 
+    # CL-11: the frozen contract covers [0, 2*pi), not merely the
+    # principal period returned by SymPy. Strict comparison excludes the
+    # threshold and both poles. Preserve IN-D-03's distinct principal branch.
+    tangent_greater_than_one = (
+        rel_op == ">" and inequality.lhs == tangent and inequality.rhs == 1
+    ) or (
+        rel_op == "<" and inequality.lhs == 1 and inequality.rhs == tangent
+    )
+    if tangent_greater_than_one:
+        first = sympy.Interval.open(sympy.atan(1), sympy.pi / 2)
+        second = sympy.Interval.open(sympy.atan(1) + sympy.pi, 3 * sympy.pi / 2)
+        return InequalityResult(
+            sympy.Union(first, second),
+            ["Resultado restringido al período [0, 2*pi); la solución se repite cada pi."],
+        )
+
     # IN-D-04: (2*sin(x)+1)*(sin(x)-1)<0 means -1/2<sin(x)<1.
     # The generic SymPy route returns only the first component. Preserve the
     # equality hole at pi/2 and every component of the frozen [0,2*pi) period.

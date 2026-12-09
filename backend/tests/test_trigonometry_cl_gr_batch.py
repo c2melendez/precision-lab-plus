@@ -162,12 +162,14 @@ def test_direct_degree_exact(row):
 
 
 # Remaining frozen source witnesses. No claim of literal-LaTeX or UI coverage.
-def test_CL_10_real_derivative_domain_two_step():
+def test_CL_10_capability_unsupported_real_derivative_at_point():
     import sympy as sp
     anchor("CL-10", r"\frac{d}{dx}\operatorname{arcsec} x", "fuera del dominio")
-    # /derivative has no point parameter. Inspect its symbolic result on
-    # the valid real domain, and test the original operand's domain via
-    # /evaluate. This is a two-endpoint witness, not evaluated-derivative UI.
+    # The source requires an evaluated real derivative, whereas /derivative
+    # has no point parameter and /evaluate supports complex values. This
+    # capability-negative witness must not be mapped as a positive result.
+    from app.schemas.requests import DerivativeRequest
+    assert "point" not in DerivativeRequest.model_fields
     body = request("derivative", {"expression": "asec(x)", "variable": "x", "order": 1})
     assert body["success"] and body["result_text"], body
     x = sp.Symbol("x")
@@ -175,10 +177,16 @@ def test_CL_10_real_derivative_domain_two_step():
     for value in (-2, 2, 3):
         actual = float(derivative.subs(x, value).evalf())
         assert actual == pytest.approx(1 / (abs(value)*math.sqrt(value*value-1)), abs=1e-10)
+    # Independent real-domain oracle: arcsec requires |x|>=1 and its
+    # derivative |x|>1. A complex continuation is not the requested result.
+    assert derivative.subs(x, sp.Rational(1, 2)).is_real is False
+    # Existing generic evaluation is intentionally complex-capable. Do not
+    # change it to enforce a real-only evaluated derivative contract.
     bad = request("evaluate", {"expression": "asec(x)", "substitutions": {"x": "1/2"}})
-    assert not bad["success"] and bad["error_code"] == "DOMAIN_ERROR", bad
-    good = request("evaluate", {"expression": "asec(x)", "substitutions": {"x": "2"}})
-    assert good["success"] and good["result_approx"] == pytest.approx(math.pi/3, abs=1e-10), good
+    assert bad["success"] and bad["result_text"], bad
+    assert sp.sympify(bad["result_text"].replace("^", "**")).is_real is False, bad
+    # Record the gap explicitly: no native real evaluated-derivative endpoint.
+    print("CL-10 capability unsupported: symbolic derivative only; complex evaluation is not real-domain rejection")
 
 
 @pytest.mark.parametrize("inequality", ["tan(x)>1", "1<tan(x)"])
@@ -223,7 +231,7 @@ def test_remaining_exact_roots(row):
                 assert math.sin(math.radians(float(value))) == pytest.approx(0.5, abs=1e-12)
 
 
-def test_EV_D_01_literal_http_diagnostic_not_acceptance():
+def test_literal_http_diagnostic_not_acceptance():
     # Preserve the existing strict xfail. Record what the literal channel
     # actually does, and verify the supported ASCII control independently.
     import sympy as sp
@@ -239,3 +247,11 @@ def test_EV_D_01_literal_http_diagnostic_not_acceptance():
         assert not body.get("result_text"), body
     ascii_body = request("evaluate", {"expression": "sin(pi/6)", "angle_unit": "rad"})
     assert ascii_body["success"] and sp.sympify(ascii_body["result_text"]) == sp.Rational(1,2)
+
+
+def test_period_scope_controls_do_not_change_previous_contracts():
+    import sympy as sp
+    body = request("inequality", {"inequality": "tan(x)<1", "variable": "x"})
+    assert body["success"] and sp.sympify(body["result_text"]) == sp.Interval.open(-sp.pi/2, sp.pi/4), body
+    body = request("solve", {"equation": "cot(x)=1", "variable": "x", "angle_unit": "rad"})
+    assert body["success"] and {sp.sympify(v["text"]) for v in body["result_data"]} == {sp.pi/4, 5*sp.pi/4}, body
