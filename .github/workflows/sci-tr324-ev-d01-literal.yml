@@ -1,0 +1,36 @@
+name: SCI TR324 EV-D-01 bounded literal diagnostic
+on:
+  push:
+    branches: [sci/tr324-ev-d01-literal-20261209]
+    paths:
+      - 'backend/app/services/parsing.py'
+      - 'backend/tests/test_trigonometry_ev_d01_matrix_latex.py'
+      - '.github/workflows/sci-tr324-ev-d01-literal.yml'
+permissions:
+  contents: read
+jobs:
+  focal:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install pinned backend dependencies
+        working-directory: backend
+        run: pip install -r requirements.txt -r requirements-qa.txt
+      - name: Native HTTP literal, existing ASCII, parser and security regressions
+        working-directory: backend
+        env:
+          CORS_ORIGINS: https://security-test.example
+        run: python -m pytest -q -ra tests/test_trigonometry_ev_d01_matrix_latex.py tests/test_trigonometry_ev_d01.py tests/test_exhaustive_module13_security.py tests/test_s25_deployment_security.py tests/test_in625_h2_security.py tests/test_s17_api_fuzzing.py --junitxml="$RUNNER_TEMP/ev-d01.xml"
+      - name: Upload diagnostic JUnit
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ev-d01-literal-diagnostic
+          path: ${{ runner.temp }}/ev-d01.xml
+          if-no-files-found: error

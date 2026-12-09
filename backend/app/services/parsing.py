@@ -386,6 +386,23 @@ def validate_length(text: str) -> None:
 
 def normalize_unicode(text: str) -> str:
     """Normaliza símbolos seguros antes del parser de SymPy."""
+    # TR324 EV-D-01: an entire canonical trig call on a rational multiple
+    # of pi. Convert only paired delimiters and bounded ASCII integers.
+    # No macro expansion, nested argument, arbitrary identifiers or suffix.
+    # The normalized expression still traverses the ordinary safe parser.
+    trig_pi_fraction = re.fullmatch(
+        r"\s*\\(sin|cos|tan|sec|csc|cot)\s*(?P<sized>\\left\s*)?\(\s*"
+        r"\\frac\s*\{\s*([+-]?(?:[0-9]{1,3})?)\s*\\pi\s*\}"
+        r"\s*\{\s*([1-9][0-9]{0,3})\s*\}\s*(?(sized)\\right\s*)\)\s*",
+        text,
+    )
+    if trig_pi_fraction:
+        name = trig_pi_fraction.group(1)
+        coefficient = trig_pi_fraction.group(3)
+        numerator = {"": "pi", "+": "pi", "-": "-pi"}.get(coefficient)
+        if numerator is None:
+            numerator = f"({int(coefficient)})*pi"
+        text = f"{name}(({numerator})/{trig_pi_fraction.group(4)})"
     # TR324 IT-HI-04/06: exact single-variable integrands from the
     # frozen source. Do not normalize arbitrary LaTeX or expressions.
     source_inverse_hyperbolic = re.fullmatch(
