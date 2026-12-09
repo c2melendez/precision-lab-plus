@@ -38,6 +38,7 @@ class LimitResult:
     dne: bool = False
     left_value: sympy.Expr = None
     right_value: sympy.Expr = None
+    oscillatory: bool = False
 
 
 @dataclass
@@ -87,6 +88,21 @@ def compute_limit(expression: str, variable: str, point: str, direction: str) ->
 
     try:
         value = sympy.limit(input_expr, var_symbol, point_expr, dir=_DIRECTION_MAP[direction])
+        # CL-04/05: a non-degenerate accumulation interval is not a
+        # scalar limit. For sine/cosine of a rational phase tending to
+        # either infinity, continuity on a terminal interval supplies
+        # subsequences with distinct values. Do not infer nonexistence
+        # from a generic interval enclosure or an unevaluated limit.
+        if (isinstance(value, sympy.AccumBounds)
+                and (value.min < value.max) is sympy.S.true
+                and input_expr.func in (sympy.sin, sympy.cos)):
+            phase = input_expr.args[0]
+            if phase.is_rational_function(var_symbol):
+                phase_limit = sympy.limit(phase, var_symbol, point_expr,
+                                          dir=_DIRECTION_MAP[direction])
+                if phase_limit in (sympy.oo, -sympy.oo):
+                    return LimitResult(input_expr, sympy.nan, dne=True,
+                                       oscillatory=True)
         if direction == "both" and value.has(sympy.zoo):
             left = sympy.limit(input_expr, var_symbol, point_expr, dir="-")
             right = sympy.limit(input_expr, var_symbol, point_expr, dir="+")
