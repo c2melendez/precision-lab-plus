@@ -98,11 +98,18 @@ def compute_limit(expression: str, variable: str, point: str, direction: str) ->
                 and input_expr.func in (sympy.sin, sympy.cos)):
             phase = input_expr.args[0]
             if phase.is_rational_function(var_symbol):
-                phase_limit = sympy.limit(phase, var_symbol, point_expr,
-                                          dir=_DIRECTION_MAP[direction])
-                if phase_limit in (sympy.oo, -sympy.oo):
-                    return LimitResult(input_expr, sympy.nan, dne=True,
-                                       oscillatory=True)
+                # A rational phase can diverge with opposite signs at
+                # a finite pole. The combined limit may be zoo rather
+                # than either signed infinity; inspect each valid side.
+                directions = (("-", "+") if direction == "both"
+                              and point_expr not in (sympy.oo, -sympy.oo)
+                              else (_DIRECTION_MAP[direction],))
+                for approach in directions:
+                    phase_limit = sympy.limit(phase, var_symbol, point_expr,
+                                              dir=approach)
+                    if phase_limit in (sympy.oo, -sympy.oo):
+                        return LimitResult(input_expr, sympy.nan, dne=True,
+                                           oscillatory=True)
         if direction == "both" and value.has(sympy.zoo):
             left = sympy.limit(input_expr, var_symbol, point_expr, dir="-")
             right = sympy.limit(input_expr, var_symbol, point_expr, dir="+")
