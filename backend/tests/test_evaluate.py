@@ -840,3 +840,59 @@ def test_evaluate_impl_logs_request_id_and_input_text(monkeypatch):
     assert calls == [
         (("s19-evaluate-impl", "evaluate_request"), {"input_text": "7+11"})
     ]
+
+
+# S19 no-tests coverage: CI-only slow fixture. No real sleep or production
+# flag change. These are unit/routing contracts, not SG28 live cancellation.
+def test_s19_ci_slow_fixture_preserves_delay_order_arguments_and_result(monkeypatch):
+    calls = []
+    token = object()
+
+    def fake_sleep(seconds):
+        calls.append(("sleep", seconds))
+
+    def fake_evaluate(*args):
+        calls.append(("evaluate", args))
+        return token
+
+    monkeypatch.setattr(evaluate_router.time, "sleep", fake_sleep)
+    monkeypatch.setattr(evaluate_service, "evaluate", fake_evaluate)
+    bindings = {"x": "2"}
+    actual = evaluate_router._sg28_ci_slow_evaluate("x+1", "deg", bindings)
+    assert actual is token
+    assert calls == [("sleep", 4), ("evaluate", ("x+1", "deg", bindings))]
+    assert calls[1][1][2] is bindings
+
+
+@pytest.mark.parametrize("slow,observe,expression,expected_slow", [
+    ("1", "1", "7+11", True),
+    ("0", "1", "7+11", False),
+    ("1", "0", "7+11", False),
+    ("0", "0", "7+11", False),
+    ("1", "1", "7+12", False),
+    ("1", "1", "7 + 11", False),
+])
+def test_s19_ci_slow_fixture_requires_both_test_flags_and_exact_expression(
+    monkeypatch, slow, observe, expression, expected_slow
+):
+    monkeypatch.setenv("SG28_EVALUATE_ISOLATION", "1")
+    monkeypatch.setenv("SG28_CI_SLOW", slow)
+    monkeypatch.setenv("SG28_CI_OBSERVE", observe)
+    calls = []
+
+    async def fake_run(request, operation, *args, **kwargs):
+        calls.append((operation, args, kwargs))
+        if operation is evaluate_router._render_evaluate_presentation:
+            return dict(_FIXTURE_PRESENTATION)
+        return _fixture_result()
+
+    monkeypatch.setattr(evaluate_router, "run_for_request", fake_run)
+    response = _run_impl(EvaluateRequest(expression=expression, angle_unit="deg"))
+    assert response.success is True
+    assert len(calls) == 2
+    expected = evaluate_router._sg28_ci_slow_evaluate if expected_slow else evaluate_service.evaluate
+    assert calls[0][0] is expected
+    assert calls[0][1][0] == expression
+    assert calls[0][1][1] == "deg"
+    assert calls[0][2]["timeout_seconds"] == 6
+    assert calls[1][0] is evaluate_router._render_evaluate_presentation

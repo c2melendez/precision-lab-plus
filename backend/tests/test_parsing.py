@@ -669,3 +669,39 @@ def test_unicode_descending_chain_keeps_orientation():
     assert first.lhs==4 and first.rhs==second.lhs==sympy.Symbol("x")
     assert second.rhs==-2
 
+
+
+# S19 run48058972443: previously uncovered named complex-log and ± helpers.
+@pytest.mark.parametrize("source,expected", [
+    ("Log(-1)", sympy.I * sympy.pi),
+    ("Log(1)", sympy.Integer(0)),
+    ("Log(I)", sympy.I * sympy.pi / 2),
+    ("Log(-I)", -sympy.I * sympy.pi / 2),
+    ("Log(2)", sympy.log(2)),
+])
+def test_s19_principal_complex_log_has_correct_branch(source, expected):
+    actual = parsing.parse_expression_tree(source)
+    assert sympy.simplify(actual - expected) == 0
+
+
+@pytest.mark.parametrize("value,expected", [
+    (sympy.Integer(3), sympy.FiniteSet(-3, 3)),
+    (sympy.Integer(-3), sympy.FiniteSet(-3, 3)),
+    (sympy.Integer(0), sympy.FiniteSet(0)),
+    (sympy.I, sympy.FiniteSet(-sympy.I, sympy.I)),
+    (sympy.Symbol("x"), sympy.FiniteSet(sympy.Symbol("x"), -sympy.Symbol("x"))),
+])
+def test_s19_plus_minus_exact_set_preserves_both_branches(value, expected):
+    actual = parsing._plus_minus(value, evaluate=False)
+    assert isinstance(actual, sympy.FiniteSet)
+    assert actual == expected
+    assert len(actual) == len(expected)
+
+
+@pytest.mark.parametrize("source,expected", [
+    ("pm(3)", sympy.FiniteSet(-3, 3)),
+    ("pm(0)", sympy.FiniteSet(0)),
+    ("pm(-2)", sympy.FiniteSet(-2, 2)),
+])
+def test_s19_plus_minus_original_parser_channel(source, expected):
+    assert parsing.parse_expression_tree(source) == expected
