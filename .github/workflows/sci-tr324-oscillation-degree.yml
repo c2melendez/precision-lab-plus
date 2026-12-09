@@ -30,7 +30,7 @@ jobs:
         working-directory: backend
         env:
           CORS_ORIGINS: https://security-test.example
-        run: python -m pytest -q -ra tests/test_trigonometry_cl_gr_batch.py tests/test_in625_e1b_limits.py tests/test_trig_degree_and_alias_parity.py --junitxml="$RUNNER_TEMP/tr324-focal.xml"
+        run: python -m pytest -q -ra -s tests/test_trigonometry_cl_gr_batch.py tests/test_in625_e1b_limits.py tests/test_trig_degree_and_alias_parity.py tests/test_trigonometry_ev_d01_matrix_latex.py --junitxml="$RUNNER_TEMP/tr324-focal.xml"
       - name: Upload diagnostic JUnit (not certification)
         if: always()
         uses: actions/upload-artifact@v4

@@ -159,3 +159,83 @@ def test_direct_degree_exact(row):
     assert body["result_approx"] == pytest.approx(float(expected), abs=1e-12, rel=0), body
     rad = request("evaluate", {"expression": expression, "angle_unit": "rad"})
     assert rad["success"] and rad["result_approx"] != pytest.approx(float(expected), abs=1e-6, rel=0), rad
+
+
+# Remaining frozen source witnesses. No claim of literal-LaTeX or UI coverage.
+def test_CL_10_real_derivative_domain_two_step():
+    import sympy as sp
+    anchor("CL-10", r"\frac{d}{dx}\operatorname{arcsec} x", "fuera del dominio")
+    # /derivative has no point parameter. Inspect its symbolic result on
+    # the valid real domain, and test the original operand's domain via
+    # /evaluate. This is a two-endpoint witness, not evaluated-derivative UI.
+    body = request("derivative", {"expression": "asec(x)", "variable": "x", "order": 1})
+    assert body["success"] and body["result_text"], body
+    x = sp.Symbol("x")
+    derivative = sp.sympify(body["result_text"].replace("^", "**"))
+    for value in (-2, 2, 3):
+        actual = float(derivative.subs(x, value).evalf())
+        assert actual == pytest.approx(1 / (abs(value)*math.sqrt(value*value-1)), abs=1e-10)
+    bad = request("evaluate", {"expression": "asec(x)", "substitutions": {"x": "1/2"}})
+    assert not bad["success"] and bad["error_code"] == "DOMAIN_ERROR", bad
+    good = request("evaluate", {"expression": "asec(x)", "substitutions": {"x": "2"}})
+    assert good["success"] and good["result_approx"] == pytest.approx(math.pi/3, abs=1e-10), good
+
+
+@pytest.mark.parametrize("inequality", ["tan(x)>1", "1<tan(x)"])
+def test_CL_11_strict_period_and_poles(inequality):
+    import sympy as sp
+    anchor("CL-11", r"\tan x>1", r"\frac{5\pi}{4}")
+    body = request("inequality", {"inequality": inequality, "variable": "x"})
+    assert body["success"] and body["result_text"], body
+    result = sp.sympify(body["result_text"])
+    expected = sp.Union(sp.Interval.open(sp.pi/4, sp.pi/2),
+                        sp.Interval.open(5*sp.pi/4, 3*sp.pi/2))
+    assert result == expected, body
+    for value in (sp.pi/4, sp.pi/2, 5*sp.pi/4, 3*sp.pi/2, 0, 2*sp.pi):
+        assert result.contains(value) is sp.S.false
+    for value in (sp.pi/3, 4*sp.pi/3):
+        assert result.contains(value) is sp.S.true
+        assert math.tan(float(value)) > 1
+
+
+@pytest.mark.parametrize("row", [
+    ("CL-12", r"\cot x=0", r"\frac{3\pi}{2}", "cot(x)=0", "rad"),
+    ("GR-08", r"\sin x=\frac{1}{2}", r"150^{\circ}", "sin(x)=1/2", "deg"),
+], ids=lambda row: row[0])
+def test_remaining_exact_roots(row):
+    import sympy as sp
+    case_id, literal, expected_source, equation, mode = row
+    anchor(case_id, literal, expected_source)
+    for form in (equation, "=".join(reversed(equation.split("=")))):
+        body = request("solve", {"equation": form, "variable": "x", "angle_unit": mode})
+        assert body["success"] and body["result_type"] == "equation_solutions", body
+        values = [sp.sympify(v["text"]) for v in body["result_data"]]
+        expected = {sp.pi/2, 3*sp.pi/2} if mode == "rad" else {sp.Integer(30), sp.Integer(150)}
+        assert len(values) == 2 and set(values) == expected, body
+        assert all(not v["is_complex"] for v in body["result_data"])
+        for value in values:
+            if mode == "rad":
+                assert 0 <= value <= 2*sp.pi
+                assert abs(math.sin(float(value))) > 0.99
+                assert math.cos(float(value)) == pytest.approx(0, abs=1e-12)
+            else:
+                assert 0 <= value < 360
+                assert math.sin(math.radians(float(value))) == pytest.approx(0.5, abs=1e-12)
+
+
+def test_EV_D_01_literal_http_diagnostic_not_acceptance():
+    # Preserve the existing strict xfail. Record what the literal channel
+    # actually does, and verify the supported ASCII control independently.
+    import sympy as sp
+    literal = r"\sin\left(\frac{\pi}{6}\right)"
+    anchor("EV-D-01", literal, r"\frac{1}{2}")
+    body = request("evaluate", {"expression": literal, "angle_unit": "rad"})
+    print("EV-D-01 literal diagnostic:", {k: body.get(k) for k in
+          ("success", "error_code", "error_message", "result_text")})
+    if body["success"]:
+        assert sp.simplify(sp.sympify(body["result_text"]) - sp.Rational(1,2)) == 0
+    else:
+        assert body["error_code"] in ("PARSE_ERROR", "UNSUPPORTED_OPERATION"), body
+        assert not body.get("result_text"), body
+    ascii_body = request("evaluate", {"expression": "sin(pi/6)", "angle_unit": "rad"})
+    assert ascii_body["success"] and sp.sympify(ascii_body["result_text"]) == sp.Rational(1,2)
