@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": 686,
+  "revision": 687,
   "repository": "c2melendez/precision-lab-plus",
   "canonical_branch": "qa/syntax-audit-in625-a1",
   "technical_baseline_sha": "fe90cd2729a09fabfe7a2d5a22223902b20cd496",
@@ -34,7 +34,7 @@
   "next_action": {
     "id": "SCI-AUDIT-MANDATE-V1-3-IMPLEMENTATION",
     "status": "IN_PROGRESS",
-    "action": "Verify postmerge Plus exact SHA 190a64f0b4c118a7388c70940b625d9321e39c55 push controls; inspect focal S19 artifact bytes and actual scope, keep historical 7766/7769 and audited resource-bounded 7769/7769 candidate distinct, do not repeat three recovered mutants. Prioritize per-ID native receipts and source-backed authority review of 222 historical acceptance-named documents without fabricating approval; expand eligible oracle families and measure net scientific PASS. Preserve SG28/DIST and EV-D-01 blockers."
+    "action": "Reconcile source-backed local acceptance authority by ID (222 historical acceptance-named documents), prioritize Lite IT-S-01..07 reviewed native engine/Worker handler receipts and Plus TR324 ten unmapped IDs plus EV-D-01 skipped literal LaTeX HTTP; do not invent approval or conflate handler with browser. Diagnose cancelled S19 47504305560 and incomplete focal terminal export; preserve distinct historical 7766/7769 and 7769/7769 REVIEW_ONLY candidate, recover before rerunning. Preserve SG28/DIST and EV-D-01 blockers, measure net scientific PASS."
   },
   "blockers": [
     {
@@ -77,7 +77,7 @@
     "qa/certification/GLOBAL_CERTIFICATION_DASHBOARD.md",
     "qa/certification/BATCH_80_01.md"
   ],
-  "updated_utc": "2026-12-05T09:26:54Z",
+  "updated_utc": "2026-12-09T11:41:00Z",
   "evidence": {
     "cumulative": {
       "gate": "cumulative",
@@ -2932,6 +2932,75 @@
         "eligible_pace_windows": 0
       },
       "next": "Inspect PR74 CI/S19 and PR121 fresh controls, reconcile existing 222 historical acceptance-named documents into explicit source-backed candidate authority without approval fabrication; prioritize eligible per-ID receipts; diagnose remaining 3 S19 mutants only on changed resource/isolation preconditions, preserve historical union."
+    },
+    "sci_native_evidence_review_20261209": {
+      "authority": "REVIEW_ONLY_NO_PASS_NO_REUSE",
+      "lite": {
+        "sha": "203b9a012928c1bead8a0e0c9de5a8b7094c09a0",
+        "run": 48268211323,
+        "job": 148178952275,
+        "artifact": 16266542288,
+        "artifact_sha256": "3c6c8fbad9a77490dea518b26cd6374fe5cca4b4f377e5c19a92d1628c647de0",
+        "junit_sha256": "6d8a2a46a8ec7c61d33aec457d1333e4b813501f0e8e765807efa6cc94b65e1c",
+        "verified_bytes": true,
+        "tests": 642,
+        "ids": 540,
+        "review": 540,
+        "worker_handler_ids": [
+          "IT-S-01",
+          "IT-S-02",
+          "IT-S-03",
+          "IT-S-04",
+          "IT-S-05",
+          "IT-S-06",
+          "IT-S-07"
+        ],
+        "pass": 0
+      },
+      "plus": {
+        "sha": "a06ab86d121942a8c5b8ff3d149d8a73f50528f3",
+        "run": 47522927505,
+        "job": 145683029976,
+        "artifact": 15933599606,
+        "artifact_sha256": "e681585fad0e833fb2bda07f1aba44d904dab4e3fca05ce10ec479cafb1f12e0",
+        "junit_sha256": "50e8b139674575c1fe606813c7629c1e1e5f97ba0a73709a6c7228ddf2d4ef94",
+        "verified_bytes": true,
+        "tests": 829,
+        "skipped": 1,
+        "ids": 324,
+        "counts": {
+          "REVIEW_TEST_OK": 241,
+          "REVIEW_CONTEXT_ONLY": 70,
+          "REVIEW_NO_MAPPED_TEST": 10,
+          "REVIEW_CAPABILITY_NEGATIVE": 2,
+          "REVIEW_SKIPPED": 1
+        },
+        "pass": 0
+      },
+      "s19_focal": {
+        "run": 47497224058,
+        "job": 145603521745,
+        "artifact": 15923912439,
+        "artifact_sha256": "3616cf3c83506a30a637492c013e1db91ea437c36cd988bd20349c0efdb62783",
+        "verified_bytes": true,
+        "scope": "focused",
+        "log_killed": 1662,
+        "export_survived": 306,
+        "export_timeout": 2,
+        "export_not_checked": 4332,
+        "export_unique": 4640,
+        "log_universe": 6302,
+        "global_pass": false
+      },
+      "s19_postmerge": {
+        "run": 47504305560,
+        "job": 145625708681,
+        "status": "CANCELLED",
+        "processed_log_only": 4798,
+        "backend_artifact": false
+      },
+      "net_new_pass": 0,
+      "contractual_denominator": null
     }
   },
   "pending_tr324_v2": {
