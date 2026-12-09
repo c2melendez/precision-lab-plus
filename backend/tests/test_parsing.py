@@ -629,8 +629,10 @@ def test_s19_inequality_source_exact_operands(variable, source, operator, left, 
     result = parsing.parse_inequality_tree("  " + source.replace("@", variable) + "  ")
     assert isinstance(result, sympy.core.relational.Relational)
     assert result.rel_op == operator
-    assert result.lhs == left(v)
-    assert result.rhs == right(v)
+    # The parser intentionally preserves unevaluated ASTs. Exact evaluation
+    # of these bounded operands is enough; no tolerance or solve/simplify oracle.
+    assert result.lhs.doit() == left(v)
+    assert result.rhs.doit() == right(v)
     assert result.free_symbols == {v}
 
 
@@ -643,6 +645,28 @@ def test_s19_inequality_distinct_sides_exact_operator(text, operator):
     x,y = sympy.symbols("x y")
     result = parsing.parse_inequality_tree(text)
     assert result.rel_op == operator
-    assert result.lhs == 2*x+1
-    assert result.rhs == 3*y-4
+    assert result.lhs.doit() == 2*x+1
+    assert result.rhs.doit() == 3*y-4
     assert result.free_symbols == {x,y}
+
+
+@pytest.mark.parametrize("source,operators", [
+    ("1≤x<3", ("<=", "<")),
+    ("1<x≤3", ("<", "<=")),
+    ("3≥x>1", (">=", ">")),
+    ("3>x≥1", (">", ">=")),
+])
+def test_s19_unicode_chain_keeps_order_and_boundaries(source, operators):
+    relations = parsing.parse_chained_inequalities(source)
+    x = sympy.Symbol("x")
+    assert len(relations) == 2
+    assert tuple(r.rel_op for r in relations) == operators
+    assert relations[0].rhs == x and relations[1].lhs == x
+    expected = (3, 1) if operators[0].startswith(">") else (1, 3)
+    assert (relations[0].lhs, relations[1].rhs) == expected
+
+
+@pytest.mark.parametrize("source", ["x≤", "≥x", "x≤≤3", "x≥≥3", "x≤=3", "x≥=3"])
+def test_s19_unicode_relation_rejects_incomplete_or_duplicate_operator(source):
+    with pytest.raises(parsing.ParseSecurityError):
+        parsing.parse_inequality_tree(source)
