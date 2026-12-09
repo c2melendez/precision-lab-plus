@@ -1,0 +1,62 @@
+name: S19 partition instrument probe
+on:
+  push:
+    branches: [sci/s19-partition-recovery-20261209]
+    paths:
+      - '.github/workflows/s19-partition-probe.yml'
+      - 'qa/s19/**'
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Validate candidate components
+        run: |
+          python qa/s19/reconcile_partition_receipts.py --self-test
+          PYTHONPATH=qa/s19 python - <<'PY'
+          from partition_manifest import plan
+          from reconcile_partition_receipts import reconcile
+          p = dict(checkout="fixture", config_sha256="fixture", environment_sha256="fixture", mutmut_version="3.8.0")
+          a = plan(["b", "a"], p, 1)
+          assert a == plan(["a", "b"], p, 1)
+          assert a["partitions"] == [["a"], ["b"]]
+          assert a["fingerprint"] != plan(["a", "b"], dict(p, checkout="other"), 1)["fingerprint"]
+          for ids in ([], ["a", "a"], ["a*"]):
+              try:
+                  plan(ids, p, 1)
+              except ValueError:
+                  continue
+              raise AssertionError("invalid inventory accepted")
+          assert not reconcile(a, [])["complete"]
+          PY
+      - name: Inspect pinned Mutmut on isolated fixture
+        run: |
+          set -eu
+          pip install mutmut==3.8.0 pytest
+          mkdir -p "$RUNNER_TEMP/s19-fixture/app" "$RUNNER_TEMP/s19-fixture/tests" "$GITHUB_WORKSPACE/probe-reports"
+          cd "$RUNNER_TEMP/s19-fixture"
+          printf 'def add(a, b):\n    return a + b\n' > app/sample.py
+          touch app/__init__.py
+          printf 'from app.sample import add\ndef test_add():\n    assert add(2, 3) == 5\n' > tests/test_sample.py
+          printf '[tool.mutmut]\nsource_paths = ["app/"]\npytest_add_cli_args_test_selection = ["tests/"]\n' > pyproject.toml
+          export PYTHONPATH="$PWD"
+          pip freeze > "$GITHUB_WORKSPACE/probe-reports/environment.txt"
+          mutmut --help > "$GITHUB_WORKSPACE/probe-reports/help.txt"
+          mutmut run --help > "$GITHUB_WORKSPACE/probe-reports/run-help.txt"
+          mutmut results --help > "$GITHUB_WORKSPACE/probe-reports/results-help.txt"
+          mutmut run > "$GITHUB_WORKSPACE/probe-reports/run.txt" 2>&1
+          mutmut results > "$GITHUB_WORKSPACE/probe-reports/results.txt"
+          find mutants -type f | sort > "$GITHUB_WORKSPACE/probe-reports/files.txt"
+          cp -a mutants "$GITHUB_WORKSPACE/probe-reports/native-state"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: s19-instrument-probe
+          path: probe-reports
+          if-no-files-found: error
