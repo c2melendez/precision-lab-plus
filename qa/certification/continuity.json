@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": 689,
+  "revision": 690,
   "repository": "c2melendez/precision-lab-plus",
   "canonical_branch": "qa/syntax-audit-in625-a1",
   "technical_baseline_sha": "fe90cd2729a09fabfe7a2d5a22223902b20cd496",
@@ -34,7 +34,7 @@
   "next_action": {
     "id": "SCI-AUDIT-MANDATE-V1-3-IMPLEMENTATION",
     "status": "IN_PROGRESS",
-    "action": "Reconcile PR86 Plus head 19636f88e5c4502019440f30f94dfa816f4f1317 and its 15 PR controls (CI48297862777, cumulative48297862377, S25 48297862418, S19 48297862660); confirm actual checkout/trees, inspect logs and artifacts, repair genuine failures, integrate only after required controls and CAS. No duplicate dispatch. Nine formerly unmapped TR324 IDs now positive focal candidate witnesses; CL-10 capability-negative (real evaluated derivative point missing; generic complex evaluation unchanged), EV-D-01 strict XFAIL PARSE_ERROR left. Continue independent source-backed acceptance review and Lite IT-S-01..07 authority/receipts; diagnose bounded literal normalization with security regressions, no change in acceptance or global blockers. S19 historical 7766/7769 and candidate 7769/7769 REVIEW_ONLY remain separate, diagnose incomplete export and cancel; no repeat equivalent campaigns; SG28/DIST and global OPEN. Measure net scientific PASS."
+    "action": "Reconcile Plus PR86 head 19636f88e5c4502019440f30f94dfa816f4f1317: 14/16 completed SUCCESS at observation; CI48297862777 and full S19 48297862660 active, never duplicate. Review remaining jobs/receipts, resolve exact checkout/tree versus current canonical documentation-only drift, integrate with CAS after applicable controls. Reconcile Lite PR147 head 1f857e217c67f6119c478f16fcc860ee4089fb35 and applicable PR gates; preserve 28/28 engine+Worker and 21/21 browser source-bound receipts with literal/serialized identity; integrate only after applicable controls. Prepare independent local acceptance authority by ID without promotion, including IT-S-01..05 exact primitives and IT-S-06..07 honest non-elementary outcomes, not claimed as elementary primitives; historical acceptance documents still require review. Diagnose bounded EV-D-01 literal normalization with security controls independently when nonconflicting; CL-10 remains capability-negative. Preserve S19 historical 7766/7769 vs candidate 7769/7769 REVIEW_ONLY; recover incomplete terminal exports before repeat; SG28/DIST, EV-D-01 and global OPEN. Measure net scientific PASS."
   },
   "blockers": [
     {
@@ -77,7 +77,7 @@
     "qa/certification/GLOBAL_CERTIFICATION_DASHBOARD.md",
     "qa/certification/BATCH_80_01.md"
   ],
-  "updated_utc": "2026-12-09T12:04:37Z",
+  "updated_utc": "2026-12-09T12:23:07Z",
   "evidence": {
     "cumulative": {
       "gate": "cumulative",
@@ -3149,6 +3149,121 @@
         "ci": 48297862777,
         "s25": 48297862418,
         "s19": 48297862660
+      },
+      "net_new_pass": 0,
+      "global_certification": "OPEN"
+    },
+    "sci_pr86_lite_it_s_native_pr147_20261209": {
+      "authority": "CANDIDATE_NATIVE_EVIDENCE_ONLY_NO_PASS_NO_REUSE",
+      "plus": {
+        "pr": 86,
+        "head": "19636f88e5c4502019440f30f94dfa816f4f1317",
+        "observed_pr_base": "0d23d63d86121b03c8d0c9636458a362043d02b3",
+        "merge_candidate": "736ed9195603bef530c46188cc1adb840a421f09",
+        "merge_tree": "23de0e4f0fa312a1851c1b833c3cd8176474a679",
+        "workflows": 16,
+        "success": 14,
+        "in_progress": [
+          48297862777,
+          48297862660
+        ],
+        "cumulative": {
+          "run": 48297862377,
+          "job": 148281936091,
+          "checkout": "736ed9195603bef530c46188cc1adb840a421f09",
+          "fresh": true,
+          "passed": 3764,
+          "skipped": 1,
+          "xfailed": 11,
+          "native_cl_gr_test_count": 39
+        },
+        "s25": {
+          "run": 48297862418,
+          "frontend_job": 148281985562,
+          "backend_job": 148281985768,
+          "backend_passed": 24,
+          "artifact": 16282071404,
+          "sha256": "0e35de3e17b24a8227fbd99735cdbdd88eba182393facbb9f4e291897aa22380",
+          "npm_moderate": 13,
+          "high": 0,
+          "critical": 0,
+          "verified_bytes": true
+        },
+        "e2e": {
+          "run": 48297862357,
+          "job": 148281935292,
+          "passed": 657,
+          "second_suite_passed": 21,
+          "artifact": 16283195274,
+          "sha256": "e3418c2ed826fde7bbaaa67456fc174c187802024a3cf31f48e474c5f90c205e",
+          "verified_bytes": true
+        },
+        "s19": {
+          "run": 48297862660,
+          "scope": "full",
+          "scope_job": 148283732398,
+          "scope_checkout": "19636f88e5c4502019440f30f94dfa816f4f1317",
+          "plus_frontend_job": 148284235778,
+          "plus_frontend_score": 21.1,
+          "threshold": 15.3,
+          "artifact": 16281741654,
+          "sha256": "4c78dfd45189c40ecfd43d073acc7e172aff7adc6f3c6c07a7c943f051452ac6",
+          "verified_bytes": true,
+          "backend_job": 148284235257,
+          "lite_frontend_job": 148284235273,
+          "overall": "IN_PROGRESS"
+        },
+        "integrated": false
+      },
+      "lite": {
+        "pr": 147,
+        "branch": "sci/ler-it-s-native-ui-20261209",
+        "source_sha256": "bb7030e28f11b2bfb61b6c7d64e3d4e1c758702cc15d2d0cffc0304433fd4912",
+        "test_first": {
+          "sha": "fc7ebc774dbad305b01160d961ed6b4c15b71f8f",
+          "run": 48300243507,
+          "job": 148290300379,
+          "artifact": 16282867036,
+          "artifact_sha256": "713164a6138a8200f246c33b11a9acbcae206478a0962eaaea7e7d91ca85e635",
+          "junit_sha256": "f5f0ed8393048d97bd638da7f51a5145058d976053d19ac1cf6799ffbf249974",
+          "tests": 21,
+          "failures": 21,
+          "receipts": 21,
+          "verified_bytes": true
+        },
+        "candidate": {
+          "sha": "1f857e217c67f6119c478f16fcc860ee4089fb35",
+          "run": 48300784737,
+          "job": 148292191325,
+          "artifact": 16284025081,
+          "artifact_sha256": "461fb67c0d75f51b424323cbc32adcc8c0c5783950cf3ab5ce235ada67a104ad",
+          "junit_sha256": "428b47c3a2d61b03c4a0b6e315b97acd747e8c6c1aeaf3835cfa6d89f39f8284",
+          "verified_bytes": true,
+          "unit_passed": 28,
+          "browser_passed": 21,
+          "browser_fail": 0,
+          "browser_skip": 0,
+          "receipts": 21,
+          "unique_request_ids": 21,
+          "literal_exact": 21,
+          "source_row_hash_exact": 21,
+          "correlated": 21,
+          "page_errors": 0,
+          "retries": 0,
+          "positive_exact": [
+            "IT-S-01",
+            "IT-S-02",
+            "IT-S-03",
+            "IT-S-04",
+            "IT-S-05"
+          ],
+          "honest_non_elementary": [
+            "IT-S-06",
+            "IT-S-07"
+          ],
+          "recovery": "6 native recovery observations across 3 viewports",
+          "integrated": false
+        }
       },
       "net_new_pass": 0,
       "global_certification": "OPEN"
