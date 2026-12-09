@@ -50,10 +50,17 @@ jobs:
           mutmut --help > "$GITHUB_WORKSPACE/probe-reports/help.txt"
           mutmut run --help > "$GITHUB_WORKSPACE/probe-reports/run-help.txt"
           mutmut results --help > "$GITHUB_WORKSPACE/probe-reports/results-help.txt"
+          set +e
           mutmut run > "$GITHUB_WORKSPACE/probe-reports/run.txt" 2>&1
-          mutmut results > "$GITHUB_WORKSPACE/probe-reports/results.txt"
-          find mutants -type f | sort > "$GITHUB_WORKSPACE/probe-reports/files.txt"
-          cp -a mutants "$GITHUB_WORKSPACE/probe-reports/native-state"
+          rc=$?
+          cat "$GITHUB_WORKSPACE/probe-reports/run.txt"
+          echo "$rc" > "$GITHUB_WORKSPACE/probe-reports/exit-code.txt"
+          mutmut results > "$GITHUB_WORKSPACE/probe-reports/results.txt" 2>&1
+          if [ -d mutants ]; then
+            find mutants -type f | sort > "$GITHUB_WORKSPACE/probe-reports/files.txt"
+            tar -czf "$GITHUB_WORKSPACE/probe-reports/native-state.tar.gz" mutants
+          fi
+          exit "$rc"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
