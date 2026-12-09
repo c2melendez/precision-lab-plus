@@ -48,6 +48,7 @@ import { useKeyboardPanelStore } from "../store/useKeyboardPanelStore";
 import { useLayoutModeStore } from "../store/useLayoutModeStore";
 import { CalculatorScreen } from "./CalculatorScreen";
 import { detectCalculusIntent, type CalculusIntent } from "./calculusIntent";
+import { parseInlineBinding } from "./inlineBinding";
 import { latexToBackendSyntax } from "./NaturalMathField";
 import { NaturalMathKeyboard } from "./NaturalMathKeyboard";
 import { KeyboardBasicPanel } from "./KeyboardBasicPanel";
@@ -313,15 +314,29 @@ export function BasicMode() {
       return;
     }
 
-    const trimmed = latexToBackendSyntax(latex);
+    // Reject the literal locally before any HTTP request. An old backend
+    // result must not announce a second (stale) error for this submission.
+    const rejectLocal = (message: string) => {
+      setValidationError(message);
+      setErrorMessage(null);
+      setLastResult(null);
+    };
+    let trimmed: string;
+    try {
+      trimmed = latexToBackendSyntax(latex);
+    } catch (error) {
+      rejectLocal(error instanceof Error ? error.message : "La expresión no es válida.");
+      return;
+    }
     if (!trimmed) {
-      setValidationError("La expresión no puede estar vacía.");
+      rejectLocal("La expresión no puede estar vacía.");
       return;
     }
     setValidationError(null);
 
-    const isInequality = INEQUALITY_OPERATOR_PATTERN.test(trimmed);
-    const isEquation = !isInequality && trimmed.includes("=");
+    const inlineBinding = parseInlineBinding(latex);
+    const isInequality = !inlineBinding && INEQUALITY_OPERATOR_PATTERN.test(trimmed);
+    const isEquation = !inlineBinding && !isInequality && trimmed.includes("=");
 
     const substitutionsPayload =
       !isInequality && !isEquation && substitutions.length > 0

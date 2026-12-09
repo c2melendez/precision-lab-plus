@@ -13,6 +13,8 @@ a valores PURAMENTE numéricos (sin variables libres) — si no, `VALIDATION_ERR
 """
 
 from dataclasses import dataclass
+from math import isqrt
+import re
 from typing import Dict, Optional
 
 import sympy
@@ -100,11 +102,93 @@ def _apply_degree_conversion(expr: sympy.Expr) -> sympy.Expr:
     return expr.replace(_is_direct_trig, _convert)
 
 
+def _exact_numeric_output(expr: sympy.Expr) -> sympy.Expr:
+    """Reduce supported exact numeric forms without expanding the input."""
+    if expr.is_Add:
+        total = 0
+        for term in expr.args:
+            if term.is_Integer:
+                total += int(term)
+            elif (
+                term.is_Mul
+                and len(term.args) == 2
+                and term.args[0] == -1
+                and term.args[1].is_Integer
+            ):
+                total -= int(term.args[1])
+            else:
+                return expr
+        return sympy.Integer(total)
+    if expr.is_Pow and expr.base == sympy.I and expr.exp.is_Integer:
+        return (sympy.S.One, sympy.I, -sympy.S.One, -sympy.I)[int(expr.exp) % 4]
+    # A positive perfect integer root has an exact scalar display. The
+    # unevaluated parser may represent 1/n as Mul(1, Pow(n,-1)).
+    # Recognize only this bounded shape; do not expand general powers or
+    # reinterpret negative radicands as real roots.
+    if expr.is_Pow and expr.base.is_Integer and expr.base >= 0:
+        exponent = expr.exp
+        degree = None
+        if exponent.is_Rational and exponent.p == 1:
+            degree = int(exponent.q)
+        elif exponent.is_Mul and len(exponent.args) == 2 and exponent.args[0] == 1:
+            reciprocal = exponent.args[1]
+            if reciprocal.is_Pow and reciprocal.exp == -1 and reciprocal.base.is_Integer:
+                degree = int(reciprocal.base)
+        if degree is not None and 2 <= degree <= 64:
+            root, exact = sympy.integer_nthroot(int(expr.base), degree)
+            if exact:
+                return sympy.Integer(root)
+    if expr.is_Pow and expr.exp == sympy.S.Half and expr.base.is_Integer:
+        radicand = int(expr.base)
+        root = isqrt(abs(radicand))
+        if root * root == abs(radicand):
+            return root * sympy.I if radicand < 0 else sympy.Integer(root)
+    return expr
+
+
+
+def _plain_inline_math(source: str) -> str:
+    # The existing safe parser still validates every mathematical fragment.
+    parsing.validate_length(source)
+    text = parsing.normalize_unicode(source).strip()
+    if not re.fullmatch(r"[A-Za-z0-9_+\-*/^().,\s{}]+", text):
+        raise parsing.ParseSecurityError("Sintaxis no admitida en la sustitución inline.")
+    stack = []
+    for char in text:
+        if char in "({":
+            stack.append(char)
+        elif char in ")}":
+            if not stack or stack.pop() != ({"}": "{", ")": "("}[char]):
+                raise parsing.ParseSecurityError("Agrupación desequilibrada en sustitución inline.")
+    if stack:
+        raise parsing.ParseSecurityError("Agrupación incompleta en sustitución inline.")
+    return text.replace("{", "(").replace("}", ")")
+
+
+def normalize_inline_substitution(expression, substitutions):
+    normalized = (expression.replace("\\text{con}", " con ")
+                  .replace("\\mathrm{con}", " con ").replace("\\ ", " "))
+    inline = re.fullmatch(r"\s*(.+?)\s+con\s+([A-Za-z])\s*=\s*(.+?)\s*", normalized, re.S)
+    if not inline:
+        return expression, substitutions
+    body, variable, raw_value = inline.groups()
+    if len(re.findall(r"\bcon\b", normalized)) != 1:
+        raise SubstitutionValidationError("Solo se admite una sustitución inline.")
+    if variable in {"e", "i", "E", "I"} or substitutions:
+        raise SubstitutionValidationError("Sustitución inline reservada o mezclada con substitutions.")
+    value = _plain_inline_math(raw_value)
+    parsed = _validate_and_parse_substitutions({variable: value})[sympy.Symbol(variable)]
+    if parsed.is_real is not True or parsed.is_finite is not True:
+        raise SubstitutionValidationError("El valor inline debe ser un número real finito.")
+    return _plain_inline_math(body), {variable: value}
+
+
 def evaluate(
     expression: str,
     angle_unit: str = "rad",
     substitutions: Optional[Dict[str, str]] = None,
 ) -> EvaluateResult:
+    expression, substitutions = normalize_inline_substitution(expression, substitutions)
     substitution_map = _validate_and_parse_substitutions(substitutions)
 
     input_expr = parsing.parse_expression_tree(expression, allow_equation=False)
@@ -150,8 +234,9 @@ def evaluate(
         ):
             raise DomainErrorResult("El resultado no está definido en este dominio.")
 
+    exact_output = _exact_numeric_output(expr)
     try:
-        numeric_value = expr.evalf()
+        numeric_value = exact_output.evalf()
     except (AttributeError, ZeroDivisionError, ValueError, OverflowError) as exc:
         raise DomainErrorResult("El resultado no está definido en este dominio.") from exc
     needs_pole_check = (
@@ -172,4 +257,6 @@ def evaluate(
 
     approx = float(numeric_value) if numeric_value.is_real else None
 
-    return EvaluateResult(expr=expr, input_expr=input_expr, is_numeric=True, approx_value=approx)
+    return EvaluateResult(
+        expr=exact_output, input_expr=input_expr, is_numeric=True, approx_value=approx
+    )

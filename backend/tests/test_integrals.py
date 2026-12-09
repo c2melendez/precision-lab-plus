@@ -53,10 +53,12 @@ def test_fallback_for_unmapped_rule_sin_of_sin():
     # DontKnowRule) -> fallback completo a integrate() directo.
     response = _integral("sin(sin(x))")
     body = response.json()
-    assert body["success"] is True
-    assert body["has_detailed_steps"] is False
-    assert body["steps"] == []
-    assert any("directo de SymPy" in w for w in body["warnings"])
+    # An unevaluated symbolic Integral is not a computed primitive.
+    assert body["success"] is False
+    assert body["error_code"] == "UNSUPPORTED_OPERATION"
+    assert body["result_latex"] is None
+    assert body["result_text"] is None
+    assert "Sin forma elemental" in body["error_message"]
 
 
 def test_infinite_upper_bound_returns_exact_message():
@@ -106,3 +108,17 @@ def test_integral_parse_error_propagates():
     assert body["success"] is False
     assert body["error_code"] == "PARSE_ERROR"
     assert body["operation"] == "integral"
+
+
+def test_unresolved_native_integral_not_reported_as_success():
+    response = _integral("sin(x**x)")
+    assert response.status_code == 200
+    body = response.json()
+    assert body["success"] is False
+    assert body["error_code"] == "UNSUPPORTED_OPERATION"
+    assert body["result_text"] is None
+    assert body["result_latex"] is None
+    assert "Sin forma elemental" in body["error_message"]
+    recovered = _integral("x").json()
+    assert recovered["success"] is True
+    assert recovered["result_text"] == "x**2/2 + C"

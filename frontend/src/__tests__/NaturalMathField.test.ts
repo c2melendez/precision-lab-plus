@@ -86,3 +86,45 @@ describe("latexToBackendSyntax — Fase 10 (funciones de estadística)", () => {
     expect(latexToBackendSyntax("xyz")).toBe("x y z");
   });
 });
+
+
+describe("SCI source-level local rejection before conversion", () => {
+  it("distinguishes layout-only input from an incomplete command", () => {
+    expect(latexToBackendSyntax("\\,\\;\\quad\\qquad")).toBe("");
+    expect(() => latexToBackendSyntax("\\\\")).toThrow("Sintaxis incompleta");
+  });
+  it("rejects non-mathematical prose and infinite subtraction before erasure", () => {
+    expect(() => latexToBackendSyntax("\\text{no existe}")).toThrow("Entrada no matemática");
+    expect(() => latexToBackendSyntax("\\infty-\\infty")).toThrow("Forma indeterminada");
+    expect(() => latexToBackendSyntax("\\left(-\\infty\\right)-\\left(-\\infty\\right)")).toThrow("Forma indeterminada");
+    expect(latexToBackendSyntax("2+3")).toBe("2+3");
+  });
+});
+
+
+describe("SCI literal inline binding",()=>{
+  it("preserves the cube root and single binding",()=>{
+    expect(latexToBackendSyntax("\\sqrt[3]{x}\\ \\text{con}\\ x=27")).toBe("((x)**(1/(3))) con x=(27)");
+  });
+  it("preserves typed absolute delimiters and signed controls",()=>{
+    expect(latexToBackendSyntax("\\left\\lvert x\\right\\rvert\\ \\text{con}\\ x=-4")).toBe("abs(-4)");
+    expect(latexToBackendSyntax("\\left\\lvert x\\right\\rvert+x\\ \\text{con}\\ x=4")).toBe("(abs(x)+x) con x=(4)");
+  });
+  it("refuses reserved bindings",()=>{
+    expect(()=>latexToBackendSyntax("x\\ \\text{con}\\ e=3")).toThrow();
+  });
+});
+
+
+describe("SCI literal missing and incomplete input markers",()=>{
+  it("rejects the original missing-input annotation before ASCII conversion",()=>{
+    expect(latexToBackendSyntax("*(vacía)*")).toBe("");
+    expect(latexToBackendSyntax("∗ ( vacía ) ∗")).toBe("");
+    expect(latexToBackendSyntax("2*(x)*3")).not.toBe("");
+  });
+  it("distinguishes the original incomplete-input annotation from empty input",()=>{
+    expect(()=>latexToBackendSyntax("\\text{(entrada incompleta)}")).toThrow("Sintaxis incompleta");
+    expect(()=>latexToBackendSyntax("\\mathrm{(entrada incompleta)}")).toThrow("Sintaxis incompleta");
+    expect(latexToBackendSyntax("2+3")).toBe("2+3");
+  });
+});

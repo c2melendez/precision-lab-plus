@@ -22,6 +22,36 @@ def _evaluate(**payload):
     return client.post("/api/v1/evaluate", json=payload)
 
 
+@pytest.mark.parametrize(
+    ("expression", "expected"),
+    [("3-3", 0.0), ("-5+5", 0.0), ("1/1000000000000000000", 1e-18)],
+)
+def test_numeric_approximation_preserves_exact_cancellation(expression, expected):
+    body = _evaluate(expression=expression).json()
+    assert body["success"] is True
+    assert body["result_approx"] == expected
+
+
+@pytest.mark.parametrize(
+    ("exponent", "exact", "approx"),
+    [
+        (0, "1", 1.0),
+        (1, "I", None),
+        (2, "-1", -1.0),
+        (3, "-I", None),
+        (4, "1", 1.0),
+        (-1, "-I", None),
+        (-2, "-1", -1.0),
+    ],
+)
+def test_integer_power_of_imaginary_unit_preserves_exact_display(exponent, exact, approx):
+    body = _evaluate(expression=f"i^({exponent})").json()
+    assert body["success"] is True
+    assert body["result_text"] == exact
+    assert body["result_latex"] == sympy.latex(sympy.sympify(exact))
+    assert body["result_approx"] == approx
+
+
 # ---------------------------------------------------------------------------
 # Inyecciones -> PARSE_ERROR
 # ---------------------------------------------------------------------------
@@ -312,3 +342,78 @@ def test_stdev_with_single_value_is_parse_error():
     body = response.json()
     assert body["success"] is False
     assert body["error_code"] == "PARSE_ERROR"
+
+
+def test_overlength_expression_returns_specific_safe_validation_error():
+    # HTTP schema rejects before evaluation; do not echo the source.
+    response = _evaluate(expression="1+" * 4999 + "12")
+    assert response.status_code == 422
+    body = response.json()
+    assert body["success"] is False
+    assert body["error_code"] == "VALIDATION_ERROR"
+    assert body["error_message"] == "Entrada demasiado larga: el máximo permitido es de 500 caracteres."
+    assert body["result_text"] is None
+    assert body["result_latex"] is None
+    assert body["request_id"]
+
+
+def test_non_length_validation_keeps_generic_error():
+    response = _evaluate(expression=[])
+    assert response.status_code == 422
+    body = response.json()
+    assert body["success"] is False
+    assert body["error_code"] == "VALIDATION_ERROR"
+    assert body["error_message"] == "El payload enviado no cumple el schema esperado."
+
+
+@pytest.mark.parametrize("expression", ["10^(10^10)", "9^(9^9)", "2^(2^14)", "3**(3**9)"])
+def test_nested_integer_exponent_rejected_before_expansion(expression):
+    response = _evaluate(expression=expression)
+    assert response.status_code == 200
+    body = response.json()
+    assert body["success"] is False
+    assert body["error_code"] == "COMPLEXITY_LIMIT"
+    assert body["result_text"] is None
+    assert body["result_latex"] is None
+
+
+@pytest.mark.parametrize(("expression", "expected"), [("2^(2^3)", 256), ("3^(2^2)", 81)])
+def test_nested_small_integer_exponent_remains_eligible(expression, expected):
+    body = _evaluate(expression=expression).json()
+    assert body["success"] is True
+    assert body["result_approx"] == expected
+
+
+@pytest.mark.parametrize(("expression","expected"),[
+    ("((x)**(1/(3))) con x=(27)",3),
+    ("((y)**(1/(3))) con y=(64)",4),
+    ("(abs(x)+x) con x=(-4)",0),
+    ("(abs(x)+x) con x=(4)",8),
+])
+def test_inline_binding_real_http(expression,expected):
+    body=_evaluate(expression=expression).json()
+    assert body["success"] is True
+    assert body["result_approx"] == expected
+    assert body["result_text"] == str(expected)
+
+
+@pytest.mark.parametrize("expression",["x con e=2","x con x=y","x con x=2 con y=3"])
+def test_invalid_inline_binding_not_successful(expression):
+    assert _evaluate(expression=expression).json()["success"] is False
+
+
+@pytest.mark.parametrize(("expression","expected"),[
+    ("8**(1/3)",2),("81**(1/4)",3),("32**(1/5)",2)
+])
+def test_exact_perfect_positive_integer_roots(expression,expected):
+    body=_evaluate(expression=expression).json()
+    assert body["success"] is True
+    assert body["result_text"] == str(expected)
+    assert body["result_approx"] == expected
+
+
+def test_nonperfect_cube_root_not_rounded_to_integer():
+    body=_evaluate(expression="2**(1/3)").json()
+    assert body["success"] is True
+    assert body["result_approx"] == pytest.approx(2**(1/3))
+    assert body["result_text"] not in ("1","2")

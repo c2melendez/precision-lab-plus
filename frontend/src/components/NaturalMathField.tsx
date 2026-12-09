@@ -20,6 +20,8 @@ import { convertLatexToAsciiMath } from "mathlive/ssr";
 import { useCallback, useEffect, useId, useRef } from "react";
 import type { MathfieldElement, MathfieldElementAttributes } from "mathlive";
 import { useKeyboardPanelStore } from "../store/useKeyboardPanelStore";
+import { isIndeterminateInfinityDifference } from "./infinityDifference";
+import { parseInlineBinding } from "./inlineBinding";
 
 declare global {
   // eslint-disable-next-line @typescript-eslint/no-namespace
@@ -69,6 +71,7 @@ function rewriteNthRoot(ascii: string): string {
  * legítima entre variables de una letra (ej. "x y(z)").
  */
 const KNOWN_MULTI_LETTER_FUNCTION_NAMES = [
+  "abs",
   "median",
   "stdev",
   "mean",
@@ -240,8 +243,49 @@ function rewriteFiniteAggregateAscii(ascii: string): string | null {
 }
 
 export function latexToBackendSyntax(latex: string): string {
-  if (latex.trim() === "") return "";
+  // These entire non-mathematical source markers describe missing input;
+  // MathLive would turn them into multiplication or quoted ASCII prose.
+  // Preserve the distinction from an actual valid math expression.
+  const marker=latex.normalize("NFC").trim();
+  if (/^[*∗]\s*\(\s*vacía\s*\)\s*[*∗]$/i.test(marker)) return "";
+  if (/^\\(?:text|mathrm)\s*\{\s*\(\s*entrada\s+incompleta\s*\)\s*\}$/i.test(marker))
+    throw new Error("Sintaxis incompleta: completa la expresión.");
+  // Reject TeX output commands before the ASCII converter erases the macro
+  // and misrepresents its arguments as an ordinary mathematical product.
+  if (/\\write(?![A-Za-z])/.test(latex)) {
+    throw new Error("Comando TeX no permitido: write no es una operación matemática.");
+  }
+  // SY-X-02: detect layout-only source before trimming its final escaped space.
+  if (!latex.replace(/\\(?:[,;!: ]|qquad\b|quad\b)/g, "").trim()) return "";
+  // SY-X-03: a bare row separator or incomplete command is not empty input.
+  // MathLive's ASCII converter can otherwise erase it before validation.
+  if (/^[\\\s]+$/.test(latex)) {
+    throw new Error("Sintaxis incompleta: las barras invertidas necesitan un comando o una expresión.");
+  }
+  if (isIndeterminateInfinityDifference(latex)) {
+    throw new Error("Forma indeterminada: infinito menos infinito no está definido.");
+  }
+  // SY-R-12: prose is not a valid mathematical expression.
+  if (latex.replace('\\text', '').replace('\\mathrm', '').replace('{', '').replace('}', '').trim().toLowerCase() === 'no existe') {
+    throw new Error('Entrada no matemática: escribe una expresión válida.');
+  }
 
+  // Keep the explicit binding separate from equality routing. Only the
+  // two mathematical fragments are converted; backend validates the value.
+  const inline = parseInlineBinding(latex);
+  if (inline) {
+    const normalized = latex.replace(/\\(?:text|mathrm)\s*\{con\}/g, " con ").replace(/\\ /g, " ");
+    if ((normalized.match(/\bcon\b/g) ?? []).length !== 1) throw new Error("Solo se admite una sustitución inline.");
+    const [,body,variable,value]=inline;
+    if (["e","i","E","I"].includes(variable)) throw new Error("No se puede sustituir una constante reservada.");
+    const bareAbsolute=body.trim().match(/^\\left\\lvert\s*([A-Za-z])\s*\\right\\rvert$/);
+    const convertedValue=latexToBackendSyntax(value);
+    if(bareAbsolute?.[1]===variable && /^[+-]?\d+(?:\.\d+)?$/.test(convertedValue))
+      return "abs("+convertedValue+")";
+    return "("+latexToBackendSyntax(body)+") con "+variable+"=("+convertedValue+")";
+  }
+  // Explicit paired delimiters, including a trailing signed expression.
+  latex=latex.replace(/\\left\\lvert\s*([^|\\{}]+?)\s*\\right\\rvert/g,(_whole,body:string)=>"\\mathrm{abs}("+body.trim()+")");
   // S16 REG-009: la tecla |a| inserta \\left|#0\\right|. MathLive no
   // garantiza una forma ASCII que el parser Python interprete como valor
   // absoluto, mientras que el backend sí expone abs(...). Normalizamos
@@ -312,15 +356,22 @@ export function NaturalMathField({
     if (!el) return;
 
     function handleInput(): void {
-      if (el && el.getValue("latex-unstyled") !== latex) {
-        onLatexChange(el.getValue("latex-unstyled"));
+      if (!el) return;
+      // H1 EN-RE-26/27: getValue("latex-unstyled") pierde el nombre
+      // dentro de \\operatorname{asin/acos/atan}, aunque el valor real
+      // del math-field lo conserva. El estado debe reflejar el LaTeX que
+      // realmente ve el usuario para evitar degradación semántica antes
+      // de latexToBackendSyntax().
+      const currentLatex = el.value;
+      if (currentLatex !== latex) {
+        onLatexChange(currentLatex);
       }
     }
 
     el.addEventListener("input", handleInput);
     return () => el.removeEventListener("input", handleInput);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [onLatexChange]);
+    // Compare against the current controlled value, including clearing after a result.
+  }, [latex, onLatexChange]);
 
   // Fase Y (spec_rediseno_visual.md sección 11) — restricción dura: el
   // teclado SIEMPRE inicia colapsado, y uno de los 2 mecanismos
@@ -351,7 +402,7 @@ export function NaturalMathField({
 
   useEffect(() => {
     const el = elRef.current;
-    if (el && el.getValue("latex-unstyled") !== latex) {
+    if (el && el.value !== latex) {
       el.setValue(latex);
     }
   }, [latex]);
