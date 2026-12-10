@@ -1,0 +1,122 @@
+name: S19 partitioned Plus backend campaign
+on:
+  push:
+    branches: [sci/s19-partition-recovery-20261209]
+    paths: ['.github/workflows/s19-backend-campaign.yml']
+permissions:
+  contents: read
+concurrency:
+  group: s19-plus-backend-736ed919
+  cancel-in-progress: false
+env:
+  TARGET: 736ed9195603bef530c46188cc1adb840a421f09
+  CORS_ORIGINS: http://localhost:5173
+jobs:
+  inventory:
+    if: github.run_attempt == 1
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    outputs:
+      batches: ${{ steps.plan.outputs.batches }}
+      target: ${{ steps.plan.outputs.target }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.TARGET }}
+          path: target
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Verify the original S19 backend test selection
+        working-directory: target/backend
+        run: |
+          python -m pip install -r requirements.txt -r requirements-qa.txt mutmut==3.8.0
+          python -m pytest -q --disable-warnings tests/test_parsing.py tests/test_evaluate.py tests/test_solve.py tests/test_exhaustive_module13_security.py
+      - name: Export and match the exact native inventory
+        id: plan
+        run: |
+          evidence="$RUNNER_TEMP/s19-manifest"
+          bash qa/s19/backend_campaign_identity.sh target "$evidence"
+          bash qa/s19/backend_campaign_generate.sh "$GITHUB_WORKSPACE/target" "$GITHUB_WORKSPACE/qa/s19" "$evidence"
+          batches="$(python qa/s19/backend_campaign.py plan "$evidence" "$evidence/manifest.json")"
+          echo "batches=$batches" >> "$GITHUB_OUTPUT"
+          echo "target=$TARGET" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: s19-backend-manifest
+          path: ${{ runner.temp }}/s19-manifest
+          if-no-files-found: error
+          retention-days: 90
+  pilot:
+    needs: inventory
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [pilot-0, pilot-1]
+    uses: ./.github/workflows/s19-backend-partition.yml
+    with:
+      target: ${{ needs.inventory.outputs.target }}
+      partition: ${{ matrix.part }}
+  pilot-check:
+    needs: pilot
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: s19-backend-manifest
+          path: manifest
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: s19-receipt-*-pilot-*
+          path: receipts
+      - run: python qa/s19/backend_campaign.py aggregate manifest/manifest.json receipts pilot-report.json "$GITHUB_RUN_ID" "$GITHUB_RUN_ATTEMPT" pilot
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: s19-verified-pilot
+          path: pilot-report.json
+          retention-days: 90
+  backend:
+    needs: [inventory, pilot-check]
+    strategy:
+      fail-fast: false
+      max-parallel: 20
+      matrix:
+        part: ${{ fromJSON(needs.inventory.outputs.batches || '[]') }}
+    uses: ./.github/workflows/s19-backend-partition.yml
+    with:
+      target: ${{ needs.inventory.outputs.target }}
+      partition: ${{ matrix.part }}
+  reconcile:
+    needs: [inventory, pilot-check, backend]
+    if: always() && needs.pilot-check.result == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: s19-backend-manifest
+          path: manifest
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: s19-receipt-*
+          path: receipts
+      - run: python qa/s19/backend_campaign.py aggregate manifest/manifest.json receipts backend-report.json "$GITHUB_RUN_ID" "$GITHUB_RUN_ATTEMPT" full
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: s19-backend-reconciliation
+          path: backend-report.json
+          retention-days: 90

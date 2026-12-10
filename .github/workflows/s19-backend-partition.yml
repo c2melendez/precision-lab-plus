@@ -1,0 +1,94 @@
+name: S19 exact backend partition
+on:
+  workflow_call:
+    inputs:
+      target:
+        required: true
+        type: string
+      partition:
+        required: true
+        type: string
+permissions:
+  contents: read
+jobs:
+  partition:
+    runs-on: ubuntu-latest
+    timeout-minutes: 105
+    env:
+      CORS_ORIGINS: http://localhost:5173
+      PARTITION: ${{ inputs.partition }}
+      RECEIPT: ${{ runner.temp }}/s19-receipt
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.target }}
+          path: target
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          name: s19-backend-manifest
+          path: manifest
+      - name: Verify immutable backend and runtime identity
+        run: |
+          python -m pip install -r target/backend/requirements.txt -r target/backend/requirements-qa.txt mutmut==3.8.0
+          bash qa/s19/backend_campaign_identity.sh target "$RECEIPT"
+          python - <<'PY'
+          import json
+          import os
+          from pathlib import Path
+
+          root = Path(os.environ["RECEIPT"])
+          plan = json.loads(Path("manifest/manifest.json").read_text())
+          identity = json.loads((root / "provenance.json").read_text())
+          if identity != plan["provenance"] or os.environ["GITHUB_RUN_ATTEMPT"] != "1":
+              raise SystemExit("Campaign identity or attempt mismatch")
+          part = os.environ["PARTITION"]
+          selected = plan["groups"][part]
+          (root / "selected.json").write_text(json.dumps(selected))
+          (root / "selected.txt").write_text("\n".join(selected) + "\n")
+          identity.update(run=int(os.environ["GITHUB_RUN_ID"]), attempt=1, partition=part)
+          (root / "identity.json").write_text(json.dumps(identity))
+          PY
+          bash qa/s19/backend_campaign_generate.sh "$GITHUB_WORKSPACE/target" "$GITHUB_WORKSPACE/qa/s19" "$RECEIPT"
+          python - <<'PY'
+          import json
+          import os
+          from pathlib import Path
+          native = json.loads((Path(os.environ["RECEIPT"]) / "inventory.json").read_text())
+          plan = json.loads(Path("manifest/manifest.json").read_text())
+          if native["mutants"] != plan["mutants"] or any(
+              row["raw_exit_code"] is not None for row in native["native_rows"]
+          ):
+              raise SystemExit("Native inventory mismatch or non-fresh state")
+          PY
+          touch "$RECEIPT/ready"
+      - name: Execute the assigned native identities
+        working-directory: target/backend
+        run: |
+          mapfile -t selected < "$RECEIPT/selected.txt"
+          set +e
+          timeout --signal=TERM --kill-after=20s 85m mutmut run --max-children 4 "${selected[@]}" > "$RECEIPT/mutmut.log" 2>&1
+          status=$?
+          echo "$status" > "$RECEIPT/exit-code.txt"
+          tail -15 "$RECEIPT/mutmut.log"
+          exit "$status"
+      - name: Extract completed and quarantined native results
+        if: always()
+        run: |
+          if [ ! -f "$RECEIPT/ready" ]; then exit 0; fi
+          python qa/s19/export_native_inventory.py target/backend/mutants > "$RECEIPT/native.json"
+          python qa/s19/persist_receipt.py manifest/manifest.json "$RECEIPT/native.json" "$RECEIPT/selected.json" "$RECEIPT/receipt.json"
+      - name: Publish immutable partition evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: s19-receipt-${{ github.run_id }}-${{ github.run_attempt }}-${{ inputs.partition }}
+          path: ${{ env.RECEIPT }}/
+          if-no-files-found: error
+          retention-days: 90
