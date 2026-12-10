@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": 692,
+  "revision": 693,
   "repository": "c2melendez/precision-lab-plus",
   "canonical_branch": "qa/syntax-audit-in625-a1",
   "technical_baseline_sha": "fe90cd2729a09fabfe7a2d5a22223902b20cd496",
@@ -34,7 +34,7 @@
   "next_action": {
     "id": "SCI-AUDIT-MANDATE-V1-3-IMPLEMENTATION",
     "status": "IN_PROGRESS",
-    "action": "Lite b92680b645befdf6a175b06a1c2a6db741a8c5d1 postmerge 7/7 SUCCESS; no duplicate rerun. LER 540 REVIEW, TR324 322 positive observations and 2 capability-negative; IT-S source rows 5 exact special primitives + 2 honest non-elementary, resolve local structured acceptance and required reviewed layers/gates before PASS. Keep formal technical_baseline_sha/baseline_case historical scoped acceptance until corresponding authority and security gate are reconciled. Plus PR86 head19636f88e5c4502019440f30f94dfa816f4f1317 15/16 SUCCESS, full S19 backend job148284235257 run48297862660 active; inspect terminal identities/export and do not duplicate/cancel. EV-D-01 independent candidate fd51c07eae31dfd4a7d4861957fae031e77b12f8, exact focal run48312703514 169/169 including original literal and security controls, artifact verified; consolidate into next appropriate PR only after active mutation campaign is reconciled, verify affected broad gates, no new overlapping mutation campaign. Preserve CL-10 capability-negative, SG28/DIST, S19 historical 7766/7769 and candidate 7769/7769 REVIEW_ONLY, global OPEN. Net scientific PASS 0; no production change."
+    "action": "Plus: diagnosticar S19 del PR86 (run 48297862660, checkout 736ed9195603bef530c46188cc1adb840a421f09, intento 1). El job backend cancelado carece de recibo terminal por identidad: usar el exportador existente para preflight de inventario/identidad y recuperación por particiones con recibos persistidos bajo el contrato S19. Los contadores de consola, los ZIP frontend y los universos históricos no cubren el backend de este checkout. No repetir el job monolítico sin corregir la pérdida de exportación. Consolidación EV-D-01 lista en 4c7d88ea816b57b3bab002d0d0b7afe02dd44e51 para gates propios cuando la ruta S19 sea recuperable, sin trasladar los 169 resultados de fd51c07 al nuevo SHA. Lite: PR148 de7157ee1260c09cc903c922cbce6d77af704808 7/7 comprobado, no repetir; priorizar adjudicación LER/TR324 con autoridad local explícita por ID, capas y gates, incluidos IT-S-01..07. Mantener EV-D-01, S25 y SG28/DIST abiertos, sin actualizar el baseline formal. Global OPEN; sin cambios en producción."
   },
   "blockers": [
     {
@@ -77,7 +77,7 @@
     "qa/certification/GLOBAL_CERTIFICATION_DASHBOARD.md",
     "qa/certification/BATCH_80_01.md"
   ],
-  "updated_utc": "2026-12-09T13:29:08Z",
+  "updated_utc": "2026-12-10T08:26:00Z",
   "evidence": {
     "cumulative": {
       "gate": "cumulative",
@@ -3495,6 +3495,102 @@
       },
       "net_new_pass": 0,
       "global_certification": "OPEN"
+    },
+    "sci_lite_pr148_plus_pr86_s19_terminal_20261210": {
+      "authority": "RECONCILED_TECHNICAL_EVIDENCE_REVIEW_ONLY",
+      "lite": {
+        "pr": 148,
+        "checkout": "de7157ee1260c09cc903c922cbce6d77af704808",
+        "postmerge_success": 7,
+        "postmerge_total": 7,
+        "ci": {
+          "run": 48344836671,
+          "job": 148448939191,
+          "passed": 3857,
+          "expected_fail": 10,
+          "todo": 34,
+          "npm_vulnerabilities": 0
+        },
+        "runner": {
+          "run": 48344836404,
+          "job": 148448938983
+        },
+        "cumulative": {
+          "run": 48344836433,
+          "job": 148448939488,
+          "executed_native": true
+        },
+        "h1d": {
+          "run": 48344836488,
+          "job": 148448939063,
+          "passed": 22
+        },
+        "scientific": {
+          "run": 48344836804,
+          "job": 148448938461,
+          "passed": 456
+        },
+        "ler": {
+          "run": 48344836415,
+          "job": 148448938708,
+          "artifact": 16303289407,
+          "sha256": "f3afcaaa2a145c5404b1d9e25ef9f9fa6c0b22522fb5284a4044784fe7439675",
+          "junit_sha256": "eedcb65d46eec1cdd68d57688c590e4a6577e195eb2c382fc1f34db592485c85",
+          "passed": 643,
+          "review": 540,
+          "unmapped": 84,
+          "verified": true
+        },
+        "tr324": {
+          "run": 48344836569,
+          "job": 148448936660,
+          "artifact": 16306131079,
+          "sha256": "cd0b099829fb299f8d7f9bc86a7af71b31358efb3f5824bf9ee54b096739af63",
+          "junit_sha256": "aff3263be85adf38c8ecc31e355059a3011a28801072cea46c599cc1014d8645",
+          "passed": 878,
+          "review_test_ok": 322,
+          "capability_negative": [
+            "ID-I-09",
+            "ID-H-10"
+          ],
+          "unmapped": 247,
+          "verified": true
+        }
+      },
+      "plus": {
+        "canonical_head_reviewed": "31569489a24f0fb79257937c1f76b33d2e6d67da",
+        "pr86": {
+          "head": "19636f88e5c4502019440f30f94dfa816f4f1317",
+          "head_checks_success": 15,
+          "head_checks_total": 16,
+          "s19": {
+            "run": 48297862660,
+            "attempt": 1,
+            "job": 148284235257,
+            "checkout": "736ed9195603bef530c46188cc1adb840a421f09",
+            "classification": "CANCELLED_NO_AUTHENTIC_BACKEND_EXPORT",
+            "decision": "DIAGNOSE",
+            "last_progress": 4031,
+            "displayed_total": 6414,
+            "terminal_backend_receipt": null,
+            "verified_frontend_artifacts": [
+              16281741654,
+              16282702593
+            ]
+          }
+        },
+        "ev_d01": {
+          "source_checkout": "fd51c07eae31dfd4a7d4861957fae031e77b12f8",
+          "source_run": 48312703514,
+          "source_job": 148333799833,
+          "source_artifact": 16289461725,
+          "source_tests": 169,
+          "consolidated_sha": "4c7d88ea816b57b3bab002d0d0b7afe02dd44e51",
+          "branch": "sci/tr324-pr86-ev-d01-consolidado-20261210",
+          "status": "REVIEW_ONLY_FRESH_GATES_PENDING"
+        }
+      },
+      "net_new_scientific_pass": 0
     }
   },
   "pending_tr324_v2": {
