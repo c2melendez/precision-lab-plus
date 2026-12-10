@@ -1,0 +1,76 @@
+name: S19 backend calibration
+on:
+  push:
+    branches: [sci/s19-partition-recovery-20261209]
+    paths: ['.github/workflows/s19-calibration.yml']
+permissions:
+  contents: read
+jobs:
+  calibrate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      CORS_ORIGINS: http://localhost:5173
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: |
+          mkdir -p evidence
+          pip install -r backend/requirements.txt -r backend/requirements-qa.txt mutmut==3.8.0
+          pip freeze > evidence/environment.txt
+          cd backend
+          mutmut run s19_inventory_probe_nonexistent_identity > ../evidence/inventory.log 2>&1 || true
+          python ../qa/s19/export_native_inventory.py mutants > ../evidence/inventory.json
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          d=json.loads(Path("../evidence/inventory.json").read_text())
+          assert all(r["raw_exit_code"] is None for r in d["native_rows"])
+          groups={}
+          for i in d["mutants"]:
+              groups.setdefault(i.split(".x_")[0],[]).append(i)
+          selected=sorted({g[j] for g in groups.values() for j in (0,len(g)//2,len(g)-1)})
+          Path("../evidence/selected.txt").write_text("\n".join(selected)+"\n")
+          print("Calibration identities:",len(selected))
+          PY
+          mapfile -t ids < ../evidence/selected.txt
+          set +e
+          mutmut run "${ids[@]}" > ../evidence/calibration.log 2>&1
+          rc=$?
+          set -e
+          echo "$rc" > ../evidence/exit-code.txt
+          python ../qa/s19/export_native_inventory.py mutants > ../evidence/calibration.json
+          tail -c 4000 ../evidence/calibration.log
+          test "$rc" -eq 0
+      - name: Validate planner and derive provisional costs
+        run: |
+          PYTHONPATH=qa/s19 python - <<'PY'
+          import json, hashlib, os, statistics
+          from pathlib import Path
+          from cost_partition_manifest import balance
+          d=json.loads(Path("evidence/calibration.json").read_text())
+          selected=set(Path("evidence/selected.txt").read_text().splitlines())
+          observed=[r for r in d["native_rows"] if r["raw_exit_code"] is not None]
+          assert {r["id"] for r in observed}==selected
+          times=[r["duration_seconds"] for r in observed if r["duration_seconds"] and r["duration_seconds"]>0]
+          assert times
+          fallback=statistics.median(times)
+          def sha(p): return hashlib.sha256(Path(p).read_bytes()).hexdigest()
+          p=dict(checkout=os.environ["GITHUB_SHA"],config_sha256=sha("backend/pyproject.toml"),environment_sha256=sha("evidence/environment.txt"),mutmut_version="3.8.0")
+          for n in (12,16,20):
+              m=balance(d,p,n,fallback)
+              flat=[i for part in m["partitions"] for i in part]
+              assert len(flat)==len(set(flat))==len(d["mutants"])
+              assert set(flat)==set(d["mutants"])
+              assert m==balance(d,p,n,fallback)
+              Path(f"evidence/plan-{n}.json").write_text(json.dumps(m))
+          print(json.dumps(dict(sample=len(observed),median_seconds=fallback,unknown_costs=len(m["unknown_cost_ids"]))))
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: s19-calibration
+          path: evidence
+          if-no-files-found: error
