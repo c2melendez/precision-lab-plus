@@ -1,0 +1,107 @@
+name: S19 PR86 native progress candidate
+on:
+  push:
+    branches: [sci/s19-pr86-15-native-candidate]
+    paths:
+      - backend/tests/test_parsing.py
+      - .github/workflows/s19-pr86-native-progress-candidate.yml
+permissions:
+  contents: read
+concurrency:
+  group: s19-pr86-native-progress-candidate
+  cancel-in-progress: false
+jobs:
+  native-candidate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 24
+    env:
+      BASE: 736ed9195603bef530c46188cc1adb840a421f09
+      MUTANT: app.services.parsing.x__expand_sqrt_tokens__mutmut_15
+      INVENTORY_SHA256: 3b64663c21a9a11fd34993ed68d08b5edfdda09b8b06c0f21d7b0b50df0ecd21
+      MUTATION_SHA256: 5f482d4bacb501b514c4195b524bca09c6e93509c83a3f0d0718bc75937b1224
+      CORS_ORIGINS: http://localhost:5173
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 9b6c066b94f570513c285c28b3a1b2be666436d4
+          path: s19-tools
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12.16'
+      - name: Verify candidate scope and record provenance
+        run: |
+          test "$(git rev-parse HEAD^)" = "$BASE"
+          test "$(git diff --name-only "$BASE" HEAD -- backend)" = backend/tests/test_parsing.py
+          test "$(git rev-parse HEAD:backend/app)" = "$(git rev-parse "$BASE:backend/app")"
+          python -m pip install -r backend/requirements.txt -r backend/requirements-qa.txt mutmut==3.8.0
+          bash s19-tools/qa/s19/backend_campaign_identity.sh "$PWD" "$RUNNER_TEMP/s19-candidate"
+      - name: Verify clean parser oracles
+        working-directory: backend
+        run: |
+          python -m pytest -q \
+            tests/test_parsing.py::test_s19_sqrt_literal_token_oracles \
+            tests/test_parsing.py::test_s19_sqrt_literal_invalid_token_oracles \
+            --junitxml="$RUNNER_TEMP/s19-candidate/clean.xml"
+      - name: Execute Mutmut with the configured backend test selection
+        working-directory: backend
+        run: |
+          out="$RUNNER_TEMP/s19-candidate"
+          set +e
+          timeout --signal=TERM --kill-after=20s 12m mutmut run --max-children 4 "$MUTANT" \
+            2>&1 | tee "$out/mutmut.log"
+          status=${PIPESTATUS[0]}
+          set -e
+          echo "$status" > "$out/mutmut-exit-code.txt"
+          cp mutants/mutmut-stats.json "$out/stats.json"
+          python "$GITHUB_WORKSPACE/s19-tools/qa/s19/export_native_inventory.py" mutants > "$out/native.json"
+          mutmut show "$MUTANT" > "$out/mutant.diff"
+          sha256sum "$out/mutant.diff" > "$out/mutant.sha256"
+          test "$(cut -d ' ' -f 1 "$out/mutant.sha256")" = "$MUTATION_SHA256"
+          test "$status" -eq 0
+          python - "$out" <<'PY'
+          import hashlib
+          import json
+          import os
+          import sys
+          from pathlib import Path
+
+          out = Path(sys.argv[1])
+          native = json.loads((out / "native.json").read_text())
+          ids = native["mutants"]
+          digest = hashlib.sha256(("\n".join(ids) + "\n").encode()).hexdigest()
+          assert len(ids) == 6414 and digest == os.environ["INVENTORY_SHA256"], (
+              "The candidate changed the native mutant inventory"
+          )
+          target = os.environ["MUTANT"]
+          stats = json.loads((out / "stats.json").read_text())
+          tests = stats["tests_by_mangled_function_name"][target.rsplit("__mutmut_", 1)[0]]
+          for case in ("multiletter", "decimal-zero", "fractional", "ordinary"):
+              assert any(test.endswith(f"::test_s19_sqrt_literal_token_oracles[{case}]")
+                         for test in tests), f"Mutmut did not select {case}"
+          row, = [row for row in native["native_rows"] if row["id"] == target]
+          print(json.dumps(row, sort_keys=True))
+          assert row["raw_exit_code"] == 1 and row["duration_seconds"] is not None, (
+              "Expected a terminal pytest test failure for the native mutant"
+          )
+          (out / "candidate-result.json").write_text(json.dumps({
+              "authority": "SCOPED_NATIVE_CANDIDATE_ONLY",
+              "candidate": os.environ["GITHUB_SHA"],
+              "base": os.environ["BASE"],
+              "run": int(os.environ["GITHUB_RUN_ID"]),
+              "attempt": int(os.environ["GITHUB_RUN_ATTEMPT"]),
+              "inventory_sha256": digest,
+              "native_observation": row,
+          }, indent=2) + "\n")
+          PY
+      - name: Upload candidate evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: s19-pr86-native-progress-candidate
+          path: ${{ runner.temp }}/s19-candidate/
+          if-no-files-found: error
