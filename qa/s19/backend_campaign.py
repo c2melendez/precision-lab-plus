@@ -91,6 +91,58 @@ def aggregate(manifest, artifacts, run, attempt, phase):
     return result
 
 
+def recovery_plan(manifest, artifacts, source_run, source_artifacts):
+    if (source_run["status"] != "completed"
+            or source_run["run_attempt"] != 1
+            or source_run["path"] != ".github/workflows/s19-backend-campaign.yml"
+            or source_run["repository"]["full_name"] != "c2melendez/precision-lab-plus"):
+        raise ValueError("recovery requires a completed first attempt of the Plus backend campaign")
+
+    run = source_run["id"]
+    published = source_artifacts["artifacts"]
+    if len(published) != source_artifacts["total_count"]:
+        raise ValueError("incomplete GitHub artifact listing")
+    prefix = f"s19-receipt-{run}-1-"
+    receipt_names = set()
+    for item in published:
+        name = item["name"]
+        if not name.startswith("s19-receipt-"):
+            continue
+        origin = item["workflow_run"]
+        if (origin["id"] != run or origin["head_sha"] != source_run["head_sha"]
+                or not name.startswith(prefix) or name[len(prefix):] not in manifest["groups"]
+                or name in receipt_names or item["expired"]):
+            raise ValueError(f"unexpected, duplicate or expired campaign receipt: {name}")
+        receipt_names.add(name)
+    local_receipts = {path.parent.name for path in artifacts.glob("*/receipt.json")}
+    if receipt_names != local_receipts:
+        raise ValueError("downloaded receipts differ from the GitHub artifact listing")
+
+    pilot = aggregate(manifest, artifacts, run, 1, "pilot")
+    if not pilot["pilot_verified"]:
+        raise ValueError("recovery requires both verified campaign controls")
+    report = aggregate(manifest, artifacts, run, 1, "full")
+    missing = set(report["missing_without_native_observation"])
+    groups = {}
+    for part, assigned in manifest["groups"].items():
+        residual = [identity for identity in assigned if identity in missing]
+        if residual:
+            groups[part] = residual
+    return {
+        "source_run": run,
+        "source_attempt": 1,
+        "source_head": source_run["head_sha"],
+        "fingerprint": manifest["fingerprint"],
+        "provenance": manifest["provenance"],
+        "inventory_sha256": manifest["inventory_sha256"],
+        "verified_terminal": report["observed"],
+        "quarantined": report["blocked"],
+        "missing_artifacts": report["missing_artifacts"],
+        "groups": groups,
+        "scientific_acceptance": "NOT_ADJUDICATED",
+    }
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     sub = parser.add_subparsers(dest="command", required=True)
@@ -104,13 +156,19 @@ def main():
     collect.add_argument("run", type=int)
     collect.add_argument("attempt", type=int, choices=[1])
     collect.add_argument("phase", choices=["pilot", "full"])
+    recover = sub.add_parser("recovery-plan")
+    recover.add_argument("manifest_dir", type=Path)
+    recover.add_argument("artifacts", type=Path)
+    recover.add_argument("source_run", type=Path)
+    recover.add_argument("source_artifacts", type=Path)
+    recover.add_argument("output", type=Path)
     args = parser.parse_args()
     if args.command == "plan":
         result = make_plan(read(args.evidence / "inventory.json"),
                            read(args.evidence / "provenance.json"))
         write(args.output, result)
         print(json.dumps([name for name in result["groups"] if name.startswith("batch-")]))
-    else:
+    elif args.command == "aggregate":
         result = aggregate(read(args.manifest), args.artifacts, args.run, args.attempt, args.phase)
         write(args.output, result)
         print({key: result[key] for key in ("expected", "observed", "accounted", "counts")})
@@ -118,6 +176,13 @@ def main():
             raise SystemExit("Pilot failed: full partitions will not execute")
         if args.phase == "full" and result["accounted"] != result["expected"]:
             raise SystemExit("Campaign incomplete: retain and reconcile the uploaded receipts")
+    else:
+        root = args.manifest_dir
+        manifest = read(root / "manifest.json")
+        if manifest != make_plan(read(root / "inventory.json"), read(root / "provenance.json")):
+            raise ValueError("campaign manifest does not match the pinned inventory and planner")
+        result = recovery_plan(manifest, args.artifacts, read(args.source_run), read(args.source_artifacts))
+        write(args.output, result)
 
 
 if __name__ == "__main__":
