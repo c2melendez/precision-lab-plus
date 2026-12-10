@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": 700,
+  "revision": 701,
   "repository": "c2melendez/precision-lab-plus",
   "canonical_branch": "qa/syntax-audit-in625-a1",
   "technical_baseline_sha": "fe90cd2729a09fabfe7a2d5a22223902b20cd496",
@@ -34,7 +34,7 @@
   "next_action": {
     "id": "SCI-AUDIT-MANDATE-V1-3-IMPLEMENTATION",
     "status": "IN_PROGRESS",
-    "action": "Plus S19 PR86: el mutante 15 continúa sin recibo terminal de campaña. El reintento nativo 48567170775 conservó la selección completa y usó un servicio independiente sin monitor de memoria. El servicio terminó oom-kill durante ejecución mutada a 14.9 GiB de RAM y 2.9 GiB de swap; solo existe exportación parcial. Mantener 6410/6414, con 6387 terminales, 23 en cuarentena y cuatro sin recibo. Cotejar el consumo y la variación de orden del mutante 15 frente al resultado diagnóstico bajo perfil acotado antes de proponer una recuperación con equivalencia comprobada. No relanzar sin cambio material ni promover OOM o el resultado diagnóstico. Lite conserva adjudicación LER/TR324; EV-D-01 candidato, S25 y SG28/DIST abiertos y certificación global OPEN."
+    "action": "Plus S19 PR86: los cuatro perfiles acotados del mutante 15 alcanzaron 3 GiB y código −9 con OOM en fase call; la secuencia varió sin que ningún perfil reprodujera el killed histórico sin traza. Verificar aisladamente los pares 15/multiletter, 15/decimal-zero y 15/fractional con controles limpios y contraste de ordinary. No seleccionar un orden favorable para adjudicar ni promover evidencias diagnósticas. Mantener 6410/6414, con 6387 terminales, 23 en cuarentena y cuatro faltantes. Lite conserva adjudicación LER/TR324; EV-D-01 candidato, S25 y SG28/DIST abiertos."
   },
   "blockers": [
     {
@@ -77,7 +77,7 @@
     "qa/certification/GLOBAL_CERTIFICATION_DASHBOARD.md",
     "qa/certification/BATCH_80_01.md"
   ],
-  "updated_utc": "2026-12-10T14:27:51Z",
+  "updated_utc": "2026-12-10T17:21:37Z",
   "evidence": {
     "cumulative": {
       "gate": "cumulative",
@@ -4320,6 +4320,120 @@
       "terminal": 6387,
       "quarantined": 23,
       "missing": 4,
+      "net_new_scientific_pass": 0
+    },
+    "sci_s19_pr86_mutant_15_order_memory_20261210": {
+      "authority": "DIAGNOSTIC_ONLY_NO_CAMPAIGN_ADJUDICATION",
+      "checkout": "736ed9195603bef530c46188cc1adb840a421f09",
+      "instrument": "8abbf3960e09c23bb7f64239f640f6eb98958859",
+      "run": 48602144620,
+      "attempt": 1,
+      "inventory": 6414,
+      "memory_limit_gib": 3,
+      "results": {
+        "0-1": {
+          "seed": 0,
+          "max_children": 1,
+          "native_code": -9,
+          "kernel_oom": true,
+          "cgroup_peak": "3G (swap: 0B)",
+          "call_order": [
+            "tests/test_parsing.py::test_s19_sqrt_literal_token_oracles[multiletter]"
+          ],
+          "last_phase": "call",
+          "last_event": "start"
+        },
+        "0-4": {
+          "seed": 0,
+          "max_children": 4,
+          "native_code": -9,
+          "kernel_oom": true,
+          "cgroup_peak": "3G (swap: 0B)",
+          "call_order": [
+            "tests/test_parsing.py::test_s19_sqrt_literal_token_oracles[ordinary]",
+            "tests/test_parsing.py::test_s19_sqrt_literal_token_oracles[decimal-zero]"
+          ],
+          "last_phase": "call",
+          "last_event": "start"
+        },
+        "1-1": {
+          "seed": 1,
+          "max_children": 1,
+          "native_code": -9,
+          "kernel_oom": true,
+          "cgroup_peak": "3G (swap: 0B)",
+          "call_order": [
+            "tests/test_parsing.py::test_s19_sqrt_literal_token_oracles[fractional]"
+          ],
+          "last_phase": "call",
+          "last_event": "start"
+        },
+        "1-4": {
+          "seed": 1,
+          "max_children": 4,
+          "native_code": -9,
+          "kernel_oom": true,
+          "cgroup_peak": "3G (swap: 0B)",
+          "call_order": [
+            "tests/test_parsing.py::test_s19_sqrt_literal_token_oracles[multiletter]"
+          ],
+          "last_phase": "call",
+          "last_event": "start"
+        }
+      },
+      "artifacts": [
+        {
+          "id": 16433975038,
+          "name": "s19-order-generation-1-4",
+          "digest": "sha256:25210ad246ddebdfff1ebe24c98f7a58571939a07038b137bda66cf314f995b4"
+        },
+        {
+          "id": 16433295207,
+          "name": "s19-order-generation-0-1",
+          "digest": "sha256:97eb985587e269fae3c16ff712bfc5ec6f7601920b9b1221577f4cf4c8051c4d"
+        },
+        {
+          "id": 16432700442,
+          "name": "s19-order-execution-1-4",
+          "digest": "sha256:b6fe343a749e7400fe521c2083ac18ac4a8d0f1875debb3c91ec3fdacd0a254e"
+        },
+        {
+          "id": 16432650851,
+          "name": "s19-order-generation-1-1",
+          "digest": "sha256:d35b65650198578a586d6c0cc95db041205dc1edd08edd92d13adcf647feea22"
+        },
+        {
+          "id": 16432291990,
+          "name": "s19-order-generation-0-4",
+          "digest": "sha256:1c47ccdb4075b2a4d9aad8d24c31ab4f2871b8c98407ae2ac3bce96e7c9c59f8"
+        },
+        {
+          "id": 16431782251,
+          "name": "s19-order-execution-0-4",
+          "digest": "sha256:af02e95ec1c8545f608dac65d1894b3a5d948a6cd3fb2ead668d2a7a68a16d3b"
+        },
+        {
+          "id": 16431058286,
+          "name": "s19-order-execution-0-1",
+          "digest": "sha256:937524503bb982bea9d81c6b3b68aec44f622369c61ff53d9ba5b8207eeb7acb"
+        },
+        {
+          "id": 16430523676,
+          "name": "s19-order-execution-1-1",
+          "digest": "sha256:aa74cc9e908068e90fc7e7fad849f6640ba7ed073520e8b5b6f42ccedd192737"
+        }
+      ],
+      "historical_comparison": {
+        "diagnostic_run": 48543102962,
+        "native_code": 1,
+        "peak_mib": 205.1,
+        "test_order": "UNOBSERVED",
+        "native_run": 48567170775,
+        "memory_peak_gib": 14.9,
+        "swap_peak_gib": 2.9,
+        "terminal_receipt": null
+      },
+      "verified_campaign_observations": 6410,
       "net_new_scientific_pass": 0
     }
   },

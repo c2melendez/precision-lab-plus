@@ -1,3 +1,20 @@
+## SCI 2026-12-10 UTC — contraste de orden y memoria del mutante 15 en Plus
+
+La corrida diagnóstica [48602144620](https://github.com/c2melendez/precision-lab-plus/actions/runs/48602144620) conservó checkout `736ed9195603bef530c46188cc1adb840a421f09`, configuración, entorno, inventario exacto de 6414 identidades, hash de mutación y selección nativa completa. Comparó semillas de hash 0 y 1 y `max-children` 1 y 4. El trazador de pytest fue pasivo, sin filtro de caso ni monitor de RSS que interviniera; todos los jobs utilizaron el cgroup diagnóstico de 3 GiB sin swap.
+
+| Semilla | max-children | Secuencia de llamadas mutadas | Código nativo |
+| --- | --- | --- | --- |
+| 0 | 1 | multiletter | -9 |
+| 0 | 4 | ordinary → decimal-zero | -9 |
+| 1 | 1 | fractional | -9 |
+| 1 | 4 | multiletter | -9 |
+
+En los cuatro perfiles el kernel registró OOM, el PID coincide con la última llamada abierta y el pico fue de 3 GiB. El resultado diagnóstico previo del 15 en la corrida 48543102962 fue killed (código 1), pico 205,1 MiB y sin traza de orden. La recuperación con selección de campaña 48567170775 terminó OOM a 14,9 GiB de RAM y 2,9 GiB de swap, sin recibo terminal ni traza de orden. El contraste demuestra variación de los casos observados y agotamiento bajo las cuatro configuraciones probadas. El orden del killed histórico y su causa no están acreditados.
+
+Se comprobaron las huellas de generación y los SHA-256 y CRC de los ocho ZIP. La primera publicación codificó el YAML como base64 literal y GitHub rechazó el workflow antes de ejecutar jobs en 48601882418; se corrigió antes de esta corrida. La campaña conserva 6410/6414 observaciones; S19 abierto y 0 PASS científicos nuevos.
+
+**Siguiente acción.** Plus S19 PR86: los cuatro perfiles acotados del mutante 15 alcanzaron 3 GiB y código −9 con OOM en fase call; la secuencia varió sin que ningún perfil reprodujera el killed histórico sin traza. Verificar aisladamente los pares 15/multiletter, 15/decimal-zero y 15/fractional con controles limpios y contraste de ordinary. No seleccionar un orden favorable para adjudicar ni promover evidencias diagnósticas. Mantener 6410/6414, con 6387 terminales, 23 en cuarentena y cuatro faltantes. Lite conserva adjudicación LER/TR324; EV-D-01 candidato, S25 y SG28/DIST abiertos.
+
 ## SCI 2026-12-10 UTC — OOM de servicio en la recuperación nativa de S19 Plus
 
 Reintento del mutante 15 en la [corrida 48567170775](https://github.com/c2melendez/precision-lab-plus/actions/runs/48567170775), intento 1, job 149225179698. Se mantuvieron checkout `736ed9195603bef530c46188cc1adb840a421f09`, configuración, entorno, Mutmut 3.8.0, selección nativa de los cuatro archivos de prueba y conjunto exacto de 6414 identidades. La única identidad seleccionada fue el mutante 15. Cambió la supervisión del proceso: servicio independiente a igual UID/GID, con límite de tiempo de campaña, log pasivo y exportación inmediata al retornar Mutmut. Sin intervención de monitor ni límite adicional de memoria.
