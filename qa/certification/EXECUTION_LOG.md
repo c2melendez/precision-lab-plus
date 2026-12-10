@@ -1,3 +1,20 @@
+## SCI 2026-12-10 UTC — aislamiento de cuatro casos del mutante 15 en Plus
+
+La [corrida 48605158139](https://github.com/c2melendez/precision-lab-plus/actions/runs/48605158139) confirmó el checkout `736ed9195603bef530c46188cc1adb840a421f09`, configuración y entorno originales, 6414 IDs y la misma huella de mutación. Mutmut seleccionó el mutante 15; en cada job se verificó una sola llamada al caso solicitado. Pasaron los cuatro controles limpios correspondientes.
+
+| Caso | Resultado mutado | Medición |
+| --- | --- | --- |
+| multiletter | corte RSS, código −9 | 542 MiB de RSS |
+| decimal-zero | corte RSS, código −9 | 556 MiB de RSS |
+| fractional | corte RSS, código −9 | 577 MiB de RSS |
+| ordinary | survived, código 0, sin intervención | 193,6 MiB de pico del cgroup |
+
+En los tres cortes se verificaron dos muestras consecutivas por encima de 512 MiB en la fase call, con señal del monitor y sin OOM del kernel. Para ordinary hay trazas de inicio y fin, y por su brevedad no hay muestras RSS propias. El contraste reproduce el crecimiento en los tres casos sin necesidad de ejecutar otros antes. El survived aislado de ordinary no corresponde a la selección completa, y los códigos −9 se conservan como cortes diagnósticos. No se acredita qué caso provocó el killed histórico.
+
+Se verificaron los SHA-256 y CRC de los ocho ZIP y la correspondencia entre JUnit, traza y códigos nativos. S19 conserva 6410/6414 observaciones, sigue abierto y no se adjudicó ningún PASS científico nuevo.
+
+**Siguiente acción.** Plus S19 PR86: se aisló el agotamiento de recursos del mutante 15 en multiletter, decimal-zero y fractional; ordinary terminó survived solo en el diagnóstico de caso único. Inspeccionar la operación mutada y comprobar, con controles limpios, qué invariante de progreso se pierde en esos tres casos. Si puede medirse sin alterar el criterio de campaña, preparar un diagnóstico acotado que exporte el punto de pérdida de progreso. No trasladar código −9 ni survived aislado a campaña. Mantener 6410/6414, con 6387 terminales, 23 en cuarentena y cuatro sin recibo. Lite conserva adjudicación LER/TR324; EV-D-01 candidato, S25 y SG28/DIST abiertos.
+
 ## SCI 2026-12-10 UTC — contraste de orden y memoria del mutante 15 en Plus
 
 La corrida diagnóstica [48602144620](https://github.com/c2melendez/precision-lab-plus/actions/runs/48602144620) conservó checkout `736ed9195603bef530c46188cc1adb840a421f09`, configuración, entorno, inventario exacto de 6414 identidades, hash de mutación y selección nativa completa. Comparó semillas de hash 0 y 1 y `max-children` 1 y 4. El trazador de pytest fue pasivo, sin filtro de caso ni monitor de RSS que interviniera; todos los jobs utilizaron el cgroup diagnóstico de 3 GiB sin swap.

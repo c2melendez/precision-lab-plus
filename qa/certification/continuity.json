@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": 701,
+  "revision": 702,
   "repository": "c2melendez/precision-lab-plus",
   "canonical_branch": "qa/syntax-audit-in625-a1",
   "technical_baseline_sha": "fe90cd2729a09fabfe7a2d5a22223902b20cd496",
@@ -34,7 +34,7 @@
   "next_action": {
     "id": "SCI-AUDIT-MANDATE-V1-3-IMPLEMENTATION",
     "status": "IN_PROGRESS",
-    "action": "Plus S19 PR86: los cuatro perfiles acotados del mutante 15 alcanzaron 3 GiB y código −9 con OOM en fase call; la secuencia varió sin que ningún perfil reprodujera el killed histórico sin traza. Verificar aisladamente los pares 15/multiletter, 15/decimal-zero y 15/fractional con controles limpios y contraste de ordinary. No seleccionar un orden favorable para adjudicar ni promover evidencias diagnósticas. Mantener 6410/6414, con 6387 terminales, 23 en cuarentena y cuatro faltantes. Lite conserva adjudicación LER/TR324; EV-D-01 candidato, S25 y SG28/DIST abiertos."
+    "action": "Plus S19 PR86: se aisló el agotamiento de recursos del mutante 15 en multiletter, decimal-zero y fractional; ordinary terminó survived solo en el diagnóstico de caso único. Inspeccionar la operación mutada y comprobar, con controles limpios, qué invariante de progreso se pierde en esos tres casos. Si puede medirse sin alterar el criterio de campaña, preparar un diagnóstico acotado que exporte el punto de pérdida de progreso. No trasladar código −9 ni survived aislado a campaña. Mantener 6410/6414, con 6387 terminales, 23 en cuarentena y cuatro sin recibo. Lite conserva adjudicación LER/TR324; EV-D-01 candidato, S25 y SG28/DIST abiertos."
   },
   "blockers": [
     {
@@ -77,7 +77,7 @@
     "qa/certification/GLOBAL_CERTIFICATION_DASHBOARD.md",
     "qa/certification/BATCH_80_01.md"
   ],
-  "updated_utc": "2026-12-10T17:21:37Z",
+  "updated_utc": "2026-12-10T17:35:16Z",
   "evidence": {
     "cumulative": {
       "gate": "cumulative",
@@ -4433,6 +4433,156 @@
         "swap_peak_gib": 2.9,
         "terminal_receipt": null
       },
+      "verified_campaign_observations": 6410,
+      "net_new_scientific_pass": 0
+    },
+    "sci_s19_pr86_mutant_15_isolated_cases_20261210": {
+      "authority": "DIAGNOSTIC_ONLY_NO_CAMPAIGN_ADJUDICATION",
+      "checkout": "736ed9195603bef530c46188cc1adb840a421f09",
+      "instrument": "47f7a61f1d67e1c52622d79c95e9942adbb90772",
+      "run": 48605158139,
+      "attempt": 1,
+      "inventory": 6414,
+      "verified_pairs": 4,
+      "verified_clean_controls": 4,
+      "rss_budget_mib": 512,
+      "results": {
+        "15-multiletter": {
+          "mutant": "app.services.parsing.x__expand_sqrt_tokens__mutmut_15",
+          "native_exit_code": -9,
+          "diagnostic_disposition": "diagnostic_rss_cutoff",
+          "sample_count": 17,
+          "checkpoint_count": 3,
+          "rss_peak_kib": 555000,
+          "cutoff": {
+            "event": "start",
+            "time": "2026-12-10T17:34:20.288460+00:00",
+            "rss_peak_kib": 172244,
+            "nodeid": "tests/test_parsing.py::test_s19_sqrt_literal_token_oracles[multiletter]",
+            "phase": "call",
+            "pid": 3431,
+            "mutant": "app.services.parsing.x__expand_sqrt_tokens__mutmut_15",
+            "sampled_at_ns": 1796924063529024800,
+            "rss_kib": 555000,
+            "limit_kib": 524288,
+            "signal": "SIGKILL"
+          },
+          "kernel_oom": false,
+          "campaign_acceptance": "NOT_ADJUDICATED",
+          "selected_nodeid": "tests/test_parsing.py::test_s19_sqrt_literal_token_oracles[multiletter]",
+          "selected_call_count": 1,
+          "clean_control": "PASS"
+        },
+        "15-decimal-zero": {
+          "mutant": "app.services.parsing.x__expand_sqrt_tokens__mutmut_15",
+          "native_exit_code": -9,
+          "diagnostic_disposition": "diagnostic_rss_cutoff",
+          "sample_count": 16,
+          "checkpoint_count": 3,
+          "rss_peak_kib": 569536,
+          "cutoff": {
+            "event": "start",
+            "time": "2026-12-10T17:34:36.592687+00:00",
+            "rss_peak_kib": 171692,
+            "nodeid": "tests/test_parsing.py::test_s19_sqrt_literal_token_oracles[decimal-zero]",
+            "phase": "call",
+            "pid": 3355,
+            "mutant": "app.services.parsing.x__expand_sqrt_tokens__mutmut_15",
+            "sampled_at_ns": 1796924079669441000,
+            "rss_kib": 569536,
+            "limit_kib": 524288,
+            "signal": "SIGKILL"
+          },
+          "kernel_oom": false,
+          "campaign_acceptance": "NOT_ADJUDICATED",
+          "selected_nodeid": "tests/test_parsing.py::test_s19_sqrt_literal_token_oracles[decimal-zero]",
+          "selected_call_count": 1,
+          "clean_control": "PASS"
+        },
+        "15-fractional": {
+          "mutant": "app.services.parsing.x__expand_sqrt_tokens__mutmut_15",
+          "native_exit_code": -9,
+          "diagnostic_disposition": "diagnostic_rss_cutoff",
+          "sample_count": 12,
+          "checkpoint_count": 3,
+          "rss_peak_kib": 590536,
+          "cutoff": {
+            "event": "start",
+            "time": "2026-12-10T17:33:48.536205+00:00",
+            "rss_peak_kib": 171908,
+            "nodeid": "tests/test_parsing.py::test_s19_sqrt_literal_token_oracles[fractional]",
+            "phase": "call",
+            "pid": 3119,
+            "mutant": "app.services.parsing.x__expand_sqrt_tokens__mutmut_15",
+            "sampled_at_ns": 1796924030836894200,
+            "rss_kib": 590536,
+            "limit_kib": 524288,
+            "signal": "SIGKILL"
+          },
+          "kernel_oom": false,
+          "campaign_acceptance": "NOT_ADJUDICATED",
+          "selected_nodeid": "tests/test_parsing.py::test_s19_sqrt_literal_token_oracles[fractional]",
+          "selected_call_count": 1,
+          "clean_control": "PASS"
+        },
+        "15-ordinary": {
+          "mutant": "app.services.parsing.x__expand_sqrt_tokens__mutmut_15",
+          "native_exit_code": 0,
+          "diagnostic_disposition": "survived",
+          "sample_count": 0,
+          "checkpoint_count": 6,
+          "rss_peak_kib": null,
+          "cutoff": null,
+          "kernel_oom": false,
+          "campaign_acceptance": "NOT_ADJUDICATED",
+          "selected_nodeid": "tests/test_parsing.py::test_s19_sqrt_literal_token_oracles[ordinary]",
+          "selected_call_count": 1,
+          "clean_control": "PASS"
+        }
+      },
+      "ordinary_cgroup_peak_mib": 193.6,
+      "artifacts": [
+        {
+          "id": 16434345018,
+          "name": "s19-mutant15-execution-15-fractional",
+          "digest": "sha256:8d4475e5365aceec9bf87f4331995ea5f2391069bca49a8fa4111e000f52dc8c"
+        },
+        {
+          "id": 16434330045,
+          "name": "s19-mutant15-generation-15-decimal-zero",
+          "digest": "sha256:ff4a4fc7941de8e8c0fdbf57eaeca5ae3ddf92986773b078157bef72a313475a"
+        },
+        {
+          "id": 16433601992,
+          "name": "s19-mutant15-execution-15-decimal-zero",
+          "digest": "sha256:d2ec2738d2a84783f4708ec71973a70f24aa3f4157dd1e19f69f477dfc4b7191"
+        },
+        {
+          "id": 16432667721,
+          "name": "s19-mutant15-execution-15-multiletter",
+          "digest": "sha256:586b62cd705f11a49e475920bc1aff5e0dd72f564aec54c37df0f271d68724fe"
+        },
+        {
+          "id": 16432183559,
+          "name": "s19-mutant15-generation-15-fractional",
+          "digest": "sha256:dd1c510df85d56009004ffcc0e5e585a14e08b9b7bfbfd7e16b5f26dd22e9a39"
+        },
+        {
+          "id": 16431943759,
+          "name": "s19-mutant15-generation-15-ordinary",
+          "digest": "sha256:4d20c5313797a8db9e4e584833a2352416e1fd9aa22b99b4a741391d85bd557d"
+        },
+        {
+          "id": 16431104958,
+          "name": "s19-mutant15-execution-15-ordinary",
+          "digest": "sha256:260e18fbd31bc3e9a22e927e2bb26c4ae1b5908ab63f7f8b2e3eb2d446b34eb0"
+        },
+        {
+          "id": 16431029794,
+          "name": "s19-mutant15-generation-15-multiletter",
+          "digest": "sha256:06c8c42c73d4089e849d74ea5058aba270c6e1d1f54d2bf6444f3bd4fd11a055"
+        }
+      ],
       "verified_campaign_observations": 6410,
       "net_new_scientific_pass": 0
     }
