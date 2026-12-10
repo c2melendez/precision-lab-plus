@@ -5,6 +5,12 @@ evidence=$1
 identity=$2
 unit="s19-native-diagnostic.service"
 export SYSTEMD_COLORS=0
+trace_env=()
+if [[ -n "${S19_TRACE_DIR:-}" ]]; then
+    trace_env=(--setenv="S19_TRACE_DIR=$S19_TRACE_DIR"
+        --setenv="PYTHONPATH=$S19_TRACE_PLUGIN_DIR"
+        --setenv=PYTEST_PLUGINS=s19_pytest_trace)
+fi
 
 # A cgroup limit protects the hosted runner while preserving native discovery and tests.
 # The configured memory and time limits make this a diagnostic, not campaign evidence.
@@ -12,6 +18,7 @@ sudo systemd-run --unit="$unit" --wait --pipe \
     --uid="$(id -u)" --gid="$(id -g)" --working-directory="$PWD" \
     --setenv="PATH=$PATH" --setenv="HOME=$HOME" \
     --setenv="CORS_ORIGINS=$CORS_ORIGINS" --setenv=PYTHONUNBUFFERED=1 \
+    "${trace_env[@]}" \
     --property=MemoryAccounting=yes --property=MemoryMax=3G --property=MemorySwapMax=0 \
     --property=OOMPolicy=continue --property=RuntimeMaxSec=185s \
     --property=TimeoutStopSec=10s \
@@ -21,7 +28,7 @@ runner=$!
 set +e
 while kill -0 "$runner" 2>/dev/null; do
     {
-        date -u +%FT%TZ
+        date -u +%FT%T.%NZ
         systemctl show "$unit" -p MainPID -p ActiveState -p SubState -p MemoryCurrent -p MemoryPeak
         group="$(systemctl show "$unit" -p ControlGroup --value)"
         if [[ "$group" == /system.slice/s19-native-diagnostic.service ]]; then
