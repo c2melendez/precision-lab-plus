@@ -1,0 +1,122 @@
+name: Verify S19 PR86 native candidate evidence
+on:
+  push:
+    branches: [sci/s19-pr86-15-native-candidate]
+    paths: ['.github/workflows/s19-pr86-native-evidence-verification.yml']
+permissions:
+  actions: read
+  contents: read
+jobs:
+  verify-native-evidence:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    env:
+      SOURCE_RUN: '48637174623'
+      SOURCE_ARTIFACT: '16451144895'
+      SOURCE_ZIP: eab591ac53b5ab1517e205e1353427cd5128cd6147107e2e05c4cbaea313df77
+      CANDIDATE: 52d731d338b39f1524f8de30b6da6011a15d9b30
+      BASE: 736ed9195603bef530c46188cc1adb840a421f09
+      CANDIDATE_TREE: aec36da952ea96ddf9fb827238d6678d5bd4210c
+      MUTANT: app.services.parsing.x__expand_sqrt_tokens__mutmut_15
+      INVENTORY_SHA256: 3b64663c21a9a11fd34993ed68d08b5edfdda09b8b06c0f21d7b0b50df0ecd21
+      UNCHECKED_SHOW_SHA256: 5f482d4bacb501b514c4195b524bca09c6e93509c83a3f0d0718bc75937b1224
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Verify exact source and artifact identity
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          test "$(git rev-parse HEAD^)" = "$CANDIDATE"
+          test "$(git rev-parse HEAD:backend)" = "$CANDIDATE_TREE"
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$SOURCE_RUN" |
+            jq -e --arg candidate "$CANDIDATE" '.head_sha == $candidate and .run_attempt == 1 and .status == "completed"'
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$SOURCE_ARTIFACT" |
+            jq -e --arg candidate "$CANDIDATE" --arg digest "sha256:$SOURCE_ZIP" --argjson run "$SOURCE_RUN" '
+              .workflow_run.id == $run and .workflow_run.head_sha == $candidate and .digest == $digest and .expired == false'
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: ${{ env.SOURCE_RUN }}
+          name: s19-pr86-native-progress-candidate
+          path: evidence
+      - name: Verify clean JUnit, native inventory, selection and terminal status
+        run: |
+          python3 - <<'PY'
+          import hashlib
+          import json
+          import os
+          import xml.etree.ElementTree as ET
+          from pathlib import Path
+
+          path = Path("evidence")
+          env = os.environ
+          def read_json(name):
+              return json.loads((path / name).read_text())
+
+          provenance = read_json("provenance.json")
+          assert provenance == {
+              "checkout": env["CANDIDATE"],
+              "backend_tree": env["CANDIDATE_TREE"],
+              "config_sha256": "6d3508482095c06bfa7bb2bf7589a8e8565502d98f87cbbab26f7bc5af0e5f3d",
+              "environment_sha256": "a043184efabf70f08824354b6b129eb6bdf44523858548c7dbbeae8a23d37039",
+              "mutmut_version": "3.8.0",
+              "python_version": "Python 3.12.16",
+          }
+          suite, = ET.parse(path / "clean.xml").iter("testsuite")
+          assert suite.attrib["tests"] == "27"
+          assert all(suite.attrib[key] == "0" for key in ("failures", "errors", "skipped"))
+          assert (path / "mutmut-exit-code.txt").read_text().strip() == "0"
+
+          inventory = read_json("native.json")
+          ids = inventory["mutants"]
+          digest = hashlib.sha256(("\n".join(ids) + "\n").encode()).hexdigest()
+          assert len(ids) == len(set(ids)) == 6414 and digest == env["INVENTORY_SHA256"]
+          rows = inventory["native_rows"]
+          assert [row["id"] for row in rows] == ids
+          row, = [row for row in rows if row["raw_exit_code"] is not None]
+          target = env["MUTANT"]
+          assert row["id"] == target and row["raw_exit_code"] == 1 and row["duration_seconds"] > 0
+
+          stats = read_json("stats.json")
+          tests = stats["tests_by_mangled_function_name"][target.rsplit("__mutmut_", 1)[0]]
+          for case in ("multiletter", "decimal-zero", "fractional", "ordinary"):
+              assert any(test.endswith(f"::test_s19_sqrt_literal_token_oracles[{case}]") for test in tests)
+          for test in (
+              "tests/test_parsing.py::test_normalize_unicode_sqrt_identifier",
+              "tests/test_evaluate.py::test_unicode_sqrt_is_normalized_and_evaluated",
+          ):
+              assert test in tests
+
+          header, diff = (path / "mutant.diff").read_bytes().split(b"\n", 1)
+          assert header == f"# {target}: killed".encode()
+          # Match the frozen show output using the pre-execution status.
+          frozen_show = f"# {target}: not checked\n".encode() + diff
+          assert hashlib.sha256(frozen_show).hexdigest() == env["UNCHECKED_SHOW_SHA256"]
+
+          result = {
+              "authority": "SCOPED_NATIVE_CANDIDATE_ONLY",
+              "scientific_acceptance": "NOT_ADJUDICATED",
+              "base": env["BASE"],
+              "provenance": provenance,
+              "source_run": int(env["SOURCE_RUN"]),
+              "source_attempt": 1,
+              "source_artifact": int(env["SOURCE_ARTIFACT"]),
+              "source_artifact_sha256": env["SOURCE_ZIP"],
+              "verification_run": int(env["GITHUB_RUN_ID"]),
+              "inventory_sha256": digest,
+              "mutation_diff_sha256": hashlib.sha256(diff).hexdigest(),
+              "clean_tests_passed": 27,
+              "tests_selected_for_target_function": len(tests),
+              "native_observation": row,
+          }
+          Path("candidate-result.json").write_text(json.dumps(result, indent=2) + "\n")
+          print(json.dumps(result, indent=2))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: s19-pr86-native-candidate-verification
+          path: candidate-result.json
+          if-no-files-found: error

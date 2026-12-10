@@ -4,7 +4,6 @@ on:
     branches: [sci/s19-pr86-15-native-candidate]
     paths:
       - backend/tests/conftest.py
-      - .github/workflows/s19-pr86-native-progress-candidate.yml
 permissions:
   contents: read
 concurrency:
@@ -18,7 +17,7 @@ jobs:
       BASE: 736ed9195603bef530c46188cc1adb840a421f09
       MUTANT: app.services.parsing.x__expand_sqrt_tokens__mutmut_15
       INVENTORY_SHA256: 3b64663c21a9a11fd34993ed68d08b5edfdda09b8b06c0f21d7b0b50df0ecd21
-      MUTATION_SHA256: 5f482d4bacb501b514c4195b524bca09c6e93509c83a3f0d0718bc75937b1224
+      MUTATION_BODY_SHA256: 619c54cb99b13b79647eb27693bcfc3c6bc4526ddaffdcd82b4198d280fcb6c0
       S19_SQRT_CURSOR_ORACLE: "1"
       CORS_ORIGINS: http://localhost:5173
     steps:
@@ -67,8 +66,9 @@ jobs:
           fi
           python "$GITHUB_WORKSPACE/s19-tools/qa/s19/export_native_inventory.py" mutants > "$out/native.json"
           mutmut show "$MUTANT" > "$out/mutant.diff"
-          sha256sum "$out/mutant.diff" > "$out/mutant.sha256"
-          test "$(cut -d ' ' -f 1 "$out/mutant.sha256")" = "$MUTATION_SHA256"
+          # The first line of mutmut show contains the current native status.
+          tail -n +2 "$out/mutant.diff" | sha256sum > "$out/mutant-body.sha256"
+          test "$(cut -d ' ' -f 1 "$out/mutant-body.sha256")" = "$MUTATION_BODY_SHA256"
           test "$status" -eq 0
           python - "$out" <<'PY'
           import hashlib
