@@ -61,6 +61,21 @@ jobs:
             tar -czf "$GITHUB_WORKSPACE/probe-reports/native-state.tar.gz" mutants
           fi
           exit "$rc"
+      - name: Validate native inventory export
+        run: |
+          set -eu
+          python qa/s19/export_native_inventory.py "$RUNNER_TEMP/s19-fixture/mutants" > probe-reports/native-inventory.json
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          data = json.loads(Path("probe-reports/native-inventory.json").read_text())
+          assert len(data["mutants"]) == 1
+          assert len(data["native_rows"]) == 1
+          assert data["native_rows"][0]["id"] == data["mutants"][0]
+          assert data["native_rows"][0]["raw_exit_code"] is not None
+          assert data["scientific_acceptance"] == "NOT_ADJUDICATED"
+          print(json.dumps(data, indent=2))
+          PY
       - uses: actions/upload-artifact@v4
         if: always()
         with:
