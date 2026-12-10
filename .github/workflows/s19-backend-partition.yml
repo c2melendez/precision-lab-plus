@@ -17,8 +17,9 @@ jobs:
     env:
       CORS_ORIGINS: http://localhost:5173
       PARTITION: ${{ inputs.partition }}
-      RECEIPT: ${{ runner.temp }}/s19-receipt
     steps:
+      - name: Set evidence directory
+        run: echo "RECEIPT=$RUNNER_TEMP/s19-receipt" >> "$GITHUB_ENV"
       - uses: actions/checkout@v4
         with:
           persist-credentials: false

@@ -2,7 +2,9 @@ name: S19 partitioned Plus backend campaign
 on:
   push:
     branches: [sci/s19-partition-recovery-20261209]
-    paths: ['.github/workflows/s19-backend-campaign.yml']
+    paths:
+      - '.github/workflows/s19-backend-campaign.yml'
+      - '.github/workflows/s19-backend-partition.yml'
 permissions:
   contents: read
 concurrency:
