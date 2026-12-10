@@ -11,6 +11,9 @@ if [[ -n "${S19_TRACE_DIR:-}" ]]; then
         --setenv="PYTHONPATH=$S19_TRACE_PLUGIN_DIR"
         --setenv=PYTEST_PLUGINS=s19_pytest_trace)
 fi
+if [[ -n "${S19_CASE_NODEID:-}" ]]; then
+    trace_env+=(--setenv="S19_CASE_NODEID=$S19_CASE_NODEID" --setenv="S19_EXPECTED_MUTANT=$identity")
+fi
 
 # A cgroup limit protects the hosted runner while preserving native discovery and tests.
 # The configured memory and time limits make this a diagnostic, not campaign evidence.

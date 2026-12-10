@@ -53,3 +53,17 @@ def pytest_runtest_call(item):
 def pytest_runtest_teardown(item):
     with phase_trace(item, "teardown"):
         yield
+
+
+@pytest.hookimpl(trylast=True)
+def pytest_collection_modifyitems(config, items):
+    nodeid = os.environ.get("S19_CASE_NODEID")
+    expected_mutant = os.environ.get("S19_EXPECTED_MUTANT")
+    if not nodeid or os.environ.get("MUTANT_UNDER_TEST") != expected_mutant:
+        return
+    selected = [item for item in items if item.nodeid == nodeid]
+    if len(selected) != 1:
+        raise pytest.UsageError(f"S19 expected one natively selected item for {nodeid}")
+    deselected = [item for item in items if item.nodeid != nodeid]
+    config.hook.pytest_deselected(items=deselected)
+    items[:] = selected
