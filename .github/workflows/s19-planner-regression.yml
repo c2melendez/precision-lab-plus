@@ -1,0 +1,54 @@
+name: S19 planner regression and native status audit
+on:
+  push:
+    branches: [sci/s19-partition-recovery-20261209]
+    paths: ['.github/workflows/s19-planner-regression.yml']
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: |
+          mkdir -p evidence
+          pip install mutmut==3.8.0 pytest==9.1.1
+          PYTHONPATH=qa/s19 python - <<'PY' | tee evidence/planner.txt
+          from cost_partition_manifest import balance
+          p=dict(checkout="fixture",config_sha256="fixture",environment_sha256="fixture",mutmut_version="3.8.0")
+          d=dict(mutants=["a","b","c"],native_rows=[
+              dict(id="a",duration_seconds=10,estimated_seconds=1),
+              dict(id="b",duration_seconds=None,estimated_seconds=4),
+              dict(id="c",duration_seconds=None,estimated_seconds=None)])
+          m=balance(d,p,2,3)
+          assert m["estimated_partition_seconds"]==[10,7]
+          assert m["unknown_cost_ids"]==["c"]
+          assert m==balance(d,p,2,3)
+          for bad in (True,0,-1,float("nan")):
+              try: balance(d,p,2,bad)
+              except ValueError: continue
+              raise AssertionError("invalid fallback accepted")
+          print("Observed duration precedence, fallback, coverage and determinism verified")
+          PY
+          python - <<'PY' > evidence/native-status-source.txt
+          import pathlib, mutmut, importlib.metadata
+          print(importlib.metadata.version("mutmut"))
+          root=pathlib.Path(mutmut.__file__).parent
+          for p in sorted(root.rglob("*.py")):
+              lines=p.read_text().splitlines()
+              for i,line in enumerate(lines):
+                  if "exit_code_to" in line or "exit_code_by_key" in line or "NO_TESTS" in line or "TIMEOUT" in line:
+                      print(f"{p.relative_to(root)}:{i+1}")
+                      print("\n".join(lines[max(0,i-3):i+8]))
+          PY
+          cat evidence/native-status-source.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: s19-planner-status-audit
+          path: evidence
+          if-no-files-found: error
