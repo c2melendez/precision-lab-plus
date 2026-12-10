@@ -1,0 +1,172 @@
+name: S19 native mutant 15 recovery with independent supervisor
+on:
+  push:
+    branches: [sci/s19-pr86-residual-20261210]
+    paths: ['.github/workflows/s19-backend-recover-15-service.yml']
+permissions:
+  actions: read
+  contents: read
+concurrency:
+  group: s19-plus-backend-736ed919-mutant15-service
+  cancel-in-progress: false
+env:
+  SOURCE_RUN: '48506248016'
+  SOURCE_HEAD: 00ebcf48fdb597f695e9092bb5353dbf3d5d6bc5
+  PREVIOUS_RUN: '48533856430'
+  PREVIOUS_HEAD: 9f156b1ea64d5eb4864fbdb8b4faee9ad8f9742f
+  MUTANT: app.services.parsing.x__expand_sqrt_tokens__mutmut_15
+jobs:
+  plan:
+    if: github.run_attempt == 1
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      target: ${{ steps.manifest.outputs.target }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Validate both source runs
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$SOURCE_RUN" |
+            jq -e --arg head "$SOURCE_HEAD" '.status == "completed" and .run_attempt == 1 and .head_sha == $head'
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$PREVIOUS_RUN" |
+            jq -e --arg head "$PREVIOUS_HEAD" '.status == "completed" and .run_attempt == 1 and .head_sha == $head'
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: ${{ env.SOURCE_RUN }}
+          name: s19-backend-manifest
+          path: source-manifest
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: ${{ env.PREVIOUS_RUN }}
+          name: s19-backend-contained-reconciliation
+          path: previous-report
+      - name: Authorize exactly one missing native identity
+        id: manifest
+        run: |
+          mkdir -p candidate
+          PYTHONPATH=qa/s19 python - <<'PY'
+          import os
+          from pathlib import Path
+          from backend_campaign import make_plan, read, write
+
+          source = Path("source-manifest")
+          manifest = read(source / "manifest.json")
+          if manifest != make_plan(read(source / "inventory.json"), read(source / "provenance.json")):
+              raise SystemExit("Source manifest differs from the native campaign")
+          report = read(Path("previous-report/backend-residual-report.json"))
+          target = os.environ["MUTANT"]
+          if (report["recovery_run"] != int(os.environ["PREVIOUS_RUN"])
+              or report["fingerprint"] != manifest["fingerprint"]
+              or len(manifest["mutants"]) != 6414
+              or report["expected"] != 6414
+              or report["terminal"] != 6387
+              or len(report["quarantined"]) != 23
+              or len(report["missing"]) != 4
+              or report["missing"].count(target) != 1
+              or manifest["mutants"].count(target) != 1):
+              raise SystemExit("The prior campaign does not identify the expected missing identity")
+
+          manifest["groups"] = {"recover-15": [target]}
+          write(Path("candidate/manifest.json"), manifest)
+          with open(os.environ["GITHUB_OUTPUT"], "a") as stream:
+              stream.write("target=" + manifest["provenance"]["checkout"] + "\n")
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: s19-backend-manifest
+          path: candidate/manifest.json
+          retention-days: 90
+          if-no-files-found: error
+  recover:
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 105
+    env:
+      CORS_ORIGINS: http://localhost:5173
+      PARTITION: recover-15
+    steps:
+      - name: Set evidence directory
+        run: echo "RECEIPT=$RUNNER_TEMP/s19-receipt" >> "$GITHUB_ENV"
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.plan.outputs.target }}
+          path: target
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          name: s19-backend-manifest
+          path: manifest
+      - name: Verify immutable backend and runtime identity
+        run: |
+          python -m pip install -r target/backend/requirements.txt -r target/backend/requirements-qa.txt mutmut==3.8.0
+          bash qa/s19/backend_campaign_identity.sh target "$RECEIPT"
+          python - <<'PY'
+          import json
+          import os
+          from pathlib import Path
+
+          root = Path(os.environ["RECEIPT"])
+          plan = json.loads(Path("manifest/manifest.json").read_text())
+          identity = json.loads((root / "provenance.json").read_text())
+          if identity != plan["provenance"] or os.environ["GITHUB_RUN_ATTEMPT"] != "1":
+              raise SystemExit("Campaign identity or attempt mismatch")
+          part = os.environ["PARTITION"]
+          selected = plan["groups"][part]
+          (root / "selected.json").write_text(json.dumps(selected))
+          (root / "selected.txt").write_text("\n".join(selected) + "\n")
+          identity.update(run=int(os.environ["GITHUB_RUN_ID"]), attempt=1, partition=part)
+          (root / "identity.json").write_text(json.dumps(identity))
+          PY
+          bash qa/s19/backend_campaign_generate.sh "$GITHUB_WORKSPACE/target" "$GITHUB_WORKSPACE/qa/s19" "$RECEIPT"
+          python - <<'PY'
+          import json
+          import os
+          from pathlib import Path
+          native = json.loads((Path(os.environ["RECEIPT"]) / "inventory.json").read_text())
+          plan = json.loads(Path("manifest/manifest.json").read_text())
+          if native["mutants"] != plan["mutants"] or any(
+              row["raw_exit_code"] is not None for row in native["native_rows"]
+          ):
+              raise SystemExit("Native inventory mismatch or non-fresh state")
+          PY
+          touch "$RECEIPT/ready"
+      - name: Run the native worker as an independent service
+        working-directory: target/backend
+        run: |
+          test -f "$RECEIPT/ready"
+          unit="s19-native-15-${GITHUB_RUN_ID}"
+          set +e
+          sudo systemd-run --unit="$unit" --wait --pipe --service-type=exec \
+            --uid="$(id -u)" --gid="$(id -g)" --working-directory="$PWD" \
+            --setenv="PATH=$PATH" --setenv="HOME=$HOME" --setenv="LANG=$LANG" \
+            --setenv="CI=$CI" --setenv="GITHUB_ACTIONS=$GITHUB_ACTIONS" \
+            --setenv="CORS_ORIGINS=$CORS_ORIGINS" --setenv="PYTHONUNBUFFERED=1" \
+            /usr/bin/bash "$GITHUB_WORKSPACE/qa/s19/run_native_partition_service.sh" \
+              "$RECEIPT" "$GITHUB_WORKSPACE/qa/s19" "$GITHUB_WORKSPACE/manifest/manifest.json"
+          result=$?
+          set -e
+          if [ "$result" -ne 0 ]; then exit "$result"; fi
+          test -f "$RECEIPT/receipt.json"
+      - name: Publish immutable partition evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: s19-receipt-${{ github.run_id }}-${{ github.run_attempt }}-recover-15
+          path: ${{ env.RECEIPT }}/
+          if-no-files-found: error
+          retention-days: 90
