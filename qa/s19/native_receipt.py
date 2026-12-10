@@ -1,14 +1,22 @@
 """Convert pinned Mutmut 3.8.0 native observations to candidate S19 receipts.
 
-Code mapping is validated only for killed=1 and survived=0 by an isolated
-fixture. Other exit codes must be reviewed against native Mutmut sources.
-No observation means missing, not a passing or terminal mutation.
+Pinned to native Mutmut 3.8.0 status_by_exit_code, run 48496324609.
+Only killed and survived results are reusable; other codes are quarantined.
+No observation means missing, not passing or terminal.
 """
 import json
 import sys
 from pathlib import Path
 
-VALIDATED = {1: "killed", 0: "survived"}
+NATIVE_38 = {
+    0: "survived", 1: "killed", 3: "killed",
+    5: "no_tests", 33: "no_tests",
+    2: "interrupted", 34: "skipped", 35: "suspicious",
+    36: "timeout", 37: "caught_by_type_check",
+    -24: "timeout", 24: "timeout", 152: "timeout", 255: "timeout",
+    -11: "segfault", -9: "segfault",
+}
+REUSABLE = {"killed", "survived"}
 
 
 def receipt(manifest, native, allowed):
@@ -24,18 +32,24 @@ def receipt(manifest, native, allowed):
     if len(identities) != len(set(identities)) or set(identities) != universe:
         raise ValueError("native inventory differs from frozen manifest")
     results = []
+    blocked = []
     for row in rows:
         if row["id"] not in allowed:
             continue
         code = row["raw_exit_code"]
         if code is None:
             continue
-        if type(code) is not int or code not in VALIDATED:
+        if type(code) is not int or code not in NATIVE_38:
             raise ValueError("unverified Mutmut native code for " + row["id"])
+        status = NATIVE_38[code]
+        if status not in REUSABLE:
+            blocked.append({"id": row["id"], "native_status": status, "raw_exit_code": code})
+            continue
         if row.get("duration_seconds") is None:
             raise ValueError("terminal observation without duration for " + row["id"])
-        results.append({"id": row["id"], "status": VALIDATED[code]})
+        results.append({"id": row["id"], "status": status})
     return {"fingerprint": fingerprint, "results": sorted(results, key=lambda x: x["id"]),
+            "blocked": sorted(blocked, key=lambda x: x["id"]),
             "scientific_acceptance": "NOT_ADJUDICATED"}
 
 
@@ -49,8 +63,17 @@ def self_test():
     completed = {"native_rows": [rows["native_rows"][0],
         {"id": "b", "raw_exit_code": 0, "duration_seconds": 0.02}]}
     assert receipt(manifest, completed, ["b"])["results"] == [{"id": "b", "status": "survived"}]
+    interrupted = {"native_rows": [{"id": "a", "raw_exit_code": 2, "duration_seconds": 0.01}, completed["native_rows"][1]]}
+    assert receipt(manifest, interrupted, ["a"])["blocked"] == [{"id": "a", "native_status": "interrupted", "raw_exit_code": 2}]
+    for code, status in [(3, "killed"), (33, "no_tests"), (36, "timeout"), (-11, "segfault"), (37, "caught_by_type_check")]:
+        sample = {"native_rows": [{"id": "a", "raw_exit_code": code, "duration_seconds": 0.01}, completed["native_rows"][1]]}
+        result = receipt(manifest, sample, ["a"])
+        if status == "killed":
+            assert result["results"] == [{"id": "a", "status": "killed"}]
+        else:
+            assert result["results"] == [] and result["blocked"][0]["native_status"] == status
     broken = [
-        (manifest, {"native_rows": [{"id": "a", "raw_exit_code": 2, "duration_seconds": 0.01}, completed["native_rows"][1]]}, ["a"]),
+        (manifest, {"native_rows": [{"id": "a", "raw_exit_code": 999, "duration_seconds": 0.01}, completed["native_rows"][1]]}, ["a"]),
         (manifest, {"native_rows": [completed["native_rows"][0]]}, ["a"]),
         (manifest, {"native_rows": [completed["native_rows"][0], completed["native_rows"][0]]}, ["a"]),
         (manifest, completed, ["a", "a"]),
