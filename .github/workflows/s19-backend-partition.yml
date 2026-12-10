@@ -8,6 +8,9 @@ on:
       partition:
         required: true
         type: string
+      mutation_minutes:
+        default: 85
+        type: number
 permissions:
   contents: read
 jobs:
@@ -17,6 +20,7 @@ jobs:
     env:
       CORS_ORIGINS: http://localhost:5173
       PARTITION: ${{ inputs.partition }}
+      MUTATION_MINUTES: ${{ inputs.mutation_minutes }}
     steps:
       - name: Set evidence directory
         run: echo "RECEIPT=$RUNNER_TEMP/s19-receipt" >> "$GITHUB_ENV"
@@ -73,8 +77,9 @@ jobs:
         working-directory: target/backend
         run: |
           mapfile -t selected < "$RECEIPT/selected.txt"
+          [[ "$MUTATION_MINUTES" =~ ^[1-9][0-9]*$ ]]
           set +e
-          timeout --signal=TERM --kill-after=20s 85m mutmut run --max-children 4 "${selected[@]}" > "$RECEIPT/mutmut.log" 2>&1
+          timeout --signal=TERM --kill-after=20s "${MUTATION_MINUTES}m" mutmut run --max-children 4 "${selected[@]}" > "$RECEIPT/mutmut.log" 2>&1
           status=$?
           echo "$status" > "$RECEIPT/exit-code.txt"
           tail -15 "$RECEIPT/mutmut.log"
