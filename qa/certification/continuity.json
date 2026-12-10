@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": 699,
+  "revision": 700,
   "repository": "c2melendez/precision-lab-plus",
   "canonical_branch": "qa/syntax-audit-in625-a1",
   "technical_baseline_sha": "fe90cd2729a09fabfe7a2d5a22223902b20cd496",
@@ -34,7 +34,7 @@
   "next_action": {
     "id": "SCI-AUDIT-MANDATE-V1-3-IMPLEMENTATION",
     "status": "IN_PROGRESS",
-    "action": "Plus S19 PR86: el mutante 15 sigue sin recibo de campaña. Su ejecución nativa 48557805286 verificó checkout, configuración e inventario de 6414, utilizó la selección completa y se interrumpió por señal de apagado del runner (143) antes de exportar. Mantener 6410/6414, con 6387 terminales, 23 en cuarentena y cuatro sin recibo. Investigar la interrupción del runner y justificar un cambio de infraestructura o una forma de preservar evidencia que conserve la selección nativa y evite intervención en el mutante antes de otro intento. Incorporar únicamente un recibo terminal verificado y sin duplicados. Los tres casos OOM permanecen diagnósticos. Lite conserva adjudicación LER/TR324, EV-D-01 candidato, S25 y SG28/DIST abiertos y certificación global OPEN."
+    "action": "Plus S19 PR86: el mutante 15 continúa sin recibo terminal de campaña. El reintento nativo 48567170775 conservó la selección completa y usó un servicio independiente sin monitor de memoria. El servicio terminó oom-kill durante ejecución mutada a 14.9 GiB de RAM y 2.9 GiB de swap; solo existe exportación parcial. Mantener 6410/6414, con 6387 terminales, 23 en cuarentena y cuatro sin recibo. Cotejar el consumo y la variación de orden del mutante 15 frente al resultado diagnóstico bajo perfil acotado antes de proponer una recuperación con equivalencia comprobada. No relanzar sin cambio material ni promover OOM o el resultado diagnóstico. Lite conserva adjudicación LER/TR324; EV-D-01 candidato, S25 y SG28/DIST abiertos y certificación global OPEN."
   },
   "blockers": [
     {
@@ -77,7 +77,7 @@
     "qa/certification/GLOBAL_CERTIFICATION_DASHBOARD.md",
     "qa/certification/BATCH_80_01.md"
   ],
-  "updated_utc": "2026-12-10T13:41:33Z",
+  "updated_utc": "2026-12-10T14:27:51Z",
   "evidence": {
     "cumulative": {
       "gate": "cumulative",
@@ -4279,6 +4279,43 @@
       "step_exit": 143,
       "shutdown_signal": true,
       "terminal_receipt": null,
+      "accounted": 6410,
+      "terminal": 6387,
+      "quarantined": 23,
+      "missing": 4,
+      "net_new_scientific_pass": 0
+    },
+    "sci_s19_pr86_mutant_15_native_service_20261210": {
+      "authority": "NATIVE_RECOVERY_OOM_NO_TERMINAL_RECEIPT",
+      "checkout": "736ed9195603bef530c46188cc1adb840a421f09",
+      "run": 48567170775,
+      "attempt": 1,
+      "job": 149225179698,
+      "workflow_head": "9b6c066b94f570513c285c28b3a1b2be666436d4",
+      "selection": "NATIVE_CAMPAIGN_FULL",
+      "supervisor": "systemd service",
+      "monitor_intervention": false,
+      "additional_memory_limit": false,
+      "inventory": 6414,
+      "partition": "recover-15",
+      "service_result": "oom-kill",
+      "service_signal": "TERM",
+      "peak_memory_gib": 14.9,
+      "peak_swap_gib": 2.9,
+      "terminal_receipt": null,
+      "artifacts": [
+        {
+          "id": 16416365808,
+          "name": "s19-backend-manifest",
+          "digest": "sha256:844a849d767ec6a5dc4aa2d906491a0664b87cb3d8f24d2da0aa99b9f3cf9359"
+        },
+        {
+          "id": 16414888236,
+          "name": "s19-receipt-48567170775-1-recover-15",
+          "digest": "sha256:7efa30fe5697174e3f088f994e1d35d625db111c710cb7e51a03144266a43ae2"
+        }
+      ],
+      "previous_reconciliation_artifact": 16402749682,
       "accounted": 6410,
       "terminal": 6387,
       "quarantined": 23,
