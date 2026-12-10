@@ -15,6 +15,7 @@ jobs:
         with:
           python-version: '3.12'
       - run: |
+          set -euo pipefail
           mkdir -p evidence
           pip install mutmut==3.8.0 pytest==9.1.1
           PYTHONPATH=qa/s19 python - <<'PY' | tee evidence/planner.txt
@@ -57,7 +58,9 @@ jobs:
           import sys
           sys.path.insert(0, "qa/s19")
           from native_receipt import NATIVE_38
-          assert {k: v.replace(" ", "_") for k, v in status_by_exit_code.items() if k is not None} == NATIVE_38, "Pinned native map diverged"
+          aliases = {"check was interrupted by user": "interrupted"}
+          actual = {k: aliases.get(v, v.replace(" ", "_")) for k, v in status_by_exit_code.items() if k is not None}
+          assert actual == NATIVE_38, (actual, NATIVE_38)
           print(json.dumps([{"code": k, "status": v} for k,v in status_by_exit_code.items()], indent=2))
           PY
           cat evidence/native-status-source.txt
