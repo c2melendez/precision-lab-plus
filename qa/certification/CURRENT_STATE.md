@@ -1,3 +1,13 @@
+## SCI 2026-12-10 UTC — recuperación nativa del mutante 15 interrumpida
+
+La [corrida 48557805286](https://github.com/c2melendez/precision-lab-plus/actions/runs/48557805286), intento 1, creó el manifiesto de recuperación ZIP 16410774265 con la huella original, el checkout `736ed9195603bef530c46188cc1adb840a421f09` y una sola identidad seleccionada. Se verificaron el SHA-256/CRC del manifiesto, las identidades exactas de la campaña y la reconciliación anterior ZIP 16402749682. El job 149191840883 verificó el entorno y los 6414 mutantes. Ejecutó el worker de campaña con Mutmut 3.8.0, cuatro archivos de prueba según la selección configurada, sin filtro por caso ni monitor RSS.
+
+El paso nativo recibió señal de apagado del runner tras 168 s y terminó con código 143. GitHub marcó omitidas la extracción y la publicación del recibo; la consulta de artefactos devolvió solo el manifiesto. El estado del workflow seguía en curso al corte del registro, aunque el paso de Mutmut ya había fallado. El incidente no aporta un resultado para el mutante 15.
+
+Se conserva el total previo de 6410/6414, con 3620 killed, 2767 survived, 23 en cuarentena y cuatro sin recibo. El killed observado bajo el perfil diagnóstico anterior conserva ese alcance. 0 PASS nuevos.
+
+**Siguiente acción.** Plus S19 PR86: el mutante 15 sigue sin recibo de campaña. Su ejecución nativa 48557805286 verificó checkout, configuración e inventario de 6414, utilizó la selección completa y se interrumpió por señal de apagado del runner (143) antes de exportar. Mantener 6410/6414, con 6387 terminales, 23 en cuarentena y cuatro sin recibo. Investigar la interrupción del runner y justificar un cambio de infraestructura o una forma de preservar evidencia que conserve la selección nativa y evite intervención en el mutante antes de otro intento. Incorporar únicamente un recibo terminal verificado y sin duplicados. Los tres casos OOM permanecen diagnósticos. Lite conserva adjudicación LER/TR324, EV-D-01 candidato, S25 y SG28/DIST abiertos y certificación global OPEN.
+
 ## SCI 2026-12-10 UTC — pares aislados S19 Plus, PR #86
 
 Se comprobó el checkout `736ed9195603bef530c46188cc1adb840a421f09`, entorno, configuración, los 6414 IDs y las huellas de generación. La corrida aisló una llamada nativa a un caso de `tests/test_parsing.py::test_s19_sqrt_literal_token_oracles` por job. Los seis controles sin mutación pasaron el mismo caso. Los seis pares mutados superaron el límite diagnóstico de 512 MiB en dos muestras de la misma llamada y exportaron código nativo −9, sin OOM del kernel.

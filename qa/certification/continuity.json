@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": 698,
+  "revision": 699,
   "repository": "c2melendez/precision-lab-plus",
   "canonical_branch": "qa/syntax-audit-in625-a1",
   "technical_baseline_sha": "fe90cd2729a09fabfe7a2d5a22223902b20cd496",
@@ -34,7 +34,7 @@
   "next_action": {
     "id": "SCI-AUDIT-MANDATE-V1-3-IMPLEMENTATION",
     "status": "IN_PROGRESS",
-    "action": "Plus S19 PR86: los seis pares aislados de 10/72/91 reprodujeron el corte diagnóstico RSS con control limpio y signo −9. Conservarlos como evidencia de recursos; el contrato vigente no permite convertir ese corte externo en killed o timeout de campaña. Recuperar ahora el mutante 15 con la selección nativa completa y la configuración de campaña, sin filtro de caso ni monitor que intervenga. Verificar inventario, origen, test y equivalencia; reconciliar únicamente si existe recibo terminal revisado. Mantener los tres OOM en diagnóstico y preservar EV-D-01 candidato, S25 y SG28/DIST abiertos. Lite sigue con la adjudicación LER/TR324 bajo autoridad local."
+    "action": "Plus S19 PR86: el mutante 15 sigue sin recibo de campaña. Su ejecución nativa 48557805286 verificó checkout, configuración e inventario de 6414, utilizó la selección completa y se interrumpió por señal de apagado del runner (143) antes de exportar. Mantener 6410/6414, con 6387 terminales, 23 en cuarentena y cuatro sin recibo. Investigar la interrupción del runner y justificar un cambio de infraestructura o una forma de preservar evidencia que conserve la selección nativa y evite intervención en el mutante antes de otro intento. Incorporar únicamente un recibo terminal verificado y sin duplicados. Los tres casos OOM permanecen diagnósticos. Lite conserva adjudicación LER/TR324, EV-D-01 candidato, S25 y SG28/DIST abiertos y certificación global OPEN."
   },
   "blockers": [
     {
@@ -77,7 +77,7 @@
     "qa/certification/GLOBAL_CERTIFICATION_DASHBOARD.md",
     "qa/certification/BATCH_80_01.md"
   ],
-  "updated_utc": "2026-12-10T13:29:45Z",
+  "updated_utc": "2026-12-10T13:41:33Z",
   "evidence": {
     "cumulative": {
       "gate": "cumulative",
@@ -4260,6 +4260,29 @@
           "digest": "sha256:7109dfe25765e3f2b6304715521e405a673b3aa0b39d8c38aa27814ec4dec57f"
         }
       ],
+      "net_new_scientific_pass": 0
+    },
+    "sci_s19_pr86_mutant_15_native_recovery_20261210": {
+      "authority": "NATIVE_RECOVERY_ATTEMPT_NO_TERMINAL_RECEIPT",
+      "checkout": "736ed9195603bef530c46188cc1adb840a421f09",
+      "run": 48557805286,
+      "attempt": 1,
+      "job": 149191840883,
+      "workflow_head": "4a8ea574abd5ee067896d9fbfa69df4941f170aa",
+      "selection": "NATIVE_CAMPAIGN_FULL",
+      "monitor_intervention": false,
+      "inventory": 6414,
+      "partition": "recover-15",
+      "manifest_artifact": 16410774265,
+      "manifest_digest": "sha256:de4ae076a9ed4730bd5bc27f436e7cab9f6b4bbd89d954b9982eb07126b69139",
+      "previous_reconciliation_artifact": 16402749682,
+      "step_exit": 143,
+      "shutdown_signal": true,
+      "terminal_receipt": null,
+      "accounted": 6410,
+      "terminal": 6387,
+      "quarantined": 23,
+      "missing": 4,
       "net_new_scientific_pass": 0
     }
   },
