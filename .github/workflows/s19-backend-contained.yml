@@ -1,0 +1,106 @@
+name: S19 contain residual PR 86 backend worker processes
+on:
+  push:
+    branches: [sci/s19-pr86-residual-20261210]
+    paths: ['.github/workflows/s19-backend-contained.yml']
+permissions:
+  actions: read
+  contents: read
+concurrency:
+  group: s19-plus-backend-736ed919
+  cancel-in-progress: false
+env:
+  SOURCE_RUN: '48532250269'
+  SOURCE_HEAD: 11bef62cd4abc5773725a74c5a8d3649c5e14d3f
+jobs:
+  plan:
+    if: github.run_attempt == 1
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    outputs:
+      partitions: ${{ steps.plan.outputs.partitions }}
+      selected: ${{ steps.plan.outputs.selected }}
+      target: ${{ steps.plan.outputs.target }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Verify prior recovery has finished
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$SOURCE_RUN" > source-run.json
+          jq -e --arg head "$SOURCE_HEAD" '.status == "completed" and .run_attempt == 1 and .head_sha == $head' source-run.json
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: ${{ env.SOURCE_RUN }}
+          name: s19-backend-manifest
+          path: source-manifest
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: ${{ env.SOURCE_RUN }}
+          pattern: s19-receipt-48532250269-1-*
+          path: source-receipts
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: ${{ env.SOURCE_RUN }}
+          name: s19-backend-tail-reconciliation
+          path: source-report
+      - name: Plan only missing identities from verified native receipts
+        id: plan
+        run: |
+          mkdir result
+          groups="$(python qa/s19/backend_contained.py source-manifest/manifest.json source-receipts source-report/backend-residual-report.json result/manifest.json)"
+          echo "partitions=$groups" >> "$GITHUB_OUTPUT"
+          echo "selected=$(jq -r .recovery.selected result/manifest.json)" >> "$GITHUB_OUTPUT"
+          echo "target=$(jq -r .provenance.checkout result/manifest.json)" >> "$GITHUB_OUTPUT"
+          jq '.recovery | del(.source_quarantined)' result/manifest.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: s19-backend-manifest
+          path: result/manifest.json
+          if-no-files-found: error
+          retention-days: 90
+  recover:
+    needs: plan
+    if: needs.plan.outputs.selected != '0'
+    strategy:
+      fail-fast: false
+      max-parallel: 20
+      matrix:
+        part: ${{ fromJSON(needs.plan.outputs.partitions || '[]') }}
+    uses: ./.github/workflows/s19-backend-partition.yml
+    with:
+      target: ${{ needs.plan.outputs.target }}
+      partition: ${{ matrix.part }}
+      mutation_minutes: 5
+      contain_processes: true
+  reconcile:
+    needs: [plan, recover]
+    if: always() && needs.plan.result == 'success' && needs.plan.outputs.selected != '0'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: s19-backend-manifest
+          path: manifest
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: s19-receipt-*
+          path: receipts
+      - name: Reconcile the original and residual observations
+        run: python qa/s19/backend_residual.py reconcile manifest/manifest.json receipts "$GITHUB_RUN_ID" "$GITHUB_RUN_ATTEMPT" backend-residual-report.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: s19-backend-contained-reconciliation
+          path: backend-residual-report.json
+          if-no-files-found: error
+          retention-days: 90

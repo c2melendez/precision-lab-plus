@@ -2,6 +2,9 @@ name: S19 exact backend partition
 on:
   workflow_call:
     inputs:
+      contain_processes:
+        default: false
+        type: boolean
       target:
         required: true
         type: string
@@ -20,6 +23,7 @@ jobs:
     env:
       CORS_ORIGINS: http://localhost:5173
       PARTITION: ${{ inputs.partition }}
+      CONTAIN_PROCESSES: ${{ inputs.contain_processes }}
       MUTATION_MINUTES: ${{ inputs.mutation_minutes }}
     steps:
       - name: Set evidence directory
@@ -78,8 +82,18 @@ jobs:
         run: |
           mapfile -t selected < "$RECEIPT/selected.txt"
           [[ "$MUTATION_MINUTES" =~ ^[1-9][0-9]*$ ]]
+          command=(mutmut run --max-children 4 "${selected[@]}")
+          if [ "$CONTAIN_PROCESSES" = true ]; then
+            # Preserve the pinned runtime and let the backend process see only its own PID namespace.
+            # Mutmut and pytest run at the original UID/GID with privilege escalation disabled.
+            command=(sudo unshare --pid --fork --mount-proc --kill-child
+              setpriv --reuid "$(id -u)" --regid "$(id -g)" --init-groups --no-new-privs
+              env "PATH=$PATH" "HOME=$HOME" "CORS_ORIGINS=$CORS_ORIGINS"
+              "$(command -v mutmut)" run --max-children 4 "${selected[@]}")
+            echo isolated > "$RECEIPT/pid-mode.txt"
+          fi
           set +e
-          timeout --signal=TERM --kill-after=20s "${MUTATION_MINUTES}m" mutmut run --max-children 4 "${selected[@]}" > "$RECEIPT/mutmut.log" 2>&1
+          timeout --signal=TERM --kill-after=20s "${MUTATION_MINUTES}m" "${command[@]}" > "$RECEIPT/mutmut.log" 2>&1
           status=$?
           echo "$status" > "$RECEIPT/exit-code.txt"
           tail -15 "$RECEIPT/mutmut.log"
