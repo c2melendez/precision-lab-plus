@@ -1,3 +1,22 @@
+## SCI 2026-12-10 UTC — pares aislados S19 Plus, PR #86
+
+Se comprobó el checkout `736ed9195603bef530c46188cc1adb840a421f09`, entorno, configuración, los 6414 IDs y las huellas de generación. La corrida aisló una llamada nativa a un caso de `tests/test_parsing.py::test_s19_sqrt_literal_token_oracles` por job. Los seis controles sin mutación pasaron el mismo caso. Los seis pares mutados superaron el límite diagnóstico de 512 MiB en dos muestras de la misma llamada y exportaron código nativo −9, sin OOM del kernel.
+
+| Mutante | Caso aislado | RSS al corte, MiB |
+| --- | --- | --- |
+| 10 | prefix-suffix | 570 |
+| 10 | ordinary | 570 |
+| 72 | multidigit | 580 |
+| 72 | decimal-zero | 584 |
+| 91 | alphanumeric | 555 |
+| 91 | underscore-inside | 587 |
+
+El consumo se reproduce tanto en los casos del OOM previo como en los casos de corte temprano, sin depender del orden de ejecución de los casos de la familia. Se verificaron por SHA-256 y CRC los doce ZIP de la [corrida 48555755372](https://github.com/c2melendez/precision-lab-plus/actions/runs/48555755372) y se cotejaron el JUnit limpio, la llamada mutada y la identidad en el resultado nativo de cada job.
+
+El baseline S19 fija una selección backend más amplia. El adaptador de recibos solo admite reutilización de killed/survived nativos y deja el código −9 en cuarentena. Este corte del monitor permanece separado de timeout nativo, killed y OOM del kernel. La campaña conserva 6410/6414 observaciones, S19 sigue en diagnóstico y 0 PASS científicos nuevos.
+
+**Siguiente acción.** Plus S19 PR86: los seis pares aislados de 10/72/91 reprodujeron el corte diagnóstico RSS con control limpio y signo −9. Conservarlos como evidencia de recursos; el contrato vigente no permite convertir ese corte externo en killed o timeout de campaña. Recuperar ahora el mutante 15 con la selección nativa completa y la configuración de campaña, sin filtro de caso ni monitor que intervenga. Verificar inventario, origen, test y equivalencia; reconciliar únicamente si existe recibo terminal revisado. Mantener los tres OOM en diagnóstico y preservar EV-D-01 candidato, S25 y SG28/DIST abiertos. Lite sigue con la adjudicación LER/TR324 bajo autoridad local.
+
 ## SCI 2026-12-10 UTC — monitor de recursos por caso en S19 Plus
 
 Checkout `736ed9195603bef530c46188cc1adb840a421f09`, misma configuración, entorno, inventario de 6414 IDs exactos, hashes de generación y una identidad por invocación de Mutmut. El monitor externo exige dos muestras consecutivas de RSS de al menos 512 MiB en la misma llamada y verifica el cgroup del trabajador antes de señalizar su PID mediante pidfd. El cgroup conserva el límite de 3 GiB como respaldo. Se guardaron trazas, señal y código nativo por separado.

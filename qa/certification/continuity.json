@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": 697,
+  "revision": 698,
   "repository": "c2melendez/precision-lab-plus",
   "canonical_branch": "qa/syntax-audit-in625-a1",
   "technical_baseline_sha": "fe90cd2729a09fabfe7a2d5a22223902b20cd496",
@@ -34,7 +34,7 @@
   "next_action": {
     "id": "SCI-AUDIT-MANDATE-V1-3-IMPLEMENTATION",
     "status": "IN_PROGRESS",
-    "action": "Plus S19 PR86: el monitor de RSS por llamada de pytest quedó validado como diagnóstico. Los tres cortes a 512 MiB se registraron aparte de SIGKILL nativo, OOM, timeout y killed; el testigo 36 conservó killed. La secuencia observada de casos cambió frente a la corrida OOM, así que la equivalencia científica y la adjudicación siguen pendientes. Aislar cada par mutante/caso con selección nativa exacta, orden explícito y control sin mutación, verificar si se reproduce el consumo en los casos históricos y en los nuevos, y cotejar si el contrato permite atribuirles un estado terminal. Mantener 6410/6414 observaciones de campaña, EV-D-01 candidato, S25 y SG28/DIST abiertos. Lite continúa con adjudicación LER/TR324 bajo autoridad local."
+    "action": "Plus S19 PR86: los seis pares aislados de 10/72/91 reprodujeron el corte diagnóstico RSS con control limpio y signo −9. Conservarlos como evidencia de recursos; el contrato vigente no permite convertir ese corte externo en killed o timeout de campaña. Recuperar ahora el mutante 15 con la selección nativa completa y la configuración de campaña, sin filtro de caso ni monitor que intervenga. Verificar inventario, origen, test y equivalencia; reconciliar únicamente si existe recibo terminal revisado. Mantener los tres OOM en diagnóstico y preservar EV-D-01 candidato, S25 y SG28/DIST abiertos. Lite sigue con la adjudicación LER/TR324 bajo autoridad local."
   },
   "blockers": [
     {
@@ -77,7 +77,7 @@
     "qa/certification/GLOBAL_CERTIFICATION_DASHBOARD.md",
     "qa/certification/BATCH_80_01.md"
   ],
-  "updated_utc": "2026-12-10T13:05:17Z",
+  "updated_utc": "2026-12-10T13:29:45Z",
   "evidence": {
     "cumulative": {
       "gate": "cumulative",
@@ -4026,6 +4026,238 @@
           "id": 16406224831,
           "name": "s19-budget-generation-72",
           "digest": "sha256:5332f329123cff5388664af5bf9c293e6c674603ff91b9896a0c741f945bd6a7"
+        }
+      ],
+      "net_new_scientific_pass": 0
+    },
+    "sci_s19_pr86_isolated_case_pairs_20261210": {
+      "authority": "DIAGNOSTIC_ONLY_NO_CAMPAIGN_ADJUDICATION",
+      "checkout": "736ed9195603bef530c46188cc1adb840a421f09",
+      "run": 48555755372,
+      "attempt": 1,
+      "instrument": "74786a72621f992e9bc4e36fa9f5913680a1f268",
+      "inventory": 6414,
+      "verified_pairs": 6,
+      "verified_clean_controls": 6,
+      "rss_budget_mib": 512,
+      "results": {
+        "10-prefix-suffix": {
+          "mutant": "app.services.parsing.x__expand_sqrt_tokens__mutmut_10",
+          "native_exit_code": -9,
+          "diagnostic_disposition": "diagnostic_rss_cutoff",
+          "sample_count": 9,
+          "checkpoint_count": 3,
+          "rss_peak_kib": 583716,
+          "cutoff": {
+            "event": "start",
+            "time": "2026-12-10T13:26:14.571510+00:00",
+            "rss_peak_kib": 171848,
+            "nodeid": "tests/test_parsing.py::test_s19_sqrt_literal_token_oracles[prefix-suffix]",
+            "phase": "call",
+            "pid": 3122,
+            "mutant": "app.services.parsing.x__expand_sqrt_tokens__mutmut_10",
+            "sampled_at_ns": 1796909176239421700,
+            "rss_kib": 583716,
+            "limit_kib": 524288,
+            "signal": "SIGKILL"
+          },
+          "kernel_oom": false,
+          "campaign_acceptance": "NOT_ADJUDICATED",
+          "selected_nodeid": "tests/test_parsing.py::test_s19_sqrt_literal_token_oracles[prefix-suffix]",
+          "selected_call_count": 1,
+          "clean_control": "PASS"
+        },
+        "10-ordinary": {
+          "mutant": "app.services.parsing.x__expand_sqrt_tokens__mutmut_10",
+          "native_exit_code": -9,
+          "diagnostic_disposition": "diagnostic_rss_cutoff",
+          "sample_count": 10,
+          "checkpoint_count": 3,
+          "rss_peak_kib": 584140,
+          "cutoff": {
+            "event": "start",
+            "time": "2026-12-10T13:26:39.126489+00:00",
+            "rss_peak_kib": 172180,
+            "nodeid": "tests/test_parsing.py::test_s19_sqrt_literal_token_oracles[ordinary]",
+            "phase": "call",
+            "pid": 3052,
+            "mutant": "app.services.parsing.x__expand_sqrt_tokens__mutmut_10",
+            "sampled_at_ns": 1796909201122607900,
+            "rss_kib": 584140,
+            "limit_kib": 524288,
+            "signal": "SIGKILL"
+          },
+          "kernel_oom": false,
+          "campaign_acceptance": "NOT_ADJUDICATED",
+          "selected_nodeid": "tests/test_parsing.py::test_s19_sqrt_literal_token_oracles[ordinary]",
+          "selected_call_count": 1,
+          "clean_control": "PASS"
+        },
+        "72-multidigit": {
+          "mutant": "app.services.parsing.x__expand_sqrt_tokens__mutmut_72",
+          "native_exit_code": -9,
+          "diagnostic_disposition": "diagnostic_rss_cutoff",
+          "sample_count": 11,
+          "checkpoint_count": 3,
+          "rss_peak_kib": 594272,
+          "cutoff": {
+            "event": "start",
+            "time": "2026-12-10T13:26:12.854240+00:00",
+            "rss_peak_kib": 171936,
+            "nodeid": "tests/test_parsing.py::test_s19_sqrt_literal_token_oracles[multidigit]",
+            "phase": "call",
+            "pid": 3123,
+            "mutant": "app.services.parsing.x__expand_sqrt_tokens__mutmut_72",
+            "sampled_at_ns": 1796909174955806000,
+            "rss_kib": 594272,
+            "limit_kib": 524288,
+            "signal": "SIGKILL"
+          },
+          "kernel_oom": false,
+          "campaign_acceptance": "NOT_ADJUDICATED",
+          "selected_nodeid": "tests/test_parsing.py::test_s19_sqrt_literal_token_oracles[multidigit]",
+          "selected_call_count": 1,
+          "clean_control": "PASS"
+        },
+        "72-decimal-zero": {
+          "mutant": "app.services.parsing.x__expand_sqrt_tokens__mutmut_72",
+          "native_exit_code": -9,
+          "diagnostic_disposition": "diagnostic_rss_cutoff",
+          "sample_count": 11,
+          "checkpoint_count": 3,
+          "rss_peak_kib": 597928,
+          "cutoff": {
+            "event": "start",
+            "time": "2026-12-10T13:26:08.331531+00:00",
+            "rss_peak_kib": 171848,
+            "nodeid": "tests/test_parsing.py::test_s19_sqrt_literal_token_oracles[decimal-zero]",
+            "phase": "call",
+            "pid": 3131,
+            "mutant": "app.services.parsing.x__expand_sqrt_tokens__mutmut_72",
+            "sampled_at_ns": 1796909170521224400,
+            "rss_kib": 597928,
+            "limit_kib": 524288,
+            "signal": "SIGKILL"
+          },
+          "kernel_oom": false,
+          "campaign_acceptance": "NOT_ADJUDICATED",
+          "selected_nodeid": "tests/test_parsing.py::test_s19_sqrt_literal_token_oracles[decimal-zero]",
+          "selected_call_count": 1,
+          "clean_control": "PASS"
+        },
+        "91-alphanumeric": {
+          "mutant": "app.services.parsing.x__expand_sqrt_tokens__mutmut_91",
+          "native_exit_code": -9,
+          "diagnostic_disposition": "diagnostic_rss_cutoff",
+          "sample_count": 10,
+          "checkpoint_count": 3,
+          "rss_peak_kib": 568724,
+          "cutoff": {
+            "event": "start",
+            "time": "2026-12-10T13:26:12.923554+00:00",
+            "rss_peak_kib": 172016,
+            "nodeid": "tests/test_parsing.py::test_s19_sqrt_literal_token_oracles[alphanumeric]",
+            "phase": "call",
+            "pid": 3126,
+            "mutant": "app.services.parsing.x__expand_sqrt_tokens__mutmut_91",
+            "sampled_at_ns": 1796909174871178000,
+            "rss_kib": 568724,
+            "limit_kib": 524288,
+            "signal": "SIGKILL"
+          },
+          "kernel_oom": false,
+          "campaign_acceptance": "NOT_ADJUDICATED",
+          "selected_nodeid": "tests/test_parsing.py::test_s19_sqrt_literal_token_oracles[alphanumeric]",
+          "selected_call_count": 1,
+          "clean_control": "PASS"
+        },
+        "91-underscore-inside": {
+          "mutant": "app.services.parsing.x__expand_sqrt_tokens__mutmut_91",
+          "native_exit_code": -9,
+          "diagnostic_disposition": "diagnostic_rss_cutoff",
+          "sample_count": 11,
+          "checkpoint_count": 3,
+          "rss_peak_kib": 600848,
+          "cutoff": {
+            "event": "start",
+            "time": "2026-12-10T13:28:54.102719+00:00",
+            "rss_peak_kib": 171892,
+            "nodeid": "tests/test_parsing.py::test_s19_sqrt_literal_token_oracles[underscore-inside]",
+            "phase": "call",
+            "pid": 3144,
+            "mutant": "app.services.parsing.x__expand_sqrt_tokens__mutmut_91",
+            "sampled_at_ns": 1796909336292220200,
+            "rss_kib": 600848,
+            "limit_kib": 524288,
+            "signal": "SIGKILL"
+          },
+          "kernel_oom": false,
+          "campaign_acceptance": "NOT_ADJUDICATED",
+          "selected_nodeid": "tests/test_parsing.py::test_s19_sqrt_literal_token_oracles[underscore-inside]",
+          "selected_call_count": 1,
+          "clean_control": "PASS"
+        }
+      },
+      "artifacts": [
+        {
+          "id": 16411106353,
+          "name": "s19-pair-execution-10-prefix-suffix",
+          "digest": "sha256:5fd4fca2610479af85bee5901496a735ed0ba857fe49cb3c7ca81593729e51b2"
+        },
+        {
+          "id": 16411101304,
+          "name": "s19-pair-execution-72-decimal-zero",
+          "digest": "sha256:b1f09a209615cdd582c219bb4fdd7785e369d87c8b733077e8ccfb4c734a3d08"
+        },
+        {
+          "id": 16410906733,
+          "name": "s19-pair-execution-72-multidigit",
+          "digest": "sha256:46f09c1091b51a86d797e1e80ff547deb6b7dd3976ece69254a67e7b0972d0e6"
+        },
+        {
+          "id": 16410817230,
+          "name": "s19-pair-execution-10-ordinary",
+          "digest": "sha256:739f132d5abb56a2e119c9a5325ce34ecdf37e1636f714119a6c760a150c4cc7"
+        },
+        {
+          "id": 16410707284,
+          "name": "s19-pair-generation-10-prefix-suffix",
+          "digest": "sha256:d8e3a7d8eb896e05b80a06dc692ea51a10a09f32559048a8d7272e9bbdd3a77b"
+        },
+        {
+          "id": 16410697401,
+          "name": "s19-pair-generation-91-alphanumeric",
+          "digest": "sha256:84c224383520d644f1e713d9d8625f75268e25a9bf9e477c1d37c5ad8fd46fbc"
+        },
+        {
+          "id": 16410692310,
+          "name": "s19-pair-generation-72-multidigit",
+          "digest": "sha256:04df7e2c3c9501e34591ddb41deb5af3da476b38848443bed667baba9ad97d9e"
+        },
+        {
+          "id": 16409918844,
+          "name": "s19-pair-generation-91-underscore-inside",
+          "digest": "sha256:5fc05d91af109fa510e31dc07018e3ed043b9f67b0c0808d1a1540e696956880"
+        },
+        {
+          "id": 16409658503,
+          "name": "s19-pair-generation-72-decimal-zero",
+          "digest": "sha256:d475a06b0ef17e4f03c69445f11805bb8d4dca008f4dfc4cee1b74cd814648cc"
+        },
+        {
+          "id": 16409634053,
+          "name": "s19-pair-execution-91-underscore-inside",
+          "digest": "sha256:c5e85174d74cbe259c982fe280ad7da113de97eea044f3cf16dffcefc9666c29"
+        },
+        {
+          "id": 16409233945,
+          "name": "s19-pair-execution-91-alphanumeric",
+          "digest": "sha256:10388cc3e537e9381a01e34a8774fddc2633dfce32050202da6a8f6119e010f9"
+        },
+        {
+          "id": 16409094009,
+          "name": "s19-pair-generation-10-ordinary",
+          "digest": "sha256:7109dfe25765e3f2b6304715521e405a673b3aa0b39d8c38aa27814ec4dec57f"
         }
       ],
       "net_new_scientific_pass": 0
