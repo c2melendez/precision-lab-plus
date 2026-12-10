@@ -25,6 +25,11 @@ sudo systemd-run --unit="$unit" --wait --pipe \
     "$(command -v mutmut)" run --max-children 1 "$identity" \
     > "$evidence/run.log" 2>&1 &
 runner=$!
+watcher=""
+if [[ -n "${S19_CASE_BUDGET_SCRIPT:-}" ]]; then
+    python "$S19_CASE_BUDGET_SCRIPT" "$evidence" --mutant "$identity" --runner-pid "$runner" &
+    watcher=$!
+fi
 set +e
 while kill -0 "$runner" 2>/dev/null; do
     {
@@ -45,6 +50,7 @@ done
 wait "$runner"
 result=$?
 set -e
+if [[ -n "$watcher" ]]; then wait "$watcher"; fi
 echo "$result" > "$evidence/runner-exit.txt"
 sudo systemctl show "$unit" -p Result -p ExecMainCode -p ExecMainStatus -p MemoryPeak \
     > "$evidence/service-result.txt" || true
