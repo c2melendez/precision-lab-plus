@@ -1,0 +1,48 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+evidence=$1
+identity=$2
+unit="s19-native-diagnostic.service"
+export SYSTEMD_COLORS=0
+
+# A cgroup limit protects the hosted runner while preserving native discovery and tests.
+# The configured memory and time limits make this a diagnostic, not campaign evidence.
+sudo systemd-run --unit="$unit" --wait --pipe \
+    --uid="$(id -u)" --gid="$(id -g)" --working-directory="$PWD" \
+    --setenv="PATH=$PATH" --setenv="HOME=$HOME" \
+    --setenv="CORS_ORIGINS=$CORS_ORIGINS" --setenv=PYTHONUNBUFFERED=1 \
+    --property=MemoryAccounting=yes --property=MemoryMax=3G --property=MemorySwapMax=0 \
+    --property=OOMPolicy=continue --property=RuntimeMaxSec=185s \
+    --property=TimeoutStopSec=10s \
+    "$(command -v mutmut)" run --max-children 1 "$identity" \
+    > "$evidence/run.log" 2>&1 &
+runner=$!
+set +e
+while kill -0 "$runner" 2>/dev/null; do
+    {
+        date -u +%FT%TZ
+        systemctl show "$unit" -p MainPID -p ActiveState -p SubState -p MemoryCurrent -p MemoryPeak
+        group="$(systemctl show "$unit" -p ControlGroup --value)"
+        if [[ "$group" == /system.slice/s19-native-diagnostic.service ]]; then
+            for file in memory.current memory.peak memory.events; do
+                if [[ -r "/sys/fs/cgroup$group/$file" ]]; then
+                    printf '%s\n' "$file"
+                    cat "/sys/fs/cgroup$group/$file"
+                fi
+            done
+        fi
+    } >> "$evidence/resources.log" 2>&1
+    sleep 1
+done
+wait "$runner"
+result=$?
+set -e
+echo "$result" > "$evidence/runner-exit.txt"
+sudo systemctl show "$unit" -p Result -p ExecMainCode -p ExecMainStatus -p MemoryPeak \
+    > "$evidence/service-result.txt" || true
+sudo journalctl --dmesg --since "$(cat "$evidence/started.txt")" --no-pager \
+    | awk 'tolower($0) ~ /out of memory|oom.kill|killed process|s19-native/' \
+    > "$evidence/oom-journal.txt" || true
+tail -12 "$evidence/run.log"
+cat "$evidence/service-result.txt"

@@ -1,0 +1,110 @@
+name: S19 PR86 native resource diagnostic
+on:
+  push:
+    branches: [sci/s19-pr86-residual-20261210]
+    paths: ['.github/workflows/s19-backend-resource-diagnostic.yml']
+permissions:
+  contents: read
+concurrency:
+  group: s19-plus-backend-736ed919
+  cancel-in-progress: false
+jobs:
+  diagnose:
+    if: github.run_attempt == 1
+    runs-on: ubuntu-latest
+    timeout-minutes: 14
+    strategy:
+      fail-fast: false
+      max-parallel: 5
+      matrix:
+        index: [10, 15, 72, 91, 36]
+    env:
+      TARGET: 736ed9195603bef530c46188cc1adb840a421f09
+      MUTANT: app.services.parsing.x__expand_sqrt_tokens__mutmut_${{ matrix.index }}
+      CORS_ORIGINS: http://localhost:5173
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.TARGET }}
+          path: target
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12.16'
+      - name: Verify the pinned runtime and generate the exact native inventory
+        run: |
+          out="$RUNNER_TEMP/s19-diagnostics"
+          python -m pip install -r target/backend/requirements.txt -r target/backend/requirements-qa.txt mutmut==3.8.0
+          bash qa/s19/backend_campaign_identity.sh target "$out"
+          python - "$out" <<'PY'
+          import json
+          import sys
+          from pathlib import Path
+          path = Path(sys.argv[1]) / "provenance.json"
+          expected = {
+              "backend_tree": "b988f744937609324e7c0956691d71a67ebd87cd",
+              "checkout": "736ed9195603bef530c46188cc1adb840a421f09",
+              "config_sha256": "6d3508482095c06bfa7bb2bf7589a8e8565502d98f87cbbab26f7bc5af0e5f3d",
+              "environment_sha256": "a043184efabf70f08824354b6b129eb6bdf44523858548c7dbbeae8a23d37039",
+              "mutmut_version": "3.8.0",
+              "python_version": "Python 3.12.16",
+          }
+          if json.loads(path.read_text()) != expected:
+              raise SystemExit("Diagnostic runtime differs from the original campaign")
+          PY
+          bash qa/s19/backend_campaign_generate.sh "$GITHUB_WORKSPACE/target" "$GITHUB_WORKSPACE/qa/s19" "$out"
+          python - "$out" <<'PY'
+          import hashlib
+          import json
+          import os
+          import sys
+          from pathlib import Path
+          path = Path(sys.argv[1])
+          inventory = json.loads((path / "inventory.json").read_text())
+          ids = inventory["mutants"]
+          digest = hashlib.sha256(("\n".join(ids) + "\n").encode()).hexdigest()
+          if len(ids) != 6414 or digest != "3b64663c21a9a11fd34993ed68d08b5edfdda09b8b06c0f21d7b0b50df0ecd21":
+              raise SystemExit("Native inventory differs from the original campaign")
+          row, = [row for row in inventory["native_rows"] if row["id"] == os.environ["MUTANT"]]
+          if row["raw_exit_code"] is not None:
+              raise SystemExit("Expected a freshly generated identity")
+          (path / "target-before.json").write_text(json.dumps(row) + "\n")
+          PY
+          (
+            cd target/backend
+            mutmut show "$MUTANT" | sha256sum > "$out/native-mutation.sha256"
+          )
+      - name: Persist the generation checkpoint before executing the mutant
+        uses: actions/upload-artifact@v4
+        with:
+          name: s19-diagnostic-generation-${{ matrix.index }}
+          path: ${{ runner.temp }}/s19-diagnostics/
+          if-no-files-found: error
+      - name: Run native Mutmut under measured cgroup limits
+        working-directory: target/backend
+        run: |
+          out="$RUNNER_TEMP/s19-diagnostics"
+          date '+%Y-%m-%d %H:%M:%S' > "$out/started.txt"
+          bash "$GITHUB_WORKSPACE/qa/s19/diagnose_backend_resources.sh" "$out" "$MUTANT"
+          python "$GITHUB_WORKSPACE/qa/s19/export_native_inventory.py" mutants > "$out/native-after.json"
+          python - "$out" <<'PY'
+          import json
+          import os
+          import sys
+          from pathlib import Path
+          path = Path(sys.argv[1])
+          native = json.loads((path / "native-after.json").read_text())
+          row, = [row for row in native["native_rows"] if row["id"] == os.environ["MUTANT"]]
+          (path / "target-after.json").write_text(json.dumps(row) + "\n")
+          print(row)
+          PY
+      - name: Persist resource counters and native outcome
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: s19-diagnostic-execution-${{ matrix.index }}
+          path: ${{ runner.temp }}/s19-diagnostics/
+          if-no-files-found: error
