@@ -19,6 +19,7 @@ jobs:
       - name: Validate candidate components
         run: |
           python qa/s19/reconcile_partition_receipts.py --self-test
+          python qa/s19/native_receipt.py --self-test
           PYTHONPATH=qa/s19 python - <<'PY'
           from partition_manifest import plan
           from reconcile_partition_receipts import reconcile
@@ -105,6 +106,35 @@ jobs:
           assert x[killed] == y[killed] == 1
           assert x[survived] != y[survived]
           assert y[survived] == 0
+          PY
+          PYTHONPATH="$GITHUB_WORKSPACE/qa/s19" python - "$report" <<'PY'
+          import json, sys
+          from pathlib import Path
+          from partition_manifest import plan
+          from native_receipt import receipt
+          from reconcile_partition_receipts import reconcile
+          d = Path(sys.argv[1])
+          first = json.loads((d / "selection-first.json").read_text())
+          second = json.loads((d / "selection-second.json").read_text())
+          p = {"checkout":"fixture", "config_sha256":"fixture", "environment_sha256":"fixture", "mutmut_version":"3.8.0"}
+          manifest = plan(first["mutants"], p, 1)
+          first_ids, second_ids = manifest["partitions"]
+          a = receipt(manifest, first, first_ids)
+          b = receipt(manifest, second, second_ids)
+          assert reconcile(manifest, [a])["missing"] == second_ids
+          combined = reconcile(manifest, [a, b])
+          assert combined["complete"]
+          assert combined["counts"]["killed"] == 1
+          assert combined["counts"]["survived"] == 1
+          for name, item in (("manifest", manifest), ("receipt-a", a), ("receipt-b", b), ("reconciled", combined)):
+              (d / ("candidate-" + name + ".json")).write_text(json.dumps(item, indent=2))
+          for invalid in ([a,a], [dict(a, fingerprint="wrong"), b]):
+              try:
+                  reconcile(manifest, invalid)
+              except ValueError:
+                  continue
+              raise AssertionError("invalid receipts accepted")
+          print("S19 native partition receipts reconciled")
           PY
       - uses: actions/upload-artifact@v4
         if: always()
