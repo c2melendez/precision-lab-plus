@@ -1,1 +1,119 @@
-bmFtZTogUzE5IFBSODYgbXV0YW50IDE1IG9yZGVyIGFuZCByZXNvdXJjZSBjb21wYXJpc29uCm9uOgogIHB1c2g6CiAgICBicmFuY2hlczogW3NjaS9zMTktcHI4Ni0xNS1vcmRlci0yMDI2MTIxMF0KICAgIHBhdGhzOiBbJy5naXRodWIvd29ya2Zsb3dzL3MxOS1iYWNrZW5kLTE1LW9yZGVyLWRpYWdub3N0aWMueW1sJ10KcGVybWlzc2lvbnM6CiAgY29udGVudHM6IHJlYWQKY29uY3VycmVuY3k6CiAgZ3JvdXA6IHMxOS1wbHVzLWJhY2tlbmQtNzM2ZWQ5MTkKICBjYW5jZWwtaW4tcHJvZ3Jlc3M6IGZhbHNlCmpvYnM6CiAgZGlhZ25vc2U6CiAgICBpZjogZ2l0aHViLnJ1bl9hdHRlbXB0ID09IDEKICAgIHJ1bnMtb246IHVidW50dS1sYXRlc3QKICAgIHRpbWVvdXQtbWludXRlczogMTQKICAgIHN0cmF0ZWd5OgogICAgICBmYWlsLWZhc3Q6IGZhbHNlCiAgICAgIG1heC1wYXJhbGxlbDogNQogICAgICBtYXRyaXg6CiAgICAgICAgc2VlZDogWycwJywgJzEnXQogICAgICAgIGNoaWxkcmVuOiBbJzEnLCAnNCddCiAgICBlbnY6CiAgICAgIFRBUkdFVDogNzM2ZWQ5MTk1NjAzYmVmNTMwYzQ2MTg4Y2MxYWRiODQwYTQyMWYwOQogICAgICBNVVRBTlQ6IGFwcC5zZXJ2aWNlcy5wYXJzaW5nLnhfX2V4cGFuZF9zcXJ0X3Rva2Vuc19fbXV0bXV0XzE1CiAgICAgIFMxOV9ESUFHTk9TVElDX0hBU0hfU0VFRDogJHt7IG1hdHJpeC5zZWVkIH19CiAgICAgIFMxOV9ESUFHTk9TVElDX01BWF9DSElMRFJFTjogJHt7IG1hdHJpeC5jaGlsZHJlbiB9fQogICAgICBDT1JTX09SSUdJTlM6IGh0dHA6Ly9sb2NhbGhvc3Q6NTE3MwogICAgc3RlcHM6CiAgICAgIC0gdXNlczogYWN0aW9ucy9jaGVja291dEB2NAogICAgICAgIHdpdGg6CiAgICAgICAgICBwZXJzaXN0LWNyZWRlbnRpYWxzOiBmYWxzZQogICAgICAtIHVzZXM6IGFjdGlvbnMvY2hlY2tvdXRAdjQKICAgICAgICB3aXRoOgogICAgICAgICAgcmVmOiAke3sgZW52LlRBUkdFVCB9fQogICAgICAgICAgcGF0aDogdGFyZ2V0CiAgICAgICAgICBwZXJzaXN0LWNyZWRlbnRpYWxzOiBmYWxzZQogICAgICAtIHVzZXM6IGFjdGlvbnMvc2V0dXAtcHl0aG9uQHY1CiAgICAgICAgd2l0aDoKICAgICAgICAgIHB5dGhvbi12ZXJzaW9uOiAnMy4xMi4xNicKICAgICAgLSBuYW1lOiBWZXJpZnkgdGhlIHBpbm5lZCBydW50aW1lIGFuZCBnZW5lcmF0ZSB0aGUgZXhhY3QgbmF0aXZlIGludmVudG9yeQogICAgICAgIHJ1bjogfAogICAgICAgICAgb3V0PSIkUlVOTkVSX1RFTVAvczE5LWRpYWdub3N0aWNzIgogICAgICAgICAgcHl0aG9uIC1tIHBpcCBpbnN0YWxsIC1yIHRhcmdldC9iYWNrZW5kL3JlcXVpcmVtZW50cy50eHQgLXIgdGFyZ2V0L2JhY2tlbmQvcmVxdWlyZW1lbnRzLXFhLnR4dCBtdXRtdXQ9PTMuOC4wCiAgICAgICAgICBiYXNoIHFhL3MxOS9iYWNrZW5kX2NhbXBhaWduX2lkZW50aXR5LnNoIHRhcmdldCAiJG91dCIKICAgICAgICAgIHB5dGhvbiAtICIkb3V0IiA8PCdQWScKICAgICAgICAgIGltcG9ydCBqc29uCiAgICAgICAgICBpbXBvcnQgc3lzCiAgICAgICAgICBmcm9tIHBhdGhsaWIgaW1wb3J0IFBhdGgKICAgICAgICAgIHBhdGggPSBQYXRoKHN5cy5hcmd2WzFdKSAvICJwcm92ZW5hbmNlLmpzb24iCiAgICAgICAgICBleHBlY3RlZCA9IHsKICAgICAgICAgICAgICAiYmFja2VuZF90cmVlIjogImI5ODhmNzQ0OTM3NjA5MzI0ZTdjMDk1NjY5MWQ3MWE2N2ViZDg3Y2QiLAogICAgICAgICAgICAgICJjaGVja291dCI6ICI3MzZlZDkxOTU2MDNiZWY1MzBjNDYxODhjYzFhZGI4NDBhNDIxZjA5IiwKICAgICAgICAgICAgICAiY29uZmlnX3NoYTI1NiI6ICI2ZDM1MDg0ODIwOTVjMDZiZmE3YmIyYmY3NTg5YThlODU2NTUwMmQ5OGY4N2NiYmFiMjZmN2JjNWFmMGU1ZjNkIiwKICAgICAgICAgICAgICAiZW52aXJvbm1lbnRfc2hhMjU2IjogImEwNDMxODRlZmFiZjcwZjA4ODI0MzU0YjZiMTI5ZWI2YmRmNDQ1MjM4NTg1NDhjN2RiYmVhZThhMjNkMzcwMzkiLAogICAgICAgICAgICAgICJtdXRtdXRfdmVyc2lvbiI6ICIzLjguMCIsCiAgICAgICAgICAgICAgInB5dGhvbl92ZXJzaW9uIjogIlB5dGhvbiAzLjEyLjE2IiwKICAgICAgICAgIH0KICAgICAgICAgIGlmIGpzb24ubG9hZHMocGF0aC5yZWFkX3RleHQoKSkgIT0gZXhwZWN0ZWQ6CiAgICAgICAgICAgICAgcmFpc2UgU3lzdGVtRXhpdCgiRGlhZ25vc3RpYyBydW50aW1lIGRpZmZlcnMgZnJvbSB0aGUgb3JpZ2luYWwgY2FtcGFpZ24iKQogICAgICAgICAgUFkKICAgICAgICAgIGJhc2ggcWEvczE5L2JhY2tlbmRfY2FtcGFpZ25fZ2VuZXJhdGUuc2ggIiRHSVRIVUJfV09SS1NQQUNFL3RhcmdldCIgIiRHSVRIVUJfV09SS1NQQUNFL3FhL3MxOSIgIiRvdXQiCiAgICAgICAgICBweXRob24gLSAiJG91dCIgPDwnUFknCiAgICAgICAgICBpbXBvcnQgaGFzaGxpYgogICAgICAgICAgaW1wb3J0IGpzb24KICAgICAgICAgIGltcG9ydCBvcwogICAgICAgICAgaW1wb3J0IHN5cwogICAgICAgICAgZnJvbSBwYXRobGliIGltcG9ydCBQYXRoCiAgICAgICAgICBwYXRoID0gUGF0aChzeXMuYXJndlsxXSkKICAgICAgICAgIGludmVudG9yeSA9IGpzb24ubG9hZHMoKHBhdGggLyAiaW52ZW50b3J5Lmpzb24iKS5yZWFkX3RleHQoKSkKICAgICAgICAgIGlkcyA9IGludmVudG9yeVsibXV0YW50cyJdCiAgICAgICAgICBkaWdlc3QgPSBoYXNobGliLnNoYTI1NigoIlxuIi5qb2luKGlkcykgKyAiXG4iKS5lbmNvZGUoKSkuaGV4ZGlnZXN0KCkKICAgICAgICAgIGlmIGxlbihpZHMpICE9IDY0MTQgb3IgZGlnZXN0ICE9ICIzYjY0NjYzYzIxYTlhMTFmZDM0OTkzZWQ2OGQwOGI1ZWRmZGRhMDliOGIwNmMwZjIxZDdiMGI1MGRmMGVjZDIxIjoKICAgICAgICAgICAgICByYWlzZSBTeXN0ZW1FeGl0KCJOYXRpdmUgaW52ZW50b3J5IGRpZmZlcnMgZnJvbSB0aGUgb3JpZ2luYWwgY2FtcGFpZ24iKQogICAgICAgICAgcm93LCA9IFtyb3cgZm9yIHJvdyBpbiBpbnZlbnRvcnlbIm5hdGl2ZV9yb3dzIl0gaWYgcm93WyJpZCJdID09IG9zLmVudmlyb25bIk1VVEFOVCJdXQogICAgICAgICAgaWYgcm93WyJyYXdfZXhpdF9jb2RlIl0gaXMgbm90IE5vbmU6CiAgICAgICAgICAgICAgcmFpc2UgU3lzdGVtRXhpdCgiRXhwZWN0ZWQgYSBmcmVzaGx5IGdlbmVyYXRlZCBpZGVudGl0eSIpCiAgICAgICAgICAocGF0aCAvICJ0YXJnZXQtYmVmb3JlLmpzb24iKS53cml0ZV90ZXh0KGpzb24uZHVtcHMocm93KSArICJcbiIpCiAgICAgICAgICBQWQogICAgICAgICAgKAogICAgICAgICAgICBjZCB0YXJnZXQvYmFja2VuZAogICAgICAgICAgICBtdXRtdXQgc2hvdyAiJE1VVEFOVCIgfCBzaGEyNTZzdW0gPiAiJG91dC9uYXRpdmUtbXV0YXRpb24uc2hhMjU2IgogICAgICAgICAgKQogICAgICAtIG5hbWU6IFBlcnNpc3QgdGhlIGdlbmVyYXRpb24gY2hlY2twb2ludCBiZWZvcmUgZXhlY3V0aW5nIHRoZSBtdXRhbnQKICAgICAgICB1c2VzOiBhY3Rpb25zL3VwbG9hZC1hcnRpZmFjdEB2NAogICAgICAgIHdpdGg6CiAgICAgICAgICBuYW1lOiBzMTktb3JkZXItZ2VuZXJhdGlvbi0ke3sgbWF0cml4LnNlZWQgfX0tJHt7IG1hdHJpeC5jaGlsZHJlbiB9fQogICAgICAgICAgcGF0aDogJHt7IHJ1bm5lci50ZW1wIH19L3MxOS1kaWFnbm9zdGljcy8KICAgICAgICAgIGlmLW5vLWZpbGVzLWZvdW5kOiBlcnJvcgogICAgICAtIG5hbWU6IFRyYWNlIG5hdGl2ZSBweXRlc3QgcGhhc2VzIHVuZGVyIG1lYXN1cmVkIGNncm91cCBsaW1pdHMKICAgICAgICB3b3JraW5nLWRpcmVjdG9yeTogdGFyZ2V0L2JhY2tlbmQKICAgICAgICBydW46IHwKICAgICAgICAgIG91dD0iJFJVTk5FUl9URU1QL3MxOS1kaWFnbm9zdGljcyIKICAgICAgICAgIGRhdGUgJyslWS0lbS0lZCAlSDolTTolUycgPiAiJG91dC9zdGFydGVkLnR4dCIKICAgICAgICAgIG1rZGlyIC1wICIkb3V0L3RyYWNlIgogICAgICAgICAgcHJpbnRmICdzZWVkPSVzXG5tYXhfY2hpbGRyZW49JXNcbicgIiRTMTlfRElBR05PU1RJQ19IQVNIX1NFRUQiICIkUzE5X0RJQUdOT1NUSUNfTUFYX0NISUxEUkVOIiA+ICIkb3V0L3Byb2ZpbGUudHh0IgogICAgICAgICAgdW5zZXQgUzE5X0NBU0VfTk9ERUlEIFMxOV9DQVNFX0JVREdFVF9TQ1JJUFQKICAgICAgICAgIGV4cG9ydCBTMTlfVFJBQ0VfRElSPSIkb3V0L3RyYWNlIgogICAgICAgICAgZXhwb3J0IFMxOV9UUkFDRV9QTFVHSU5fRElSPSIkR0lUSFVCX1dPUktTUEFDRS9xYS9zMTkiCiAgICAgICAgICBiYXNoICIkR0lUSFVCX1dPUktTUEFDRS9xYS9zMTkvZGlhZ25vc2VfbXV0YW50MTVfb3JkZXIuc2giICIkb3V0IiAiJE1VVEFOVCIKICAgICAgICAgIGZpbmQgIiRTMTlfVFJBQ0VfRElSIiAtbmFtZSAncHl0ZXN0LSouanNvbmwnIC1wcmludCAtcXVpdCB8IGdyZXAgLXEgLgogICAgICAgICAgcHl0aG9uICIkR0lUSFVCX1dPUktTUEFDRS9xYS9zMTkvZXhwb3J0X25hdGl2ZV9pbnZlbnRvcnkucHkiIG11dGFudHMgPiAiJG91dC9uYXRpdmUtYWZ0ZXIuanNvbiIKICAgICAgICAgIHB5dGhvbiAtICIkb3V0IiA8PCdQWScKICAgICAgICAgIGltcG9ydCBqc29uCiAgICAgICAgICBpbXBvcnQgb3MKICAgICAgICAgIGltcG9ydCBzeXMKICAgICAgICAgIGZyb20gcGF0aGxpYiBpbXBvcnQgUGF0aAogICAgICAgICAgcGF0aCA9IFBhdGgoc3lzLmFyZ3ZbMV0pCiAgICAgICAgICBuYXRpdmUgPSBqc29uLmxvYWRzKChwYXRoIC8gIm5hdGl2ZS1hZnRlci5qc29uIikucmVhZF90ZXh0KCkpCiAgICAgICAgICByb3csID0gW3JvdyBmb3Igcm93IGluIG5hdGl2ZVsibmF0aXZlX3Jvd3MiXSBpZiByb3dbImlkIl0gPT0gb3MuZW52aXJvblsiTVVUQU5UIl1dCiAgICAgICAgICAocGF0aCAvICJ0YXJnZXQtYWZ0ZXIuanNvbiIpLndyaXRlX3RleHQoanNvbi5kdW1wcyhyb3cpICsgIlxuIikKICAgICAgICAgIHByaW50KHJvdykKICAgICAgICAgIFBZCiAgICAgIC0gbmFtZTogUGVyc2lzdCByZXNvdXJjZSBjb3VudGVycyBhbmQgbmF0aXZlIG91dGNvbWUKICAgICAgICB1c2VzOiBhY3Rpb25zL3VwbG9hZC1hcnRpZmFjdEB2NAogICAgICAgIGlmOiBhbHdheXMoKQogICAgICAgIHdpdGg6CiAgICAgICAgICBuYW1lOiBzMTktb3JkZXItZXhlY3V0aW9uLSR7eyBtYXRyaXguc2VlZCB9fS0ke3sgbWF0cml4LmNoaWxkcmVuIH19CiAgICAgICAgICBwYXRoOiAke3sgcnVubmVyLnRlbXAgfX0vczE5LWRpYWdub3N0aWNzLwogICAgICAgICAgaWYtbm8tZmlsZXMtZm91bmQ6IGVycm9yCg==
+name: S19 PR86 mutant 15 order and resource comparison
+on:
+  push:
+    branches: [sci/s19-pr86-15-order-20261210]
+    paths: ['.github/workflows/s19-backend-15-order-diagnostic.yml']
+permissions:
+  contents: read
+concurrency:
+  group: s19-plus-backend-736ed919
+  cancel-in-progress: false
+jobs:
+  diagnose:
+    if: github.run_attempt == 1
+    runs-on: ubuntu-latest
+    timeout-minutes: 14
+    strategy:
+      fail-fast: false
+      max-parallel: 5
+      matrix:
+        seed: ['0', '1']
+        children: ['1', '4']
+    env:
+      TARGET: 736ed9195603bef530c46188cc1adb840a421f09
+      MUTANT: app.services.parsing.x__expand_sqrt_tokens__mutmut_15
+      S19_DIAGNOSTIC_HASH_SEED: ${{ matrix.seed }}
+      S19_DIAGNOSTIC_MAX_CHILDREN: ${{ matrix.children }}
+      CORS_ORIGINS: http://localhost:5173
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.TARGET }}
+          path: target
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12.16'
+      - name: Verify the pinned runtime and generate the exact native inventory
+        run: |
+          out="$RUNNER_TEMP/s19-diagnostics"
+          python -m pip install -r target/backend/requirements.txt -r target/backend/requirements-qa.txt mutmut==3.8.0
+          bash qa/s19/backend_campaign_identity.sh target "$out"
+          python - "$out" <<'PY'
+          import json
+          import sys
+          from pathlib import Path
+          path = Path(sys.argv[1]) / "provenance.json"
+          expected = {
+              "backend_tree": "b988f744937609324e7c0956691d71a67ebd87cd",
+              "checkout": "736ed9195603bef530c46188cc1adb840a421f09",
+              "config_sha256": "6d3508482095c06bfa7bb2bf7589a8e8565502d98f87cbbab26f7bc5af0e5f3d",
+              "environment_sha256": "a043184efabf70f08824354b6b129eb6bdf44523858548c7dbbeae8a23d37039",
+              "mutmut_version": "3.8.0",
+              "python_version": "Python 3.12.16",
+          }
+          if json.loads(path.read_text()) != expected:
+              raise SystemExit("Diagnostic runtime differs from the original campaign")
+          PY
+          bash qa/s19/backend_campaign_generate.sh "$GITHUB_WORKSPACE/target" "$GITHUB_WORKSPACE/qa/s19" "$out"
+          python - "$out" <<'PY'
+          import hashlib
+          import json
+          import os
+          import sys
+          from pathlib import Path
+          path = Path(sys.argv[1])
+          inventory = json.loads((path / "inventory.json").read_text())
+          ids = inventory["mutants"]
+          digest = hashlib.sha256(("\n".join(ids) + "\n").encode()).hexdigest()
+          if len(ids) != 6414 or digest != "3b64663c21a9a11fd34993ed68d08b5edfdda09b8b06c0f21d7b0b50df0ecd21":
+              raise SystemExit("Native inventory differs from the original campaign")
+          row, = [row for row in inventory["native_rows"] if row["id"] == os.environ["MUTANT"]]
+          if row["raw_exit_code"] is not None:
+              raise SystemExit("Expected a freshly generated identity")
+          (path / "target-before.json").write_text(json.dumps(row) + "\n")
+          PY
+          (
+            cd target/backend
+            mutmut show "$MUTANT" | sha256sum > "$out/native-mutation.sha256"
+          )
+      - name: Persist the generation checkpoint before executing the mutant
+        uses: actions/upload-artifact@v4
+        with:
+          name: s19-order-generation-${{ matrix.seed }}-${{ matrix.children }}
+          path: ${{ runner.temp }}/s19-diagnostics/
+          if-no-files-found: error
+      - name: Trace native pytest phases under measured cgroup limits
+        working-directory: target/backend
+        run: |
+          out="$RUNNER_TEMP/s19-diagnostics"
+          date '+%Y-%m-%d %H:%M:%S' > "$out/started.txt"
+          mkdir -p "$out/trace"
+          printf 'seed=%s\nmax_children=%s\n' "$S19_DIAGNOSTIC_HASH_SEED" "$S19_DIAGNOSTIC_MAX_CHILDREN" > "$out/profile.txt"
+          unset S19_CASE_NODEID S19_CASE_BUDGET_SCRIPT
+          export S19_TRACE_DIR="$out/trace"
+          export S19_TRACE_PLUGIN_DIR="$GITHUB_WORKSPACE/qa/s19"
+          bash "$GITHUB_WORKSPACE/qa/s19/diagnose_mutant15_order.sh" "$out" "$MUTANT"
+          find "$S19_TRACE_DIR" -name 'pytest-*.jsonl' -print -quit | grep -q .
+          python "$GITHUB_WORKSPACE/qa/s19/export_native_inventory.py" mutants > "$out/native-after.json"
+          python - "$out" <<'PY'
+          import json
+          import os
+          import sys
+          from pathlib import Path
+          path = Path(sys.argv[1])
+          native = json.loads((path / "native-after.json").read_text())
+          row, = [row for row in native["native_rows"] if row["id"] == os.environ["MUTANT"]]
+          (path / "target-after.json").write_text(json.dumps(row) + "\n")
+          print(row)
+          PY
+      - name: Persist resource counters and native outcome
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: s19-order-execution-${{ matrix.seed }}-${{ matrix.children }}
+          path: ${{ runner.temp }}/s19-diagnostics/
+          if-no-files-found: error
