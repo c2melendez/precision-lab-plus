@@ -1,3 +1,20 @@
+## SCI 2026-12-10 UTC — monitor de recursos por caso en S19 Plus
+
+Checkout `736ed9195603bef530c46188cc1adb840a421f09`, misma configuración, entorno, inventario de 6414 IDs exactos, hashes de generación y una identidad por invocación de Mutmut. El monitor externo exige dos muestras consecutivas de RSS de al menos 512 MiB en la misma llamada y verifica el cgroup del trabajador antes de señalizar su PID mediante pidfd. El cgroup conserva el límite de 3 GiB como respaldo. Se guardaron trazas, señal y código nativo por separado.
+
+| Mutante | Caso observado al corte | RSS | Resultado diagnóstico |
+| --- | --- | --- | --- |
+| 10 | ordinary | 570 MiB | corte RSS, código nativo −9 |
+| 72 | decimal-zero | 557 MiB | corte RSS, código nativo −9 |
+| 91 | underscore-inside | 544 MiB | corte RSS, código nativo −9 |
+| 36 | control | 205,5 MiB de pico del cgroup | killed, código nativo 1, sin corte |
+
+Los tres cortes fueron en fase `call` de `test_s19_sqrt_literal_token_oracles`, sin OOM en el kernel. Para el control se persistieron 24 checkpoints y las llamadas fueron demasiado breves para el muestreo RSS del proceso. Las secuencias de casos ejecutados cambiaron respecto a las trazas OOM, con la misma identidad seleccionada por Mutmut. Los cortes no sustituyen el registro anterior ni equivalen a timeout o killed. La distinción de timeout se comprobó con un control del clasificador, no mediante un timeout nativo ejecutado en esta matriz.
+
+Se verificaron los SHA-256 y CRC de los ocho ZIP y se reconstruyeron los tres cortes con dos muestras válidas cada uno. La corrida [48551686209](https://github.com/c2melendez/precision-lab-plus/actions/runs/48551686209) finalizó 4/4 jobs. La campaña mantiene 6410/6414 observaciones, S19 continúa en diagnóstico y no se adjudicó ningún PASS nuevo.
+
+**Siguiente acción.** Plus S19 PR86: el monitor de RSS por llamada de pytest quedó validado como diagnóstico. Los tres cortes a 512 MiB se registraron aparte de SIGKILL nativo, OOM, timeout y killed; el testigo 36 conservó killed. La secuencia observada de casos cambió frente a la corrida OOM, así que la equivalencia científica y la adjudicación siguen pendientes. Aislar cada par mutante/caso con selección nativa exacta, orden explícito y control sin mutación, verificar si se reproduce el consumo en los casos históricos y en los nuevos, y cotejar si el contrato permite atribuirles un estado terminal. Mantener 6410/6414 observaciones de campaña, EV-D-01 candidato, S25 y SG28/DIST abiertos. Lite continúa con adjudicación LER/TR324 bajo autoridad local.
+
 ## SCI 2026-12-10 UTC — test y fase de los OOM S19 Plus
 
 Checkout `736ed9195603bef530c46188cc1adb840a421f09`. Confirmados el entorno de referencia, los 6414 IDs exactos y los hashes de generación. La traza identifica tres ejecuciones nativas del test `tests/test_parsing.py::test_s19_sqrt_literal_token_oracles` en fase `call`:

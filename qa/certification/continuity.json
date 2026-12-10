@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": 696,
+  "revision": 697,
   "repository": "c2melendez/precision-lab-plus",
   "canonical_branch": "qa/syntax-audit-in625-a1",
   "technical_baseline_sha": "fe90cd2729a09fabfe7a2d5a22223902b20cd496",
@@ -34,7 +34,7 @@
   "next_action": {
     "id": "SCI-AUDIT-MANDATE-V1-3-IMPLEMENTATION",
     "status": "IN_PROGRESS",
-    "action": "Plus S19 PR86: los tres OOM quedan localizados en la fase call de tests/test_parsing.py::test_s19_sqrt_literal_token_oracles, casos 10 prefix-suffix, 72 multidigit y 91 alphanumeric. Diseñar y validar en diagnóstico acotado un mecanismo que observe progreso o corte de recursos por caso y preserve el criterio contractual; cotejar selección nativa, testigo sano, inventario exacto y estados terminales. Mantener 6410/6414 observaciones de campaña y S19 en diagnóstico hasta adjudicación. Si se propone cambio de mecanismo, verificar equivalencia y preservar qué estados corresponden a OOM, timeout o killed. Mantener EV-D-01, S25 y SG28/DIST abiertos, continuidad global OPEN. Lite sigue con adjudicación LER/TR324 por autoridad local."
+    "action": "Plus S19 PR86: el monitor de RSS por llamada de pytest quedó validado como diagnóstico. Los tres cortes a 512 MiB se registraron aparte de SIGKILL nativo, OOM, timeout y killed; el testigo 36 conservó killed. La secuencia observada de casos cambió frente a la corrida OOM, así que la equivalencia científica y la adjudicación siguen pendientes. Aislar cada par mutante/caso con selección nativa exacta, orden explícito y control sin mutación, verificar si se reproduce el consumo en los casos históricos y en los nuevos, y cotejar si el contrato permite atribuirles un estado terminal. Mantener 6410/6414 observaciones de campaña, EV-D-01 candidato, S25 y SG28/DIST abiertos. Lite continúa con adjudicación LER/TR324 bajo autoridad local."
   },
   "blockers": [
     {
@@ -77,7 +77,7 @@
     "qa/certification/GLOBAL_CERTIFICATION_DASHBOARD.md",
     "qa/certification/BATCH_80_01.md"
   ],
-  "updated_utc": "2026-12-10T12:38:58Z",
+  "updated_utc": "2026-12-10T13:05:17Z",
   "evidence": {
     "cumulative": {
       "gate": "cumulative",
@@ -3891,6 +3891,143 @@
           }
         }
       },
+      "net_new_scientific_pass": 0
+    },
+    "sci_s19_pr86_case_rss_budget_20261210": {
+      "authority": "DIAGNOSTIC_ONLY_NO_CAMPAIGN_ADJUDICATION",
+      "checkout": "736ed9195603bef530c46188cc1adb840a421f09",
+      "instrument": "5b3d72c8b566eef5a2ef93354c14cd71acf726b2",
+      "run": 48551686209,
+      "attempt": 1,
+      "inventory": 6414,
+      "rss_budget_mib": 512,
+      "native_hard_cap_gib": 3,
+      "timeout_classification": "SYNTHETIC_CONTROL_ONLY",
+      "observed_native_test_order_changed": true,
+      "results": {
+        "10": {
+          "mutant": "app.services.parsing.x__expand_sqrt_tokens__mutmut_10",
+          "native_exit_code": -9,
+          "diagnostic_disposition": "diagnostic_rss_cutoff",
+          "sample_count": 9,
+          "checkpoint_count": 27,
+          "rss_peak_kib": 583524,
+          "cutoff": {
+            "event": "start",
+            "time": "2026-12-10T13:03:46.191494+00:00",
+            "rss_peak_kib": 172020,
+            "nodeid": "tests/test_parsing.py::test_s19_sqrt_literal_token_oracles[ordinary]",
+            "phase": "call",
+            "pid": 3178,
+            "mutant": "app.services.parsing.x__expand_sqrt_tokens__mutmut_10",
+            "sampled_at_ns": 1796907827813730600,
+            "rss_kib": 583524,
+            "limit_kib": 524288,
+            "signal": "SIGKILL"
+          },
+          "kernel_oom": false,
+          "campaign_acceptance": "NOT_ADJUDICATED"
+        },
+        "36": {
+          "mutant": "app.services.parsing.x__expand_sqrt_tokens__mutmut_36",
+          "native_exit_code": 1,
+          "diagnostic_disposition": "killed",
+          "sample_count": 0,
+          "checkpoint_count": 24,
+          "rss_peak_kib": null,
+          "cutoff": null,
+          "kernel_oom": false,
+          "campaign_acceptance": "NOT_ADJUDICATED"
+        },
+        "72": {
+          "mutant": "app.services.parsing.x__expand_sqrt_tokens__mutmut_72",
+          "native_exit_code": -9,
+          "diagnostic_disposition": "diagnostic_rss_cutoff",
+          "sample_count": 15,
+          "checkpoint_count": 3,
+          "rss_peak_kib": 570732,
+          "cutoff": {
+            "event": "start",
+            "time": "2026-12-10T13:04:18.495776+00:00",
+            "rss_peak_kib": 171744,
+            "nodeid": "tests/test_parsing.py::test_s19_sqrt_literal_token_oracles[decimal-zero]",
+            "phase": "call",
+            "pid": 3329,
+            "mutant": "app.services.parsing.x__expand_sqrt_tokens__mutmut_72",
+            "sampled_at_ns": 1796907861490588000,
+            "rss_kib": 570732,
+            "limit_kib": 524288,
+            "signal": "SIGKILL"
+          },
+          "kernel_oom": false,
+          "campaign_acceptance": "NOT_ADJUDICATED"
+        },
+        "91": {
+          "mutant": "app.services.parsing.x__expand_sqrt_tokens__mutmut_91",
+          "native_exit_code": -9,
+          "diagnostic_disposition": "diagnostic_rss_cutoff",
+          "sample_count": 15,
+          "checkpoint_count": 15,
+          "rss_peak_kib": 556572,
+          "cutoff": {
+            "event": "start",
+            "time": "2026-12-10T13:04:26.294780+00:00",
+            "rss_peak_kib": 172044,
+            "nodeid": "tests/test_parsing.py::test_s19_sqrt_literal_token_oracles[underscore-inside]",
+            "phase": "call",
+            "pid": 3356,
+            "mutant": "app.services.parsing.x__expand_sqrt_tokens__mutmut_91",
+            "sampled_at_ns": 1796907869228570400,
+            "rss_kib": 556572,
+            "limit_kib": 524288,
+            "signal": "SIGKILL"
+          },
+          "kernel_oom": false,
+          "campaign_acceptance": "NOT_ADJUDICATED"
+        }
+      },
+      "artifacts": [
+        {
+          "id": 16408885073,
+          "name": "s19-budget-generation-36",
+          "digest": "sha256:6538baf3446fb4d833560daa80c7f454fcdf2c2a1f9472b8f8e02196bad677f4"
+        },
+        {
+          "id": 16408481675,
+          "name": "s19-budget-execution-72",
+          "digest": "sha256:f7b5b17c27afe1a9dfe36df7452ed289fc89f633d7584561d24979b94f166a09"
+        },
+        {
+          "id": 16408366996,
+          "name": "s19-budget-generation-91",
+          "digest": "sha256:1f41725c675c2fc62a9bb27a7eb1b5cc922f6169b7f72c431abf1790a2c75e71"
+        },
+        {
+          "id": 16407279632,
+          "name": "s19-budget-execution-36",
+          "digest": "sha256:d924f9e6d0f8c7ccd33a5a4dab3c62d66ac8de9187f2b436110000765feeb006"
+        },
+        {
+          "id": 16407014860,
+          "name": "s19-budget-execution-91",
+          "digest": "sha256:e427bf76340d33fa6567599c068f6de72aba832ecda50168bcd226b809f77de3"
+        },
+        {
+          "id": 16406474678,
+          "name": "s19-budget-execution-10",
+          "digest": "sha256:6c1a56ea8203d0f7e32e42a0f2372f481b7bd72b04777b02b36e68045fabe6e8"
+        },
+        {
+          "id": 16406249400,
+          "name": "s19-budget-generation-10",
+          "digest": "sha256:d611961e6e7bfc817f29e61ec6067f7734e4c2f46e57138cfb23da2f180da727"
+        },
+        {
+          "id": 16406224831,
+          "name": "s19-budget-generation-72",
+          "digest": "sha256:5332f329123cff5388664af5bf9c293e6c674603ff91b9896a0c741f945bd6a7"
+        }
+      ],
       "net_new_scientific_pass": 0
     }
   },
