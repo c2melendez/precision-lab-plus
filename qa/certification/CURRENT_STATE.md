@@ -1,3 +1,13 @@
+## SCI 2026-12-10 UTC — diagnóstico de memoria S19 Plus, PR #86
+
+El checkout `736ed9195603bef530c46188cc1adb840a421f09` y el entorno original coincidieron en los cinco jobs. Se generaron los 6414 IDs exactos y se persistió la huella de cada mutación antes de ejecutar. Mutmut 3.8.0 ejecutó individualmente los cuatro faltantes y el control 36 con cgroup de 3 GiB, sin swap, límite de 185 s y un proceso hijo. Corrida [48543102962](https://github.com/c2melendez/precision-lab-plus/actions/runs/48543102962), intento 1, 5/5 jobs completos y diez ZIP con SHA-256/CRC comprobados.
+
+- 10, 72 y 91 llegaron a 3 GiB durante la fase mutada. El kernel registró OOM en el cgroup y terminó el proceso mutante. Mutmut exportó código nativo −9; duración mutada 19,27 s, 18,83 s y 16,98 s, respectivamente.
+- 15 y control 36 dieron código nativo 1, `killed`, a aproximadamente 205 MiB y sin OOM. El control reproduce su clasificación previa. El código cero del comando supervisor es compatible con resultados nativos no exitosos y no es criterio de aceptación.
+- Los apagados anteriores carecen de telemetría de memoria propia. La reconciliación oficial previa ZIP 16402749682 confirma 6410/6414 observaciones de campaña, que conservan su estatus. Esta corrida acotada es diagnóstica; 0 PASS científicos nuevos.
+
+**Siguiente acción.** Plus S19 PR86: diagnóstico de recursos confirmado para _expand_sqrt_tokens 10/72/91 durante ejecución nativa (SIGKILL por OOM del cgroup de 3 GiB); generación exacta confirmada en los cuatro faltantes. El mutante 15 y el control 36 dieron killed solo bajo el perfil diagnóstico. Mantener los 6410/6414 recibos de campaña y el resultado diagnóstico separado. Revisar la equivalencia de test, selección, entorno y límites antes de autorizar cualquier incorporación; identificar el test y la fase que disparan el crecimiento de memoria de 10/72/91 con un diagnóstico focal acotado. No relanzar la campaña ni ampliar memoria por sí solo. Mantener EV-D-01 candidato, S25 y SG28/DIST abiertos, certificación global OPEN. Lite sigue con adjudicación LER/TR324 bajo autoridad local.
+
 ## SCI 2026-12-10 UTC — ejecución particionada S19 Plus y recuperación acotada
 
 Checkout de PR #86 `736ed9195603bef530c46188cc1adb840a421f09`, árbol backend `b988f744937609324e7c0956691d71a67ebd87cd`, Mutmut 3.8.0. Inventario exacto de 6414 IDs con SHA-256 `3b64663c21a9a11fd34993ed68d08b5edfdda09b8b06c0f21d7b0b50df0ecd21`, confirmado por tres exportaciones del mismo árbol. Manifiesto nativo ZIP 16385125721. Las 509 pruebas originales y los dos controles del piloto pasaron. El workflow ejecutó 40 particiones backend, hasta 20 concurrentes, con recepciones identificadas por corrida/intento, configuración e inventario.

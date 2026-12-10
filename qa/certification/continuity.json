@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": 694,
+  "revision": 695,
   "repository": "c2melendez/precision-lab-plus",
   "canonical_branch": "qa/syntax-audit-in625-a1",
   "technical_baseline_sha": "fe90cd2729a09fabfe7a2d5a22223902b20cd496",
@@ -34,7 +34,7 @@
   "next_action": {
     "id": "SCI-AUDIT-MANDATE-V1-3-IMPLEMENTATION",
     "status": "IN_PROGRESS",
-    "action": "Plus S19 PR86: conservar 6410/6414 observaciones nativas únicas del checkout 736ed9195603bef530c46188cc1adb840a421f09; 6387 killed/survived, 23 cuarentena y cuatro identidades _expand_sqrt_tokens sin recibo. DIAGNOSE localizado: las cuatro finalizaron el paso nativo por señal de apagado del runner incluso en jobs individuales con aislamiento PID; separar fallo de generación, ejecución y recursos en una prueba diagnóstica acotada antes de reintentar. No repetir la campaña ni reutilizar inventarios históricos; si se cambia el mecanismo, demostrar equivalencia y preservar origen. Mantener EV-D-01 candidato, S25 y SG28/DIST abiertos, certificación global OPEN. En Lite continúa la adjudicación LER/TR324 con autoridad local explícita por ID, capas y gates."
+    "action": "Plus S19 PR86: diagnóstico de recursos confirmado para _expand_sqrt_tokens 10/72/91 durante ejecución nativa (SIGKILL por OOM del cgroup de 3 GiB); generación exacta confirmada en los cuatro faltantes. El mutante 15 y el control 36 dieron killed solo bajo el perfil diagnóstico. Mantener los 6410/6414 recibos de campaña y el resultado diagnóstico separado. Revisar la equivalencia de test, selección, entorno y límites antes de autorizar cualquier incorporación; identificar el test y la fase que disparan el crecimiento de memoria de 10/72/91 con un diagnóstico focal acotado. No relanzar la campaña ni ampliar memoria por sí solo. Mantener EV-D-01 candidato, S25 y SG28/DIST abiertos, certificación global OPEN. Lite sigue con adjudicación LER/TR324 bajo autoridad local."
   },
   "blockers": [
     {
@@ -77,7 +77,7 @@
     "qa/certification/GLOBAL_CERTIFICATION_DASHBOARD.md",
     "qa/certification/BATCH_80_01.md"
   ],
-  "updated_utc": "2026-12-10T11:25:03Z",
+  "updated_utc": "2026-12-10T12:16:28Z",
   "evidence": {
     "cumulative": {
       "gate": "cumulative",
@@ -3623,6 +3623,113 @@
         "app.services.parsing.x__expand_sqrt_tokens__mutmut_91"
       ],
       "authority_decision": "DIAGNOSE_NO_SCIENTIFIC_PASS"
+    },
+    "sci_s19_pr86_native_memory_diagnosis_20261210": {
+      "authority": "DIAGNOSTIC_ONLY_NO_CAMPAIGN_ADJUDICATION",
+      "run": 48543102962,
+      "attempt": 1,
+      "job_total": 5,
+      "job_completed": 5,
+      "checkout": "736ed9195603bef530c46188cc1adb840a421f09",
+      "instrument_sha": "7bbc61e6d8534b8bb98e472aee7e4e5b2340ae88",
+      "inventory": 6414,
+      "memory_limit_gib": 3,
+      "swap": false,
+      "runtime_max_sec": 185,
+      "max_children": 1,
+      "comparison_control": 36,
+      "results": {
+        "10": {
+          "exit_code": -9,
+          "duration_s": 19.271344,
+          "peak": "3G (swap: 0B)",
+          "oom_kill": 0,
+          "kernel_oom": true
+        },
+        "15": {
+          "exit_code": 1,
+          "duration_s": 0.261823,
+          "peak": "205.1M (swap: 0B)",
+          "oom_kill": 0,
+          "kernel_oom": false
+        },
+        "36": {
+          "exit_code": 1,
+          "duration_s": 0.353938,
+          "peak": "205.2M (swap: 0B)",
+          "oom_kill": 0,
+          "kernel_oom": false
+        },
+        "72": {
+          "exit_code": -9,
+          "duration_s": 18.825544,
+          "peak": "3G (swap: 0B)",
+          "oom_kill": 1,
+          "kernel_oom": true
+        },
+        "91": {
+          "exit_code": -9,
+          "duration_s": 16.982049,
+          "peak": "3G (swap: 0B)",
+          "oom_kill": 1,
+          "kernel_oom": true
+        }
+      },
+      "artifacts": [
+        {
+          "id": 16405166217,
+          "name": "s19-diagnostic-execution-15",
+          "digest": "sha256:2a821d2f9940eb3872c048eb1042356bb4642a678f63e24d456a6a9e33137372"
+        },
+        {
+          "id": 16405131413,
+          "name": "s19-diagnostic-execution-91",
+          "digest": "sha256:bbc12c76b01bb1bfb0c3334aa174c95492167814d3e83aeb50a91a3a9f3f7701"
+        },
+        {
+          "id": 16405061474,
+          "name": "s19-diagnostic-execution-72",
+          "digest": "sha256:21c4b27e2ff61ebbcb37279e4397944deeeb6c411c85885dfe9e9ee5bdc82d5f"
+        },
+        {
+          "id": 16404816549,
+          "name": "s19-diagnostic-generation-15",
+          "digest": "sha256:3ea7df77b8d7b774e0398600b0ff41e440c362197b26d52673945cfdf46246f6"
+        },
+        {
+          "id": 16404546652,
+          "name": "s19-diagnostic-generation-91",
+          "digest": "sha256:865919bde09c3d8b60dc08903b9a76e2129b1cae1eeacbd2396da649bc012616"
+        },
+        {
+          "id": 16404128638,
+          "name": "s19-diagnostic-generation-36",
+          "digest": "sha256:5e58fdaab9c082afb572183c263c4a7c6042be282008864da310eb57df556966"
+        },
+        {
+          "id": 16404028903,
+          "name": "s19-diagnostic-execution-36",
+          "digest": "sha256:e8ea1b40720ec2371348a466ef93b38bcf83b470b1543e6661f737ba9181309d"
+        },
+        {
+          "id": 16403963672,
+          "name": "s19-diagnostic-generation-10",
+          "digest": "sha256:f47cb004ee94a667d7977bac0209849cdc5295a27959ef2e4026beeac3d0f84d"
+        },
+        {
+          "id": 16403819296,
+          "name": "s19-diagnostic-execution-10",
+          "digest": "sha256:0057c22c971ede1865bf519514c7996df3db3c8bad5042c22907c33dcd9973a1"
+        },
+        {
+          "id": 16403537138,
+          "name": "s19-diagnostic-generation-72",
+          "digest": "sha256:6fe79370323389194a2033c04b1c0e7dd9fd115f569c3aaf321a3d74aa4a07a4"
+        }
+      ],
+      "previous_reconciliation_artifact": 16402749682,
+      "accepted_campaign_observations": 6410,
+      "net_new_scientific_pass": 0
     }
   },
   "pending_tr324_v2": {
