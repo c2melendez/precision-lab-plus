@@ -34,6 +34,8 @@ jobs:
               raise AssertionError("invalid fallback accepted")
           print("Observed duration precedence, fallback, coverage and determinism verified")
           PY
+          python qa/s19/native_receipt.py --self-test
+          PYTHONPATH=qa/s19 python qa/s19/reconcile_partition_receipts.py --self-test
           python - <<'PY' > evidence/native-status-source.txt
           import pathlib, mutmut, importlib.metadata
           print(importlib.metadata.version("mutmut"))
@@ -51,6 +53,11 @@ jobs:
           assert importlib.metadata.version("mutmut") == "3.8.0"
           assert status_by_exit_code[0] == "survived"
           assert status_by_exit_code[1] == "killed"
+          from pathlib import Path
+          import sys
+          sys.path.insert(0, "qa/s19")
+          from native_receipt import NATIVE_38
+          assert {k: v.replace(" ", "_") for k, v in status_by_exit_code.items() if k is not None} == NATIVE_38, "Pinned native map diverged"
           print(json.dumps([{"code": k, "status": v} for k,v in status_by_exit_code.items()], indent=2))
           PY
           cat evidence/native-status-source.txt
