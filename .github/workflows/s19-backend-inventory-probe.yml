@@ -1,0 +1,50 @@
+name: S19 real backend inventory probe
+on:
+  push:
+    branches: [sci/s19-partition-recovery-20261209]
+    paths: ['.github/workflows/s19-backend-inventory-probe.yml']
+permissions:
+  contents: read
+jobs:
+  inventory:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      CORS_ORIGINS: http://localhost:5173
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install original pinned backend dependencies
+        run: |
+          mkdir -p evidence
+          pip install -r backend/requirements.txt -r backend/requirements-qa.txt mutmut==3.8.0
+          pip freeze > evidence/environment.txt
+          python --version > evidence/python-version.txt
+          git rev-parse HEAD > evidence/checkout.txt
+          sha256sum backend/pyproject.toml backend/requirements.txt backend/requirements-qa.txt > evidence/config.sha256
+      - name: Probe native inventory without selecting real mutants
+        working-directory: backend
+        run: |
+          set +e
+          mutmut run 's19_inventory_probe_nonexistent_identity' > ../evidence/native-probe.log 2>&1
+          rc=$?
+          set -e
+          echo "$rc" > ../evidence/native-probe-exit.txt
+          tail -c 6000 ../evidence/native-probe.log
+          python ../qa/s19/export_native_inventory.py mutants > ../evidence/inventory.json
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          d=json.loads(Path("../evidence/inventory.json").read_text())
+          assert d["mutants"]
+          assert all(r["raw_exit_code"] is None for r in d["native_rows"]), "unexpected executed mutant"
+          print("Native inventory count:",len(d["mutants"]))
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: s19-real-inventory-probe
+          path: evidence
+          if-no-files-found: error
