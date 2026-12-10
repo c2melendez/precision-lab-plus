@@ -38,7 +38,7 @@ jobs:
       - name: Inspect pinned Mutmut on isolated fixture
         run: |
           set -eu
-          pip install mutmut==3.8.0 pytest
+          pip install mutmut==3.8.0 pytest==9.1.1
           mkdir -p "$RUNNER_TEMP/s19-fixture/app" "$RUNNER_TEMP/s19-fixture/tests" "$GITHUB_WORKSPACE/probe-reports"
           cd "$RUNNER_TEMP/s19-fixture"
           printf 'def add(a, b):\n    return a + b\n' > app/sample.py
