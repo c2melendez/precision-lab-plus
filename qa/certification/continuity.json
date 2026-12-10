@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": 693,
+  "revision": 694,
   "repository": "c2melendez/precision-lab-plus",
   "canonical_branch": "qa/syntax-audit-in625-a1",
   "technical_baseline_sha": "fe90cd2729a09fabfe7a2d5a22223902b20cd496",
@@ -34,7 +34,7 @@
   "next_action": {
     "id": "SCI-AUDIT-MANDATE-V1-3-IMPLEMENTATION",
     "status": "IN_PROGRESS",
-    "action": "Plus: diagnosticar S19 del PR86 (run 48297862660, checkout 736ed9195603bef530c46188cc1adb840a421f09, intento 1). El job backend cancelado carece de recibo terminal por identidad: usar el exportador existente para preflight de inventario/identidad y recuperación por particiones con recibos persistidos bajo el contrato S19. Los contadores de consola, los ZIP frontend y los universos históricos no cubren el backend de este checkout. No repetir el job monolítico sin corregir la pérdida de exportación. Consolidación EV-D-01 lista en 4c7d88ea816b57b3bab002d0d0b7afe02dd44e51 para gates propios cuando la ruta S19 sea recuperable, sin trasladar los 169 resultados de fd51c07 al nuevo SHA. Lite: PR148 de7157ee1260c09cc903c922cbce6d77af704808 7/7 comprobado, no repetir; priorizar adjudicación LER/TR324 con autoridad local explícita por ID, capas y gates, incluidos IT-S-01..07. Mantener EV-D-01, S25 y SG28/DIST abiertos, sin actualizar el baseline formal. Global OPEN; sin cambios en producción."
+    "action": "Plus S19 PR86: conservar 6410/6414 observaciones nativas únicas del checkout 736ed9195603bef530c46188cc1adb840a421f09; 6387 killed/survived, 23 cuarentena y cuatro identidades _expand_sqrt_tokens sin recibo. DIAGNOSE localizado: las cuatro finalizaron el paso nativo por señal de apagado del runner incluso en jobs individuales con aislamiento PID; separar fallo de generación, ejecución y recursos en una prueba diagnóstica acotada antes de reintentar. No repetir la campaña ni reutilizar inventarios históricos; si se cambia el mecanismo, demostrar equivalencia y preservar origen. Mantener EV-D-01 candidato, S25 y SG28/DIST abiertos, certificación global OPEN. En Lite continúa la adjudicación LER/TR324 con autoridad local explícita por ID, capas y gates."
   },
   "blockers": [
     {
@@ -77,7 +77,7 @@
     "qa/certification/GLOBAL_CERTIFICATION_DASHBOARD.md",
     "qa/certification/BATCH_80_01.md"
   ],
-  "updated_utc": "2026-12-10T08:26:00Z",
+  "updated_utc": "2026-12-10T11:25:03Z",
   "evidence": {
     "cumulative": {
       "gate": "cumulative",
@@ -3591,6 +3591,38 @@
         }
       },
       "net_new_scientific_pass": 0
+    },
+    "sci_s19_pr86_partitioned_backend_20261210": {
+      "authority": "NATIVE_EXECUTION_REVIEW_ONLY",
+      "target_checkout": "736ed9195603bef530c46188cc1adb840a421f09",
+      "backend_tree": "b988f744937609324e7c0956691d71a67ebd87cd",
+      "inventory_sha256": "3b64663c21a9a11fd34993ed68d08b5edfdda09b8b06c0f21d7b0b50df0ecd21",
+      "fingerprint": "134b14ae8900ac363f666341ed1de9b0379c367165dbbbee8b61c91087f85c4f",
+      "inventory": 6414,
+      "manifest_artifact": 16385125721,
+      "pilot_artifact": 16385495722,
+      "baseline_tests_passed": 509,
+      "partition_run": 48506248016,
+      "residual_runs": [
+        48516518693,
+        48532250269,
+        48533856430
+      ],
+      "accounted": 6410,
+      "terminal": 6387,
+      "killed": 3620,
+      "survived": 2767,
+      "quarantined": {
+        "no_tests": 14,
+        "timeout": 9
+      },
+      "missing": [
+        "app.services.parsing.x__expand_sqrt_tokens__mutmut_10",
+        "app.services.parsing.x__expand_sqrt_tokens__mutmut_15",
+        "app.services.parsing.x__expand_sqrt_tokens__mutmut_72",
+        "app.services.parsing.x__expand_sqrt_tokens__mutmut_91"
+      ],
+      "authority_decision": "DIAGNOSE_NO_SCIENTIFIC_PASS"
     }
   },
   "pending_tr324_v2": {
