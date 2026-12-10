@@ -59,7 +59,7 @@ jobs:
           python-version: '3.12'
       - uses: actions/download-artifact@v4
         with:
-          name: s19-seed
+          name: s19-interruption-seed
           path: evidence
       - run: |
           pip install mutmut==3.8.0 pytest==9.1.1
