@@ -41,9 +41,17 @@ jobs:
           for p in sorted(root.rglob("*.py")):
               lines=p.read_text().splitlines()
               for i,line in enumerate(lines):
-                  if "exit_code_to" in line or "exit_code_by_key" in line or "NO_TESTS" in line or "TIMEOUT" in line:
+                  if "status_by_exit_code" in line or "exit_code_to" in line or "exit_code_by_key" in line or "NO_TESTS" in line or "TIMEOUT" in line:
                       print(f"{p.relative_to(root)}:{i+1}")
                       print("\n".join(lines[max(0,i-3):i+8]))
+          PY
+          python - <<'PY' | tee evidence/native-status-map.json
+          import json, importlib.metadata
+          from mutmut.stats import status_by_exit_code
+          assert importlib.metadata.version("mutmut") == "3.8.0"
+          assert status_by_exit_code[0] == "survived"
+          assert status_by_exit_code[1] == "killed"
+          print(json.dumps([{"code": k, "status": v} for k,v in status_by_exit_code.items()], indent=2))
           PY
           cat evidence/native-status-source.txt
       - uses: actions/upload-artifact@v4
