@@ -1,0 +1,105 @@
+name: S19 controlled interruption probe
+on:
+  push:
+    branches: [sci/s19-partition-recovery-20261209]
+    paths: ['.github/workflows/s19-interruption-probe.yml']
+permissions:
+  contents: read
+jobs:
+  seed:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: |
+          pip install mutmut==3.8.0 pytest==9.1.1
+          mkdir -p fixture/app fixture/tests evidence
+          touch fixture/app/__init__.py
+          printf 'def add(a,b):\n    return a+b\n\ndef subtract(a,b):\n    return a-b\n' > fixture/app/sample.py
+          printf 'from app.sample import add, subtract\ndef test_add():\n    assert add(2,3)==5\ndef test_subtract():\n    subtract(3,2)\n' > fixture/tests/test_sample.py
+          printf '[tool.mutmut]\nsource_paths=["app/"]\npytest_add_cli_args_test_selection=["tests/"]\n' > fixture/pyproject.toml
+          pip freeze > evidence/environment.txt
+          cd fixture
+          PYTHONPATH="$PWD" mutmut run app.sample.x_add__mutmut_1
+          cd ..
+          python qa/s19/export_native_inventory.py fixture/mutants > evidence/first.json
+          PYTHONPATH=qa/s19 python - <<'PY'
+          import json, hashlib, os
+          from pathlib import Path
+          from partition_manifest import plan
+          from native_receipt import receipt
+          from reconcile_partition_receipts import reconcile
+          def digest(p): return hashlib.sha256(Path(p).read_bytes()).hexdigest()
+          n=json.loads(Path("evidence/first.json").read_text())
+          m=plan(n["mutants"],dict(checkout=os.environ["GITHUB_SHA"],config_sha256=digest("fixture/pyproject.toml"),environment_sha256=digest("evidence/environment.txt"),mutmut_version="3.8.0"),1)
+          a=receipt(m,n,m["partitions"][0])
+          assert reconcile(m,[a])["missing"]==m["partitions"][1]
+          for k,v in [("manifest",m),("first-receipt",a)]: Path("evidence/"+k+".json").write_text(json.dumps(v))
+          PY
+          tar -czf evidence/fixture.tar.gz fixture
+      - uses: actions/upload-artifact@v4
+        with:
+          name: s19-interruption-seed
+          path: evidence
+          if-no-files-found: error
+      - name: Simulate failure after durable checkpoint
+        run: exit 42
+  recover:
+    needs: seed
+    if: ${{ always() && needs.seed.result == 'failure' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          name: s19-seed
+          path: evidence
+      - run: |
+          pip install mutmut==3.8.0 pytest==9.1.1
+          pip freeze > current-environment.txt
+          cmp current-environment.txt evidence/environment.txt
+          tar -xzf evidence/fixture.tar.gz
+          PYTHONPATH=qa/s19 python - <<'PY'
+          import json, hashlib, os
+          from pathlib import Path
+          from reconcile_partition_receipts import reconcile
+          m=json.loads(Path("evidence/manifest.json").read_text())
+          a=json.loads(Path("evidence/first-receipt.json").read_text())
+          assert m["provenance"]["checkout"]==os.environ["GITHUB_SHA"]
+          assert m["provenance"]["config_sha256"]==hashlib.sha256(Path("fixture/pyproject.toml").read_bytes()).hexdigest()
+          assert m["provenance"]["environment_sha256"]==hashlib.sha256(Path("current-environment.txt").read_bytes()).hexdigest()
+          missing=reconcile(m,[a])["missing"]
+          assert missing==["app.sample.x_subtract__mutmut_1"]
+          Path("missing.txt").write_text(missing[0])
+          PY
+          cd fixture
+          PYTHONPATH="$PWD" mutmut run "$(cat ../missing.txt)"
+          cd ..
+          python qa/s19/export_native_inventory.py fixture/mutants > evidence/second.json
+          PYTHONPATH=qa/s19 python - <<'PY'
+          import json
+          from pathlib import Path
+          from native_receipt import receipt
+          from reconcile_partition_receipts import reconcile
+          def load(n): return json.loads(Path("evidence/"+n+".json").read_text())
+          m,a,n=load("manifest"),load("first-receipt"),load("second")
+          assert receipt(m,n,m["partitions"][0])==a
+          b=receipt(m,n,reconcile(m,[a])["missing"])
+          r=reconcile(m,[a,b])
+          assert r["complete"] and r["counts"]["killed"]==1 and r["counts"]["survived"]==1
+          Path("evidence/reconciled.json").write_text(json.dumps(r,indent=2))
+          print(json.dumps(r))
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: s19-interruption-recovery
+          path: evidence
+          if-no-files-found: error
