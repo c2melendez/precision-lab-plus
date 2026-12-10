@@ -1,0 +1,95 @@
+name: S19 PR86 mutant 15 cursor progress diagnostic
+on:
+  push:
+    branches: [sci/s19-pr86-15-order-20261210]
+    paths: ['.github/workflows/s19-backend-15-cursor-progress.yml']
+permissions:
+  contents: read
+concurrency:
+  group: s19-plus-backend-736ed919
+  cancel-in-progress: false
+jobs:
+  diagnose:
+    if: github.run_attempt == 1
+    runs-on: ubuntu-latest
+    timeout-minutes: 14
+    env:
+      TARGET: 736ed9195603bef530c46188cc1adb840a421f09
+      MUTANT: app.services.parsing.x__expand_sqrt_tokens__mutmut_15
+      CORS_ORIGINS: http://localhost:5173
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.TARGET }}
+          path: target
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12.16'
+      - name: Verify the pinned runtime and generate the exact native inventory
+        run: |
+          out="$RUNNER_TEMP/s19-diagnostics"
+          python -m pip install -r target/backend/requirements.txt -r target/backend/requirements-qa.txt mutmut==3.8.0
+          bash qa/s19/backend_campaign_identity.sh target "$out"
+          python - "$out" <<'PY'
+          import json
+          import sys
+          from pathlib import Path
+          path = Path(sys.argv[1]) / "provenance.json"
+          expected = {
+              "backend_tree": "b988f744937609324e7c0956691d71a67ebd87cd",
+              "checkout": "736ed9195603bef530c46188cc1adb840a421f09",
+              "config_sha256": "6d3508482095c06bfa7bb2bf7589a8e8565502d98f87cbbab26f7bc5af0e5f3d",
+              "environment_sha256": "a043184efabf70f08824354b6b129eb6bdf44523858548c7dbbeae8a23d37039",
+              "mutmut_version": "3.8.0",
+              "python_version": "Python 3.12.16",
+          }
+          if json.loads(path.read_text()) != expected:
+              raise SystemExit("Diagnostic runtime differs from the original campaign")
+          PY
+          bash qa/s19/backend_campaign_generate.sh "$GITHUB_WORKSPACE/target" "$GITHUB_WORKSPACE/qa/s19" "$out"
+          python - "$out" <<'PY'
+          import hashlib
+          import json
+          import os
+          import sys
+          from pathlib import Path
+          path = Path(sys.argv[1])
+          inventory = json.loads((path / "inventory.json").read_text())
+          ids = inventory["mutants"]
+          digest = hashlib.sha256(("\n".join(ids) + "\n").encode()).hexdigest()
+          if len(ids) != 6414 or digest != "3b64663c21a9a11fd34993ed68d08b5edfdda09b8b06c0f21d7b0b50df0ecd21":
+              raise SystemExit("Native inventory differs from the original campaign")
+          row, = [row for row in inventory["native_rows"] if row["id"] == os.environ["MUTANT"]]
+          if row["raw_exit_code"] is not None:
+              raise SystemExit("Expected a freshly generated identity")
+          (path / "target-before.json").write_text(json.dumps(row) + "\n")
+          PY
+          (
+            cd target/backend
+            mutmut show "$MUTANT" | sha256sum > "$out/native-mutation.sha256"
+          )
+      - name: Verify the four clean pinned oracles
+        working-directory: target/backend
+        run: |
+          out="$RUNNER_TEMP/s19-diagnostics"
+          cases=()
+          for id in multiletter decimal-zero fractional ordinary; do
+            cases+=("tests/test_parsing.py::test_s19_sqrt_literal_token_oracles[$id]")
+          done
+          timeout 30s python -m pytest -q "${cases[@]}" --junitxml="$out/clean-control.xml"
+      - name: Measure progress of the exact generated function body
+        working-directory: target/backend
+        run: |
+          out="$RUNNER_TEMP/s19-diagnostics"
+          PYTHONPATH="$PWD" timeout 20s python "$GITHUB_WORKSPACE/qa/s19/diagnose_sqrt_cursor.py" "$PWD" "$out/cursor-report.json"
+      - name: Archive the bounded trace and native identity
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: s19-mutant15-cursor-progress
+          path: ${{ runner.temp }}/s19-diagnostics/
+          if-no-files-found: error
