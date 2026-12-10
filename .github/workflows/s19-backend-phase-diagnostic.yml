@@ -17,7 +17,7 @@ jobs:
       fail-fast: false
       max-parallel: 5
       matrix:
-        index: [10, 72, 91, 36]
+        index: [10, 91, 36]
     env:
       TARGET: 736ed9195603bef530c46188cc1adb840a421f09
       MUTANT: app.services.parsing.x__expand_sqrt_tokens__mutmut_${{ matrix.index }}

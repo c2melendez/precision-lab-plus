@@ -1,8 +1,7 @@
-"""Persist pytest phase checkpoints and Python stacks during a bounded S19 diagnostic."""
+"""Persist pytest phase checkpoints during a bounded S19 diagnostic."""
 
 from contextlib import contextmanager
 from datetime import datetime, timezone
-import faulthandler
 import json
 import os
 from pathlib import Path
@@ -17,7 +16,6 @@ def phase_trace(item, phase):
     pid = os.getpid()
     mutant = os.environ.get("MUTANT_UNDER_TEST")
     events = directory / f"pytest-{pid}.jsonl"
-    stacks = directory / f"stacks-{pid}.txt"
 
     def checkpoint(event):
         row = {
@@ -32,16 +30,11 @@ def phase_trace(item, phase):
         with events.open("a", encoding="utf-8") as output:
             output.write(json.dumps(row) + "\n")
 
-    with stacks.open("a", encoding="utf-8") as output:
-        checkpoint("start")
-        output.write(f"{phase} {item.nodeid}\n")
-        output.flush()
-        faulthandler.dump_traceback_later(2.0, repeat=True, file=output)
-        try:
-            yield
-        finally:
-            faulthandler.cancel_dump_traceback_later()
-            checkpoint("end")
+    checkpoint("start")
+    try:
+        yield
+    finally:
+        checkpoint("end")
 
 
 @pytest.hookimpl(hookwrapper=True)
