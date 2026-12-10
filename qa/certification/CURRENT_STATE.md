@@ -1,3 +1,15 @@
+## SCI 2026-12-10 UTC — candidato de regresión acotada para el cursor de S19
+
+En la [corrida 48621808123](https://github.com/c2melendez/precision-lab-plus/actions/runs/48621808123), job 149421819522, se verificaron checkout `736ed9195603bef530c46188cc1adb840a421f09`, configuración, entorno, 6414 identidades exactas y huella nativa del mutante 15. El job ejecutó por separado los oráculos existentes y la prueba candidata.
+
+- Oráculos originales: 23/23 pasaron, con 15 entradas válidas y 8 inválidas.
+- Prueba candidata: 27/27 pasaron. Conserva las 15 salidas válidas y el tipo y mensaje de los ocho errores limpios. Detecta la primera repetición del cursor en los tres casos afectados del mutante 15 y conserva la salida de ordinary.
+- SHA-256 y CRC del ZIP 16442421716 comprobados. Se cotejaron ambos JUnit, el manifiesto y la huella de mutación con el diagnóstico anterior.
+
+La prueba candidata verifica el cuerpo exacto generado y su invariante en un diagnóstico separado. Queda pendiente la compatibilidad con la ejecución mutacional nativa bajo las reglas de campaña. S19 conserva 6410/6414 observaciones, sigue abierto y no hay nuevos PASS científicos.
+
+**Siguiente acción.** Plus S19 PR86: candidato de regresión acotada validado en diagnóstico. Los 23 oráculos limpios conservaron resultados o errores previstos; los tres casos del mutante 15 se detectaron en la primera repetición, y ordinary conservó el resultado. Examinar si el candidato puede integrarse en el test nativo sin interferir con el trazado o la selección de Mutmut. Cualquier cambio de test requiere revisar identidad, criterio y aceptación antes de generar o incorporar un recibo. S19 conserva 6410/6414 observaciones. Lite continúa adjudicación LER/TR324; EV-D-01 candidato, S25 y SG28/DIST abiertos.
+
 ## SCI 2026-12-10 UTC — pérdida de progreso del cursor en mutante 15
 
 La [corrida 48617191884](https://github.com/c2melendez/precision-lab-plus/actions/runs/48617191884) verificó el checkout `736ed9195603bef530c46188cc1adb840a421f09`, configuración, entorno, inventario exacto de 6414 identidades y huella de la mutación nativa. Pasaron los cuatro controles con pytest sobre el código limpio. La sonda acotada ejecutó los cuerpos exactos limpio y generado sobre los mismos oráculos.
