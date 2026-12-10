@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": 702,
+  "revision": 703,
   "repository": "c2melendez/precision-lab-plus",
   "canonical_branch": "qa/syntax-audit-in625-a1",
   "technical_baseline_sha": "fe90cd2729a09fabfe7a2d5a22223902b20cd496",
@@ -34,7 +34,7 @@
   "next_action": {
     "id": "SCI-AUDIT-MANDATE-V1-3-IMPLEMENTATION",
     "status": "IN_PROGRESS",
-    "action": "Plus S19 PR86: se aisló el agotamiento de recursos del mutante 15 en multiletter, decimal-zero y fractional; ordinary terminó survived solo en el diagnóstico de caso único. Inspeccionar la operación mutada y comprobar, con controles limpios, qué invariante de progreso se pierde en esos tres casos. Si puede medirse sin alterar el criterio de campaña, preparar un diagnóstico acotado que exporte el punto de pérdida de progreso. No trasladar código −9 ni survived aislado a campaña. Mantener 6410/6414, con 6387 terminales, 23 en cuarentena y cuatro sin recibo. Lite conserva adjudicación LER/TR324; EV-D-01 candidato, S25 y SG28/DIST abiertos."
+    "action": "Plus S19 PR86: se confirmó que el mutante 15 invierte el avance al consumir el símbolo radical y que el bucle exterior retorna a i=0 mientras agrega otro fragmento en multiletter, decimal-zero y fractional. El control ordinario y los cuatro casos limpios pasaron. Diseñar un candidato de prueba acotada para detectar pérdida de progreso, validar casos limpios y negativos, y revisar su equivalencia contractual antes de utilizarlo como evidencia de campaña. La intervención de la sonda es diagnóstica, así que la campaña conserva 6410/6414. Lite conserva adjudicación LER/TR324; EV-D-01 candidato, S25 y SG28/DIST abiertos."
   },
   "blockers": [
     {
@@ -77,7 +77,7 @@
     "qa/certification/GLOBAL_CERTIFICATION_DASHBOARD.md",
     "qa/certification/BATCH_80_01.md"
   ],
-  "updated_utc": "2026-12-10T17:35:16Z",
+  "updated_utc": "2026-12-10T18:43:58Z",
   "evidence": {
     "cumulative": {
       "gate": "cumulative",
@@ -4583,6 +4583,225 @@
           "digest": "sha256:06c8c42c73d4089e849d74ea5058aba270c6e1d1f54d2bf6444f3bd4fd11a055"
         }
       ],
+      "verified_campaign_observations": 6410,
+      "net_new_scientific_pass": 0
+    },
+    "sci_s19_pr86_mutant_15_cursor_progress_20261210": {
+      "authority": "DIAGNOSTIC_ONLY_NO_CAMPAIGN_ADJUDICATION",
+      "checkout": "736ed9195603bef530c46188cc1adb840a421f09",
+      "instrument": "52ee4ae4408d5c6c8771e4c51262e1602975cb41",
+      "run": 48617191884,
+      "attempt": 1,
+      "job": 149405233928,
+      "inventory": 6414,
+      "artifact": {
+        "id": 16438589043,
+        "digest": "sha256:8e79fce0eca993ef3ff49b4836ce95d60972d94e097e3b52f7afeb9d6281b847"
+      },
+      "verified_clean_controls": 4,
+      "operation": {
+        "clean": "i += 1",
+        "mutant": "i -= 1",
+        "branch": "consume radical"
+      },
+      "cases": {
+        "multiletter": {
+          "clean": {
+            "completed": true,
+            "outer_entries": [
+              {
+                "loop": "outer",
+                "cursor": "i",
+                "line": 482,
+                "value": 0,
+                "result_items": 0
+              }
+            ],
+            "stop": null,
+            "line_events": 28
+          },
+          "mutant": {
+            "completed": false,
+            "outer_entries": [
+              {
+                "loop": "outer",
+                "cursor": "i",
+                "line": 56908,
+                "value": 0,
+                "result_items": 0
+              }
+            ],
+            "stop": {
+              "reason": "cursor_not_advancing",
+              "previous": {
+                "loop": "outer",
+                "cursor": "i",
+                "line": 56908,
+                "value": 0,
+                "result_items": 0
+              },
+              "current": {
+                "loop": "outer",
+                "cursor": "i",
+                "line": 56908,
+                "value": 0,
+                "result_items": 1
+              }
+            },
+            "line_events": 20
+          }
+        },
+        "decimal-zero": {
+          "clean": {
+            "completed": true,
+            "outer_entries": [
+              {
+                "loop": "outer",
+                "cursor": "i",
+                "line": 482,
+                "value": 0,
+                "result_items": 0
+              }
+            ],
+            "stop": null,
+            "line_events": 31
+          },
+          "mutant": {
+            "completed": false,
+            "outer_entries": [
+              {
+                "loop": "outer",
+                "cursor": "i",
+                "line": 56908,
+                "value": 0,
+                "result_items": 0
+              }
+            ],
+            "stop": {
+              "reason": "cursor_not_advancing",
+              "previous": {
+                "loop": "outer",
+                "cursor": "i",
+                "line": 56908,
+                "value": 0,
+                "result_items": 0
+              },
+              "current": {
+                "loop": "outer",
+                "cursor": "i",
+                "line": 56908,
+                "value": 0,
+                "result_items": 1
+              }
+            },
+            "line_events": 21
+          }
+        },
+        "fractional": {
+          "clean": {
+            "completed": true,
+            "outer_entries": [
+              {
+                "loop": "outer",
+                "cursor": "i",
+                "line": 482,
+                "value": 0,
+                "result_items": 0
+              }
+            ],
+            "stop": null,
+            "line_events": 34
+          },
+          "mutant": {
+            "completed": false,
+            "outer_entries": [
+              {
+                "loop": "outer",
+                "cursor": "i",
+                "line": 56908,
+                "value": 0,
+                "result_items": 0
+              }
+            ],
+            "stop": {
+              "reason": "cursor_not_advancing",
+              "previous": {
+                "loop": "outer",
+                "cursor": "i",
+                "line": 56908,
+                "value": 0,
+                "result_items": 0
+              },
+              "current": {
+                "loop": "outer",
+                "cursor": "i",
+                "line": 56908,
+                "value": 0,
+                "result_items": 1
+              }
+            },
+            "line_events": 21
+          }
+        },
+        "ordinary": {
+          "clean": {
+            "completed": true,
+            "outer_entries": [
+              {
+                "loop": "outer",
+                "cursor": "i",
+                "line": 482,
+                "value": 0,
+                "result_items": 0
+              },
+              {
+                "loop": "outer",
+                "cursor": "i",
+                "line": 482,
+                "value": 1,
+                "result_items": 1
+              },
+              {
+                "loop": "outer",
+                "cursor": "i",
+                "line": 482,
+                "value": 2,
+                "result_items": 2
+              }
+            ],
+            "stop": null,
+            "line_events": 23
+          },
+          "mutant": {
+            "completed": true,
+            "outer_entries": [
+              {
+                "loop": "outer",
+                "cursor": "i",
+                "line": 56908,
+                "value": 0,
+                "result_items": 0
+              },
+              {
+                "loop": "outer",
+                "cursor": "i",
+                "line": 56908,
+                "value": 1,
+                "result_items": 1
+              },
+              {
+                "loop": "outer",
+                "cursor": "i",
+                "line": 56908,
+                "value": 2,
+                "result_items": 2
+              }
+            ],
+            "stop": null,
+            "line_events": 23
+          }
+        }
+      },
       "verified_campaign_observations": 6410,
       "net_new_scientific_pass": 0
     }

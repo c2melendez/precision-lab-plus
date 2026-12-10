@@ -1,3 +1,13 @@
+## SCI 2026-12-10 UTC — pérdida de progreso del cursor en mutante 15
+
+La [corrida 48617191884](https://github.com/c2melendez/precision-lab-plus/actions/runs/48617191884) verificó el checkout `736ed9195603bef530c46188cc1adb840a421f09`, configuración, entorno, inventario exacto de 6414 identidades y huella de la mutación nativa. Pasaron los cuatro controles con pytest sobre el código limpio. La sonda acotada ejecutó los cuerpos exactos limpio y generado sobre los mismos oráculos.
+
+La mutación convierte `i += 1` en `i -= 1` al consumir el radical en `_expand_sqrt_tokens`. En multiletter, decimal-zero y fractional, el cursor exterior volvió a `i = 0` mientras la lista de salida pasó de cero a un fragmento. La sonda se detuvo en la primera repetición, tras 20 o 21 eventos de línea. En ordinary ambas variantes avanzaron por 0, 1 y 2 y devolvieron el resultado esperado. El archivo ZIP 16438589043 se verificó por SHA-256 y CRC, con JUnit, huella y trazas.
+
+El corte anticipado de la sonda conserva su alcance diagnóstico. La campaña sigue en 6410/6414, con 6387 terminales, 23 en cuarentena y cuatro sin recibo. Sin nuevos PASS científicos.
+
+**Siguiente acción.** Plus S19 PR86: se confirmó que el mutante 15 invierte el avance al consumir el símbolo radical y que el bucle exterior retorna a i=0 mientras agrega otro fragmento en multiletter, decimal-zero y fractional. El control ordinario y los cuatro casos limpios pasaron. Diseñar un candidato de prueba acotada para detectar pérdida de progreso, validar casos limpios y negativos, y revisar su equivalencia contractual antes de utilizarlo como evidencia de campaña. La intervención de la sonda es diagnóstica, así que la campaña conserva 6410/6414. Lite conserva adjudicación LER/TR324; EV-D-01 candidato, S25 y SG28/DIST abiertos.
+
 ## SCI 2026-12-10 UTC — aislamiento de cuatro casos del mutante 15 en Plus
 
 La [corrida 48605158139](https://github.com/c2melendez/precision-lab-plus/actions/runs/48605158139) confirmó el checkout `736ed9195603bef530c46188cc1adb840a421f09`, configuración y entorno originales, 6414 IDs y la misma huella de mutación. Mutmut seleccionó el mutante 15; en cada job se verificó una sola llamada al caso solicitado. Pasaron los cuatro controles limpios correspondientes.
