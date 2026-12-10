@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": 695,
+  "revision": 696,
   "repository": "c2melendez/precision-lab-plus",
   "canonical_branch": "qa/syntax-audit-in625-a1",
   "technical_baseline_sha": "fe90cd2729a09fabfe7a2d5a22223902b20cd496",
@@ -34,7 +34,7 @@
   "next_action": {
     "id": "SCI-AUDIT-MANDATE-V1-3-IMPLEMENTATION",
     "status": "IN_PROGRESS",
-    "action": "Plus S19 PR86: diagnóstico de recursos confirmado para _expand_sqrt_tokens 10/72/91 durante ejecución nativa (SIGKILL por OOM del cgroup de 3 GiB); generación exacta confirmada en los cuatro faltantes. El mutante 15 y el control 36 dieron killed solo bajo el perfil diagnóstico. Mantener los 6410/6414 recibos de campaña y el resultado diagnóstico separado. Revisar la equivalencia de test, selección, entorno y límites antes de autorizar cualquier incorporación; identificar el test y la fase que disparan el crecimiento de memoria de 10/72/91 con un diagnóstico focal acotado. No relanzar la campaña ni ampliar memoria por sí solo. Mantener EV-D-01 candidato, S25 y SG28/DIST abiertos, certificación global OPEN. Lite sigue con adjudicación LER/TR324 bajo autoridad local."
+    "action": "Plus S19 PR86: los tres OOM quedan localizados en la fase call de tests/test_parsing.py::test_s19_sqrt_literal_token_oracles, casos 10 prefix-suffix, 72 multidigit y 91 alphanumeric. Diseñar y validar en diagnóstico acotado un mecanismo que observe progreso o corte de recursos por caso y preserve el criterio contractual; cotejar selección nativa, testigo sano, inventario exacto y estados terminales. Mantener 6410/6414 observaciones de campaña y S19 en diagnóstico hasta adjudicación. Si se propone cambio de mecanismo, verificar equivalencia y preservar qué estados corresponden a OOM, timeout o killed. Mantener EV-D-01, S25 y SG28/DIST abiertos, continuidad global OPEN. Lite sigue con adjudicación LER/TR324 por autoridad local."
   },
   "blockers": [
     {
@@ -77,7 +77,7 @@
     "qa/certification/GLOBAL_CERTIFICATION_DASHBOARD.md",
     "qa/certification/BATCH_80_01.md"
   ],
-  "updated_utc": "2026-12-10T12:16:28Z",
+  "updated_utc": "2026-12-10T12:38:58Z",
   "evidence": {
     "cumulative": {
       "gate": "cumulative",
@@ -3729,6 +3729,168 @@
       ],
       "previous_reconciliation_artifact": 16402749682,
       "accepted_campaign_observations": 6410,
+      "net_new_scientific_pass": 0
+    },
+    "sci_s19_pr86_oom_pytest_phase_20261210": {
+      "authority": "DIAGNOSTIC_ONLY_NO_CAMPAIGN_ADJUDICATION",
+      "checkout": "736ed9195603bef530c46188cc1adb840a421f09",
+      "inventory": 6414,
+      "runs": [
+        {
+          "run": 48546171181,
+          "instrument": "33720047f619b56cc8f9534ae67721939ea487e4",
+          "invalid_instrumented_jobs": [
+            10,
+            36,
+            91
+          ],
+          "validated_jobs": [
+            72
+          ],
+          "artifacts": [
+            {
+              "id": 16405793272,
+              "name": "s19-phase-generation-91",
+              "digest": "sha256:a62dba15e2317b7dce5a45d4bd6a609cea6af57647452ae0d8a5757be587fb63"
+            },
+            {
+              "id": 16405738587,
+              "name": "s19-phase-execution-72",
+              "digest": "sha256:f14095a0b78e55d76ee668a8e6fef216803aa037556e665e2c551e9cb768208a"
+            },
+            {
+              "id": 16405663779,
+              "name": "s19-phase-execution-91",
+              "digest": "sha256:f6c175ebd4e1fffe8428a11fc16c234c9d3b20083880a2fc05004309466752f9"
+            },
+            {
+              "id": 16405573935,
+              "name": "s19-phase-execution-36",
+              "digest": "sha256:ceda873115c3fdbe3498725b3a9bf788c5c76e8c6a472a425157381343693f3a"
+            },
+            {
+              "id": 16405568997,
+              "name": "s19-phase-generation-10",
+              "digest": "sha256:fc58e48b62469f09861b6c33e903873fb5f324e01fa17047bed7facd3dae3950"
+            },
+            {
+              "id": 16404954265,
+              "name": "s19-phase-generation-72",
+              "digest": "sha256:8649543d310af62ea49b4fcd1a7b2cf8de301254d506d1f0a683e7dcdc3e29a2"
+            },
+            {
+              "id": 16404824630,
+              "name": "s19-phase-execution-10",
+              "digest": "sha256:ff6bd16283b04519ddc30761fee55d7b7c304f0c30507e22208ef7afce7f77a8"
+            },
+            {
+              "id": 16404024925,
+              "name": "s19-phase-generation-36",
+              "digest": "sha256:f52c714812a9944ed44ad9120c5de6dcabbf8e679599998b32611cb0e3fe41b8"
+            }
+          ]
+        },
+        {
+          "run": 48547068328,
+          "instrument": "ff8b9f8ef8a3b088845c9365cbc3b82501b314cb",
+          "validated_jobs": [
+            10,
+            36,
+            91
+          ],
+          "artifacts": [
+            {
+              "id": 16407525955,
+              "name": "s19-phase-execution-36",
+              "digest": "sha256:b77398a7dfedc89b7da65f12adf985ed2d8ed500a4121d924bddef285bfaf718"
+            },
+            {
+              "id": 16407265092,
+              "name": "s19-phase-generation-36",
+              "digest": "sha256:c3ef11ac23b622bbb0a95514a60c20c93677b0f022a03aaf2fe53107fbbed17b"
+            },
+            {
+              "id": 16407120252,
+              "name": "s19-phase-generation-10",
+              "digest": "sha256:11b34b4693b4a8c4ab0ea6fe1527eee11c644b2d6a34f03d2f0325983b2e0253"
+            },
+            {
+              "id": 16406790401,
+              "name": "s19-phase-execution-10",
+              "digest": "sha256:5630f042f3a1cc4dcc2d3ce949cb7fd44cb388f06eb9c9cb766b6d22c61ec5b9"
+            },
+            {
+              "id": 16406610433,
+              "name": "s19-phase-generation-91",
+              "digest": "sha256:80f02812cde89f6838c81c9400db885aa01ef4942cd204001062456f6b936579"
+            },
+            {
+              "id": 16405859778,
+              "name": "s19-phase-execution-91",
+              "digest": "sha256:e63b27c8fda552cbc10e19cc3ff4714dcd2b2279e7acd941b4ea06e723a289da"
+            }
+          ]
+        }
+      ],
+      "results": {
+        "10": {
+          "native_exit": -9,
+          "oom_pids": [
+            "3142"
+          ],
+          "peak": "3G (swap: 0B)",
+          "last": {
+            "event": "start",
+            "time": "2026-12-10T12:37:32.401873+00:00",
+            "rss_peak_kib": 171984,
+            "nodeid": "tests/test_parsing.py::test_s19_sqrt_literal_token_oracles[prefix-suffix]",
+            "phase": "call",
+            "pid": 3142,
+            "mutant": "app.services.parsing.x__expand_sqrt_tokens__mutmut_10",
+            "samples": 0
+          }
+        },
+        "36": {
+          "native_exit": 1,
+          "oom_pids": [],
+          "peak": "205.5M (swap: 0B)",
+          "event_count": 1260
+        },
+        "72": {
+          "native_exit": -9,
+          "oom_pids": [
+            "3590"
+          ],
+          "peak": "3G (swap: 0B)",
+          "last": {
+            "event": "start",
+            "time": "2026-12-10T12:31:54.287545+00:00",
+            "rss_peak_kib": 172288,
+            "nodeid": "tests/test_parsing.py::test_s19_sqrt_literal_token_oracles[multidigit]",
+            "phase": "call",
+            "pid": 3590,
+            "mutant": "app.services.parsing.x__expand_sqrt_tokens__mutmut_72",
+            "samples": 5
+          }
+        },
+        "91": {
+          "native_exit": -9,
+          "oom_pids": [
+            "3295"
+          ],
+          "peak": "3G (swap: 0B)",
+          "last": {
+            "event": "start",
+            "time": "2026-12-10T12:38:02.784773+00:00",
+            "rss_peak_kib": 172148,
+            "nodeid": "tests/test_parsing.py::test_s19_sqrt_literal_token_oracles[alphanumeric]",
+            "phase": "call",
+            "pid": 3295,
+            "mutant": "app.services.parsing.x__expand_sqrt_tokens__mutmut_91",
+            "samples": 0
+          }
+        }
+      },
       "net_new_scientific_pass": 0
     }
   },

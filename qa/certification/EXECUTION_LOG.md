@@ -1,3 +1,19 @@
+## SCI 2026-12-10 UTC — test y fase de los OOM S19 Plus
+
+Checkout `736ed9195603bef530c46188cc1adb840a421f09`. Confirmados el entorno de referencia, los 6414 IDs exactos y los hashes de generación. La traza identifica tres ejecuciones nativas del test `tests/test_parsing.py::test_s19_sqrt_literal_token_oracles` en fase `call`:
+
+| Mutante | Caso | PID con OOM | Pico |
+| --- | --- | --- | --- |
+| 10 | prefix-suffix | 3142 | 3 GiB |
+| 72 | multidigit | 3590 | 3 GiB |
+| 91 | alphanumeric | 3295 | 3 GiB |
+
+Cada PID coincide con el reportado por el kernel, con código Mutmut −9 y fase abierta antes de la terminación. Para el 72 cinco pilas ubican la ejecución dentro de `_expand_sqrt_tokens` mutada. La instrumentación inicial con captura periódica de pilas coincidió con SIGSEGV del proceso de Mutmut en los jobs 10, 91 y 36, sin resultado nativo de esos jobs. El registro de checkpoints sin hilos en la segunda corrida recuperó el diagnóstico de 10 y 91, y el control 36 reprodujo código 1 (killed) sin OOM con pico de 205,5 MiB. Verificados SHA-256 y CRC de los ZIP de ambas corridas, [48546171181](https://github.com/c2melendez/precision-lab-plus/actions/runs/48546171181) y [48547068328](https://github.com/c2melendez/precision-lab-plus/actions/runs/48547068328).
+
+La campaña conserva 6410/6414 observaciones. Estos resultados identifican fase y casos del agotamiento en el perfil diagnóstico. 0 PASS científicos nuevos.
+
+**Siguiente acción.** Plus S19 PR86: los tres OOM quedan localizados en la fase call de tests/test_parsing.py::test_s19_sqrt_literal_token_oracles, casos 10 prefix-suffix, 72 multidigit y 91 alphanumeric. Diseñar y validar en diagnóstico acotado un mecanismo que observe progreso o corte de recursos por caso y preserve el criterio contractual; cotejar selección nativa, testigo sano, inventario exacto y estados terminales. Mantener 6410/6414 observaciones de campaña y S19 en diagnóstico hasta adjudicación. Si se propone cambio de mecanismo, verificar equivalencia y preservar qué estados corresponden a OOM, timeout o killed. Mantener EV-D-01, S25 y SG28/DIST abiertos, continuidad global OPEN. Lite sigue con adjudicación LER/TR324 por autoridad local.
+
 ## SCI 2026-12-10 UTC — diagnóstico de memoria S19 Plus, PR #86
 
 El checkout `736ed9195603bef530c46188cc1adb840a421f09` y el entorno original coincidieron en los cinco jobs. Se generaron los 6414 IDs exactos y se persistió la huella de cada mutación antes de ejecutar. Mutmut 3.8.0 ejecutó individualmente los cuatro faltantes y el control 36 con cgroup de 3 GiB, sin swap, límite de 185 s y un proceso hijo. Corrida [48543102962](https://github.com/c2melendez/precision-lab-plus/actions/runs/48543102962), intento 1, 5/5 jobs completos y diez ZIP con SHA-256/CRC comprobados.
