@@ -7,7 +7,7 @@ from partition_manifest import plan
 def balance(native, provenance, workers, fallback_seconds):
     if type(workers) is not int or workers < 1:
         raise ValueError("invalid worker count")
-    if not math.isfinite(fallback_seconds) or fallback_seconds <= 0:
+    if isinstance(fallback_seconds, bool) or not isinstance(fallback_seconds, (int, float)) or not math.isfinite(fallback_seconds) or fallback_seconds <= 0:
         raise ValueError("invalid fallback")
     manifest = plan(native["mutants"], provenance, 1)
     rows = native["native_rows"]
@@ -17,7 +17,9 @@ def balance(native, provenance, workers, fallback_seconds):
     costs = {}
     unknown = []
     for row in rows:
-        cost = row.get("estimated_seconds")
+        cost = row.get("duration_seconds")
+        if cost is None or cost == 0:
+            cost = row.get("estimated_seconds")
         if cost is None or cost == 0:
             unknown.append(row["id"])
             cost = fallback_seconds
