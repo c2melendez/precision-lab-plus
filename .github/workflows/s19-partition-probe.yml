@@ -76,6 +76,36 @@ jobs:
           assert data["scientific_acceptance"] == "NOT_ADJUDICATED"
           print(json.dumps(data, indent=2))
           PY
+      - name: Probe exact selection on fresh multi-mutant fixture
+        run: |
+          set -eu
+          report="$GITHUB_WORKSPACE/probe-reports"
+          mkdir -p "$RUNNER_TEMP/s19-selection/app" "$RUNNER_TEMP/s19-selection/tests"
+          cd "$RUNNER_TEMP/s19-selection"
+          touch app/__init__.py
+          printf 'def add(a, b):\n    return a + b\n\ndef subtract(a, b):\n    return a - b\n' > app/sample.py
+          printf 'from app.sample import add, subtract\ndef test_add():\n    assert add(2, 3) == 5\ndef test_subtract():\n    subtract(3, 2)\n' > tests/test_sample.py
+          printf '[tool.mutmut]\nsource_paths = ["app/"]\npytest_add_cli_args_test_selection = ["tests/"]\n' > pyproject.toml
+          export PYTHONPATH="$PWD"
+          mutmut run app.sample.x_add__mutmut_1 > "$report/selection-first.log" 2>&1 || { cat "$report/selection-first.log"; exit 1; }
+          python "$GITHUB_WORKSPACE/qa/s19/export_native_inventory.py" mutants > "$report/selection-first.json"
+          cat "$report/selection-first.json"
+          mutmut run app.sample.x_subtract__mutmut_1 > "$report/selection-second.log" 2>&1 || { cat "$report/selection-second.log"; exit 1; }
+          python "$GITHUB_WORKSPACE/qa/s19/export_native_inventory.py" mutants > "$report/selection-second.json"
+          cat "$report/selection-second.json"
+          python - "$report" <<'PY'
+          import json, sys
+          from pathlib import Path
+          p = Path(sys.argv[1])
+          a, b = [json.loads((p / f"selection-{stage}.json").read_text()) for stage in ("first", "second")]
+          x, y = [{r["id"]: r["raw_exit_code"] for r in d["native_rows"]} for d in (a,b)]
+          killed = "app.sample.x_add__mutmut_1"
+          survived = "app.sample.x_subtract__mutmut_1"
+          assert set(x) == set(y) == {killed, survived}
+          assert x[killed] == y[killed] == 1
+          assert x[survived] != y[survived]
+          assert y[survived] == 0
+          PY
       - uses: actions/upload-artifact@v4
         if: always()
         with:
