@@ -1,0 +1,95 @@
+name: S19 recover PR86 mutant 15 in the native campaign
+on:
+  push:
+    branches: [sci/s19-pr86-residual-20261210]
+    paths: ['.github/workflows/s19-backend-recover-15.yml']
+permissions:
+  actions: read
+  contents: read
+concurrency:
+  group: s19-plus-backend-736ed919
+  cancel-in-progress: false
+env:
+  SOURCE_RUN: '48506248016'
+  SOURCE_HEAD: 00ebcf48fdb597f695e9092bb5353dbf3d5d6bc5
+  PREVIOUS_RUN: '48533856430'
+  PREVIOUS_HEAD: 9f156b1ea64d5eb4864fbdb8b4faee9ad8f9742f
+  MUTANT: app.services.parsing.x__expand_sqrt_tokens__mutmut_15
+jobs:
+  plan:
+    if: github.run_attempt == 1
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      target: ${{ steps.manifest.outputs.target }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Validate both source runs
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$SOURCE_RUN" |
+            jq -e --arg head "$SOURCE_HEAD" '.status == "completed" and .run_attempt == 1 and .head_sha == $head'
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$PREVIOUS_RUN" |
+            jq -e --arg head "$PREVIOUS_HEAD" '.status == "completed" and .run_attempt == 1 and .head_sha == $head'
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: ${{ env.SOURCE_RUN }}
+          name: s19-backend-manifest
+          path: source-manifest
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: ${{ env.PREVIOUS_RUN }}
+          name: s19-backend-contained-reconciliation
+          path: previous-report
+      - name: Authorize exactly one missing native identity
+        id: manifest
+        run: |
+          mkdir -p candidate
+          PYTHONPATH=qa/s19 python - <<'PY'
+          import os
+          from pathlib import Path
+          from backend_campaign import make_plan, read, write
+
+          source = Path("source-manifest")
+          manifest = read(source / "manifest.json")
+          if manifest != make_plan(read(source / "inventory.json"), read(source / "provenance.json")):
+              raise SystemExit("Source manifest differs from the native campaign")
+          report = read(Path("previous-report/backend-residual-report.json"))
+          target = os.environ["MUTANT"]
+          if (report["recovery_run"] != int(os.environ["PREVIOUS_RUN"])
+              or report["fingerprint"] != manifest["fingerprint"]
+              or len(manifest["mutants"]) != 6414
+              or report["expected"] != 6414
+              or report["terminal"] != 6387
+              or len(report["quarantined"]) != 23
+              or len(report["missing"]) != 4
+              or report["missing"].count(target) != 1
+              or manifest["mutants"].count(target) != 1):
+              raise SystemExit("The prior campaign does not identify the expected missing identity")
+
+          manifest["groups"] = {"recover-15": [target]}
+          write(Path("candidate/manifest.json"), manifest)
+          with open(os.environ["GITHUB_OUTPUT"], "a") as stream:
+              stream.write("target=" + manifest["provenance"]["checkout"] + "\n")
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: s19-backend-manifest
+          path: candidate/manifest.json
+          retention-days: 90
+          if-no-files-found: error
+  recover:
+    needs: plan
+    uses: ./.github/workflows/s19-backend-partition.yml
+    with:
+      target: ${{ needs.plan.outputs.target }}
+      partition: recover-15
+      contain_processes: false
