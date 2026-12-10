@@ -3,7 +3,7 @@ on:
   push:
     branches: [sci/s19-pr86-15-native-candidate]
     paths:
-      - backend/tests/test_parsing.py
+      - backend/tests/conftest.py
       - .github/workflows/s19-pr86-native-progress-candidate.yml
 permissions:
   contents: read
@@ -19,11 +19,12 @@ jobs:
       MUTANT: app.services.parsing.x__expand_sqrt_tokens__mutmut_15
       INVENTORY_SHA256: 3b64663c21a9a11fd34993ed68d08b5edfdda09b8b06c0f21d7b0b50df0ecd21
       MUTATION_SHA256: 5f482d4bacb501b514c4195b524bca09c6e93509c83a3f0d0718bc75937b1224
+      S19_SQRT_CURSOR_ORACLE: "1"
       CORS_ORIGINS: http://localhost:5173
     steps:
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 2
+          fetch-depth: 0
           persist-credentials: false
       - uses: actions/checkout@v4
         with:
@@ -35,8 +36,8 @@ jobs:
           python-version: '3.12.16'
       - name: Verify candidate scope and record provenance
         run: |
-          test "$(git rev-parse HEAD^)" = "$BASE"
-          test "$(git diff --name-only "$BASE" HEAD -- backend)" = backend/tests/test_parsing.py
+          git merge-base --is-ancestor "$BASE" HEAD
+          test "$(git diff --name-only "$BASE" HEAD -- backend)" = backend/tests/conftest.py
           test "$(git rev-parse HEAD:backend/app)" = "$(git rev-parse "$BASE:backend/app")"
           python -m pip install -r backend/requirements.txt -r backend/requirements-qa.txt mutmut==3.8.0
           bash s19-tools/qa/s19/backend_campaign_identity.sh "$PWD" "$RUNNER_TEMP/s19-candidate"
@@ -46,6 +47,10 @@ jobs:
           python -m pytest -q \
             tests/test_parsing.py::test_s19_sqrt_literal_token_oracles \
             tests/test_parsing.py::test_s19_sqrt_literal_invalid_token_oracles \
+            tests/test_parsing.py::test_normalize_unicode_sqrt_number \
+            tests/test_parsing.py::test_normalize_unicode_sqrt_identifier \
+            tests/test_parsing.py::test_normalize_unicode_sqrt_parenthesized \
+            tests/test_evaluate.py::test_unicode_sqrt_is_normalized_and_evaluated \
             --junitxml="$RUNNER_TEMP/s19-candidate/clean.xml"
       - name: Execute Mutmut with the configured backend test selection
         working-directory: backend
@@ -57,7 +62,9 @@ jobs:
           status=${PIPESTATUS[0]}
           set -e
           echo "$status" > "$out/mutmut-exit-code.txt"
-          cp mutants/mutmut-stats.json "$out/stats.json"
+          if test -f mutants/mutmut-stats.json; then
+            cp mutants/mutmut-stats.json "$out/stats.json"
+          fi
           python "$GITHUB_WORKSPACE/s19-tools/qa/s19/export_native_inventory.py" mutants > "$out/native.json"
           mutmut show "$MUTANT" > "$out/mutant.diff"
           sha256sum "$out/mutant.diff" > "$out/mutant.sha256"

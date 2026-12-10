@@ -3,12 +3,6 @@ Tests reales del Módulo 2B para las 9 etapas de parsing seguro
 (`app/services/parsing.py` y `app/services/ast_validator.py`).
 """
 
-import ast
-import inspect
-import sys
-import textwrap
-from functools import lru_cache
-
 import pytest
 import sympy
 
@@ -571,75 +565,6 @@ def test_g3_accepts_nested_balanced_braces():
     parsing.validate_g3_structure(r"\frac{{x+1}}{2}")
 
 
-@lru_cache(maxsize=None)
-def _sqrt_outer_loop_line(body):
-    lines, start = inspect.getsourcelines(body)
-    definition = ast.parse(textwrap.dedent("".join(lines))).body[0]
-    return next(
-        (start + loop.body[0].lineno - 1 for loop in definition.body
-         if isinstance(loop, ast.While)),
-        None,
-    )
-
-
-def _expand_sqrt_tokens_with_progress_check(source):
-    expand = parsing._expand_sqrt_tokens
-    monitoring = getattr(sys, "monitoring", None)
-    if monitoring is None:
-        return expand(source)
-
-    # Mutmut's trampoline must choose the body and record its own coverage.
-    # Observe only the bodies reached by this invocation.
-    previous = None
-    monitored = set()
-    tool = next((i for i in (3, 4) if monitoring.get_tool(i) is None), None)
-    assert tool is not None, "No free Python monitoring tool ID for the S19 regression"
-    events = monitoring.events
-
-    def start(code, _offset):
-        frame = sys._getframe(1)
-        if frame.f_globals is not vars(parsing):
-            return
-        if code.co_name != "_expand_sqrt_tokens" and not code.co_name.startswith(
-            "x__expand_sqrt_tokens__mutmut_"
-        ):
-            return
-        body = frame.f_globals.get(code.co_name)
-        if body is None or body.__code__ is not code:
-            body = inspect.unwrap(expand)
-        if body.__code__ is not code:
-            return
-        outer_line = _sqrt_outer_loop_line(body)
-        if outer_line is not None:
-            monitored.add(code)
-            outer_lines[code] = outer_line
-            monitoring.set_local_events(tool, code, events.LINE)
-
-    def line(code, number):
-        nonlocal previous
-        if number == outer_lines[code]:
-            cursor = sys._getframe(1).f_locals["i"]
-            assert previous is None or cursor > previous, (
-                f"Square-root scanner cursor did not advance: {previous} -> {cursor}"
-            )
-            previous = cursor
-
-    outer_lines = {}
-    monitoring.use_tool_id(tool, "s19-sqrt-progress")
-    try:
-        monitoring.register_callback(tool, events.PY_START, start)
-        monitoring.register_callback(tool, events.LINE, line)
-        monitoring.set_events(tool, events.PY_START)
-        return expand(source)
-    finally:
-        monitoring.set_events(tool, 0)
-        for code in monitored:
-            monitoring.set_local_events(tool, code, 0)
-        monitoring.register_callback(tool, events.LINE, None)
-        monitoring.register_callback(tool, events.PY_START, None)
-        monitoring.free_tool_id(tool)
-
-
 @pytest.mark.parametrize("source,expected", [
     ("", ""),
     ("2+3", "2+3"),
@@ -662,11 +587,11 @@ def _expand_sqrt_tokens_with_progress_check(source):
     "nested", "nested-suffix", "two-radicals", "mixed", "prefix-suffix",
 ])
 def test_s19_sqrt_literal_token_oracles(source, expected):
-    assert _expand_sqrt_tokens_with_progress_check(source) == expected
+    assert parsing._expand_sqrt_tokens(source) == expected
 
 
 @pytest.mark.parametrize("source", ["√", "√(", "√(1+(2)", "√+", "√-", "√.", "√)", "√*"],
                          ids=["bare", "unclosed", "nested-unclosed", "plus", "minus", "dot", "close", "times"])
 def test_s19_sqrt_literal_invalid_token_oracles(source):
     with pytest.raises(parsing.ParseSecurityError):
-        _expand_sqrt_tokens_with_progress_check(source)
+        parsing._expand_sqrt_tokens(source)
