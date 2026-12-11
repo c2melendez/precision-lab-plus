@@ -1,3 +1,11 @@
+## SCI 2026-12-11 UTC — validación del recibo candidato de S19 en Plus
+
+La [corrida nativa 48637174623](https://github.com/c2melendez/precision-lab-plus/actions/runs/48637174623), sobre `52d731d338b39f1524f8de30b6da6011a15d9b30`, registró 27 controles limpios aprobados y `killed` para el mutante 15. El job quedó rojo al comparar la salida de Mutmut con una huella que incluía el estado del mutante. La [verificación independiente 48638488745](https://github.com/c2melendez/precision-lab-plus/actions/runs/48638488745) confirmó la identidad y el resultado terminal del candidato en el [recibo 16452930537](https://github.com/c2melendez/precision-lab-plus/actions/runs/48638488745/artifacts/16452930537).
+
+El [commit candidato `5eee39c39c06`](https://github.com/c2melendez/precision-lab-plus/commit/5eee39c39c0618756950c396d15babfde7486bf4) exige que el flujo nativo compruebe el checkout, los controles limpios, el inventario, una única observación terminal, la huella del cuerpo de la mutación y los controles seleccionados antes de emitir un recibo. Se ejecutó el verificador localmente sobre el ZIP 16451144895, con SHA-256 y CRC comprobados. Emitió un recibo de candidato y rechazó cinco variantes negativas (timeout, control limpio fallido, cuerpo distinto, segunda observación y control omitido). Esta comprobación reutilizó el ZIP existente.
+
+**Siguiente acción.** Revisar la admisibilidad del oráculo optativo del cursor frente al contrato nativo de campaña. Si cambia el criterio, exigir revisión explícita y definir la evidencia que debe renovarse antes de contabilizar resultados. S19 continúa abierto con 6410/6414 observaciones, 6387 terminales, 23 en cuarentena y cuatro sin recibo de campaña. Lite conserva su frente LER/TR324.
+
 ## SCI 2026-12-10 UTC — candidato de regresión acotada para el cursor de S19
 
 En la [corrida 48621808123](https://github.com/c2melendez/precision-lab-plus/actions/runs/48621808123), job 149421819522, se verificaron checkout `736ed9195603bef530c46188cc1adb840a421f09`, configuración, entorno, 6414 identidades exactas y huella nativa del mutante 15. El job ejecutó por separado los oráculos existentes y la prueba candidata.
