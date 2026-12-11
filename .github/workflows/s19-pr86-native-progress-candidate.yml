@@ -73,8 +73,10 @@ jobs:
           import json
           import os
           import sys
-          import xml.etree.ElementTree as ET
           from pathlib import Path
+
+          sys.path.insert(0, str(Path(os.environ["GITHUB_WORKSPACE"]) / "qa" / "s19"))
+          from clean_controls import verify_clean_controls
 
           out = Path(sys.argv[1])
           target = os.environ["MUTANT"]
@@ -82,11 +84,7 @@ jobs:
           provenance = json.loads((out / "provenance.json").read_text())
           assert provenance["checkout"] == candidate, "Candidate checkout mismatch"
 
-          suite, = ET.parse(out / "clean.xml").iter("testsuite")
-          assert suite.attrib["tests"] == "27", "Expected all 27 clean controls"
-          assert all(suite.attrib[key] == "0" for key in ("failures", "errors", "skipped")), (
-              "A clean control failed or did not run"
-          )
+          clean_identity_sha256 = verify_clean_controls((out / "clean.xml").read_bytes())
           assert (out / "mutmut-exit-code.txt").read_text().strip() == "0", "Mutmut did not complete"
 
           inventory = json.loads((out / "native.json").read_text())
@@ -132,6 +130,7 @@ jobs:
               "inventory_sha256": digest,
               "mutation_diff_sha256": mutation_digest,
               "clean_tests_passed": 27,
+              "clean_test_identities_sha256": clean_identity_sha256,
               "tests_selected_for_target_function": len(tests),
               "native_observation": row,
           }
