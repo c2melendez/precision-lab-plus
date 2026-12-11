@@ -66,44 +66,76 @@ jobs:
           fi
           python "$GITHUB_WORKSPACE/s19-tools/qa/s19/export_native_inventory.py" mutants > "$out/native.json"
           mutmut show "$MUTANT" > "$out/mutant.diff"
-          # The first line of mutmut show contains the current native status.
-          tail -n +2 "$out/mutant.diff" | sha256sum > "$out/mutant-body.sha256"
-          test "$(cut -d ' ' -f 1 "$out/mutant-body.sha256")" = "$MUTATION_BODY_SHA256"
-          test "$status" -eq 0
-          python - "$out" <<'PY'
+      - name: Verify and record terminal candidate evidence
+        run: |
+          python - "$RUNNER_TEMP/s19-candidate" <<'PY'
           import hashlib
           import json
           import os
           import sys
+          import xml.etree.ElementTree as ET
           from pathlib import Path
 
           out = Path(sys.argv[1])
-          native = json.loads((out / "native.json").read_text())
-          ids = native["mutants"]
-          digest = hashlib.sha256(("\n".join(ids) + "\n").encode()).hexdigest()
-          assert len(ids) == 6414 and digest == os.environ["INVENTORY_SHA256"], (
-              "The candidate changed the native mutant inventory"
-          )
           target = os.environ["MUTANT"]
+          candidate = os.environ["GITHUB_SHA"]
+          provenance = json.loads((out / "provenance.json").read_text())
+          assert provenance["checkout"] == candidate, "Candidate checkout mismatch"
+
+          suite, = ET.parse(out / "clean.xml").iter("testsuite")
+          assert suite.attrib["tests"] == "27", "Expected all 27 clean controls"
+          assert all(suite.attrib[key] == "0" for key in ("failures", "errors", "skipped")), (
+              "A clean control failed or did not run"
+          )
+          assert (out / "mutmut-exit-code.txt").read_text().strip() == "0", "Mutmut did not complete"
+
+          inventory = json.loads((out / "native.json").read_text())
+          ids = inventory["mutants"]
+          digest = hashlib.sha256(("\n".join(ids) + "\n").encode()).hexdigest()
+          assert len(ids) == len(set(ids)) == 6414 and digest == os.environ["INVENTORY_SHA256"], (
+              "Native mutant inventory differs from the frozen campaign"
+          )
+          rows = inventory["native_rows"]
+          assert [row["id"] for row in rows] == ids, "Native rows do not match the inventory"
+          terminal_rows = [row for row in rows if row["raw_exit_code"] is not None]
+          assert len(terminal_rows) == 1, "Expected exactly one executed mutant"
+          row, = terminal_rows
+          assert row["id"] == target and row["raw_exit_code"] == 1 and row["duration_seconds"] > 0, (
+              "Missing terminal pytest failure for the intended mutant"
+          )
+
+          header, body = (out / "mutant.diff").read_bytes().split(b"\n", 1)
+          assert header == f"# {target}: killed".encode(), "Mutmut did not report killed"
+          mutation_digest = hashlib.sha256(body).hexdigest()
+          assert mutation_digest == os.environ["MUTATION_BODY_SHA256"], "Mutation body mismatch"
+
           stats = json.loads((out / "stats.json").read_text())
           tests = stats["tests_by_mangled_function_name"][target.rsplit("__mutmut_", 1)[0]]
-          for case in ("multiletter", "decimal-zero", "fractional", "ordinary"):
-              assert any(test.endswith(f"::test_s19_sqrt_literal_token_oracles[{case}]")
-                         for test in tests), f"Mutmut did not select {case}"
-          row, = [row for row in native["native_rows"] if row["id"] == target]
-          print(json.dumps(row, sort_keys=True))
-          assert row["raw_exit_code"] == 1 and row["duration_seconds"] is not None, (
-              "Expected a terminal pytest test failure for the native mutant"
-          )
-          (out / "candidate-result.json").write_text(json.dumps({
+          expected_tests = {
+              f"tests/test_parsing.py::test_s19_sqrt_literal_token_oracles[{case}]"
+              for case in ("multiletter", "decimal-zero", "fractional", "ordinary")
+          }
+          expected_tests.update({
+              "tests/test_parsing.py::test_normalize_unicode_sqrt_identifier",
+              "tests/test_evaluate.py::test_unicode_sqrt_is_normalized_and_evaluated",
+          })
+          assert expected_tests.issubset(tests), "Mutmut omitted required controls"
+
+          result = {
               "authority": "SCOPED_NATIVE_CANDIDATE_ONLY",
-              "candidate": os.environ["GITHUB_SHA"],
+              "scientific_acceptance": "NOT_ADJUDICATED",
+              "candidate": candidate,
               "base": os.environ["BASE"],
               "run": int(os.environ["GITHUB_RUN_ID"]),
               "attempt": int(os.environ["GITHUB_RUN_ATTEMPT"]),
+              "provenance": provenance,
               "inventory_sha256": digest,
+              "mutation_diff_sha256": mutation_digest,
+              "clean_tests_passed": 27,
+              "tests_selected_for_target_function": len(tests),
               "native_observation": row,
-          }, indent=2) + "\n")
+          }
+          (out / "candidate-result.json").write_text(json.dumps(result, indent=2) + "\n")
           PY
       - name: Upload candidate evidence
         if: always()
