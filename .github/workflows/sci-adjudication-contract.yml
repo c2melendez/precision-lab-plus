@@ -64,7 +64,11 @@ jobs:
           unittest.TestSuite(AdjudicationTests(name) for name in names).run(result)
           failures = [{"test": str(test), "message": message} for test, message in result.failures]
           record = {"tests": result.testsRun, "failures": failures, "errors": len(result.errors)}
-          Path(sys.argv[1]).write_text(json.dumps(record, indent=2) + "\\n", encoding="utf-8")
+          output = Path(sys.argv[1])
+          with output.open("w", encoding="utf-8") as stream:
+              json.dump(record, stream, indent=2)
+              print(file=stream)
+          assert json.loads(output.read_text(encoding="utf-8")) == record
           assert result.testsRun == len(names) and not result.errors
           assert len(failures) == 17
           assert all(any(item["test"].startswith(name) for item in failures) for name in names[:-1])
