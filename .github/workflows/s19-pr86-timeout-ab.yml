@@ -1,0 +1,149 @@
+name: S19 PR86 timeout control A-B
+on:
+  push:
+    branches: [sci/s19-pr86-timeout-ab-20261211]
+    paths: ['.github/workflows/s19-pr86-timeout-ab.yml']
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: s19-plus-backend-736ed919
+  cancel-in-progress: false
+
+jobs:
+  timeout-control:
+    if: github.run_attempt == 1
+    runs-on: ubuntu-latest
+    timeout-minutes: 56
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        oracle: ['0', '1']
+    env:
+      S19_SQRT_CURSOR_ORACLE: ${{ matrix.oracle }}
+      CORS_ORIGINS: http://localhost:5173
+      PYTHONHASHSEED: '0'
+      CANDIDATE: 5eee39c39c0618756950c396d15babfde7486bf4
+      MUTANT: app.services.parsing.x__expand_sqrt_tokens__mutmut_42
+      TOOL_SHA: 9b6c066b94f570513c285c28b3a1b2be666436d4
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.CANDIDATE }}
+          path: candidate
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.TOOL_SHA }}
+          path: s19-tools
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12.16'
+      - name: Restore the verified candidate environment
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          out="$RUNNER_TEMP/s19-timeout"
+          mkdir -p "$out"
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/16451144895/zip" > "$out/source.zip"
+          echo "eab591ac53b5ab1517e205e1353427cd5128cd6147107e2e05c4cbaea313df77  $out/source.zip" | sha256sum --check
+          unzip -p "$out/source.zip" environment.txt > "$out/environment-lock.txt"
+          rm "$out/source.zip"
+          python -m pip install -r "$out/environment-lock.txt"
+          bash s19-tools/qa/s19/backend_campaign_identity.sh "$PWD/candidate" "$out"
+          test "$(cat "$out/checkout.txt")" = "$CANDIDATE"
+          test "$(cat "$out/backend-tree.txt")" = "aec36da952ea96ddf9fb827238d6678d5bd4210c"
+          cmp "$out/environment-lock.txt" "$out/environment.txt"
+      - name: Verify the 27 clean parser controls
+        working-directory: candidate/backend
+        run: |
+          python -m pytest -q \
+            tests/test_parsing.py::test_s19_sqrt_literal_token_oracles \
+            tests/test_parsing.py::test_s19_sqrt_literal_invalid_token_oracles \
+            tests/test_parsing.py::test_normalize_unicode_sqrt_number \
+            tests/test_parsing.py::test_normalize_unicode_sqrt_identifier \
+            tests/test_parsing.py::test_normalize_unicode_sqrt_parenthesized \
+            tests/test_evaluate.py::test_unicode_sqrt_is_normalized_and_evaluated \
+            --junitxml="$RUNNER_TEMP/s19-timeout/clean.xml"
+      - name: Run the exact timeout control with native Mutmut limits
+        working-directory: candidate/backend
+        run: |
+          out="$RUNNER_TEMP/s19-timeout"
+          set +e
+          timeout --signal=TERM --kill-after=20s 48m mutmut run --max-children 1 "$MUTANT" 2>&1 | tee "$out/mutmut.log"
+          status=${PIPESTATUS[0]}
+          set -e
+          echo "$status" > "$out/mutmut-exit-code.txt"
+          if test -f mutants/mutmut-stats.json; then
+            cp mutants/mutmut-stats.json "$out/stats.json"
+          fi
+          python "$GITHUB_WORKSPACE/s19-tools/qa/s19/export_native_inventory.py" mutants > "$out/native.json"
+          mutmut show "$MUTANT" > "$out/mutant.diff"
+      - name: Verify scope and record diagnostic evidence
+        run: |
+          python - "$RUNNER_TEMP/s19-timeout" <<'PY'
+          import hashlib
+          import json
+          import os
+          import sys
+          import xml.etree.ElementTree as ET
+          from pathlib import Path
+
+          out = Path(sys.argv[1])
+          mutant = os.environ["MUTANT"]
+          provenance = json.loads((out / "provenance.json").read_text())
+          assert provenance["checkout"] == os.environ["CANDIDATE"]
+          assert provenance["config_sha256"] == "6d3508482095c06bfa7bb2bf7589a8e8565502d98f87cbbab26f7bc5af0e5f3d"
+          suite, = ET.parse(out / "clean.xml").iter("testsuite")
+          assert suite.attrib["tests"] == "27"
+          assert all(suite.attrib[key] == "0" for key in ("failures", "errors", "skipped"))
+          data = json.loads((out / "native.json").read_text())
+          ids = data["mutants"]
+          assert len(ids) == len(set(ids)) == 6414
+          def hash_ids(names):
+              return hashlib.sha256(("\n".join(names) + "\n").encode()).hexdigest()
+          inventory_digest = hash_ids(ids)
+          assert inventory_digest == "3b64663c21a9a11fd34993ed68d08b5edfdda09b8b06c0f21d7b0b50df0ecd21"
+          rows = data["native_rows"]
+          assert [row["id"] for row in rows] == ids
+          assert all(row["raw_exit_code"] is None or row["id"] == mutant for row in rows)
+          row, = [row for row in rows if row["id"] == mutant]
+          stats = json.loads((out / "stats.json").read_text())
+          tests = stats["tests_by_mangled_function_name"][mutant.rsplit("__mutmut_", 1)[0]]
+          test_digest = hash_ids(sorted(tests))
+          assert len(tests) == 204 and test_digest == "900f9198f9d9ce577f2c7223fe70f00ed9d3cd074fe487c82bb8a46bbb6c40c5"
+          body = (out / "mutant.diff").read_bytes().split(b"\n", 1)[1]
+          body_digest = hashlib.sha256(body).hexdigest()
+          assert body_digest == "7b137b508377a53c35e47676a8d5383aa51bdd9a5334660cfe474bfe5854e2ad"
+          wrapper_status = int((out / "mutmut-exit-code.txt").read_text())
+          result = {
+              "authority": "DIAGNOSTIC_ONLY",
+              "scientific_acceptance": "NOT_ADJUDICATED",
+              "workflow_sha": os.environ["GITHUB_SHA"],
+              "run": int(os.environ["GITHUB_RUN_ID"]),
+              "attempt": int(os.environ["GITHUB_RUN_ATTEMPT"]),
+              "provenance": provenance,
+              "oracle": os.environ["S19_SQRT_CURSOR_ORACLE"],
+              "reference_run": 48506248016,
+              "reference_artifact": 16385049525,
+              "reference_native_code": -24,
+              "wrapper_exit": wrapper_status,
+              "native_observation": row,
+              "inventory_sha256": inventory_digest,
+              "test_selection_sha256": test_digest,
+              "mutation_body_sha256": body_digest,
+          }
+          (out / "diagnostic.json").write_text(json.dumps(result, indent=2) + "\n")
+          assert wrapper_status == 0 and row["raw_exit_code"] is not None, "No comparable native observation"
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: s19-pr86-timeout-42-oracle-${{ matrix.oracle }}
+          path: ${{ runner.temp }}/s19-timeout/
+          if-no-files-found: error
+          retention-days: 14
