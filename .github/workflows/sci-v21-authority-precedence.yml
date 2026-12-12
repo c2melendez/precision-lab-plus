@@ -102,7 +102,7 @@ jobs:
           assert state(continuation, mandate) == expected
 
           sci_ref = (
-              f"Academia_Play/blob/{PIN}/"
+              f"github.com/c2melendez/Academia_Play/blob/{PIN}/"
               "sistema-maestro/stem/v2/PROMPT_SCI.md"
           )
           assert sci_ref in continuation
