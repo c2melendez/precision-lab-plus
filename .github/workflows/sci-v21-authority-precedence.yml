@@ -1,0 +1,108 @@
+name: SCI v2.1 authority precedence
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'qa/certification/CONTINUATION_PROMPT.md'
+      - 'qa/certification/PROMPT_SCI.md'
+      - '.github/workflows/sci-v21-authority-precedence.yml'
+  push:
+    branches: [qa/syntax-audit-in625-a1]
+    paths:
+      - 'qa/certification/CONTINUATION_PROMPT.md'
+      - 'qa/certification/PROMPT_SCI.md'
+      - '.github/workflows/sci-v21-authority-precedence.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  authority-precedence:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify base red, candidate green and fail-closed negatives
+        shell: python
+        run: |
+          from pathlib import Path
+          import re
+
+          PIN = "372cce2ff1d16cc8c06756ad954c654c74bf1dcf"
+          continuation = Path("qa/certification/CONTINUATION_PROMPT.md").read_text()
+          mandate = Path("qa/certification/PROMPT_SCI.md").read_text()
+          required = {
+              "sistema-maestro/stem/v2/PROMPT_MAESTRO.md",
+              "sistema-maestro/stem/v2/PROMPT_SCI.md",
+              "sistema-maestro/stem/pace.py",
+          }
+
+          def state(cont, sci):
+              refs = re.findall(
+                  r"Academia_Play/blob/([0-9a-f]{40})/"
+                  r"(sistema-maestro/stem/(?:v2/PROMPT_(?:MAESTRO|SCI)\.md|pace\.py))",
+                  cont,
+              )
+              exact = {path for pin, path in refs if pin == PIN}
+              candidate = cont.startswith("**CANDIDATO DE MIGRACIÓN")
+              non_activation = "Esta rama prepara la sustitución, no activa mandatos." in cont
+              local_authority = (
+                  "la entrada integrada en la rama operativa "
+                  "qa/syntax-audit-in625-a1 conserva autoridad." in cont
+              )
+              receipt = "autorización conforme §10" in cont and "después de §10" in sci
+              local_pin = (
+                  f"Academia_Play/blob/{PIN}/sistema-maestro/stem/v2/PROMPT_SCI.md"
+                  in sci
+              )
+              eligible = (
+                  candidate and non_activation and local_authority and receipt
+                  and required <= exact and local_pin
+              )
+              return {
+                  "candidate": candidate,
+                  "non_activation": non_activation,
+                  "local_authority": local_authority,
+                  "receipt": receipt,
+                  "pins": required <= exact and local_pin,
+                  "eligible": eligible,
+                  "active": False,
+              }
+
+          base_cont = (
+              "> **Mandato rector SCI v1.3, vigente por decisión del responsable.**\n"
+              "# Política operativa subordinada al mandato SCI v1.3\n"
+          )
+          base_sci = "# SCI — Mandato rector de ejecución y certificación v1.3\n"
+          assert state(base_cont, base_sci)["eligible"] is False
+
+          expected = {
+              "candidate": True,
+              "non_activation": True,
+              "local_authority": True,
+              "receipt": True,
+              "pins": True,
+              "eligible": True,
+              "active": False,
+          }
+          assert state(continuation, mandate) == expected
+
+          variants = [
+              (continuation.replace(PIN, "0" * 40, 1), mandate),
+              (continuation.replace("**CANDIDATO DE MIGRACIÓN", "**MIGRACIÓN", 1), mandate),
+              (continuation.replace("autorización conforme §10", "autorización", 1), mandate),
+              (
+                  continuation.replace(
+                      "qa/syntax-audit-in625-a1 conserva autoridad.",
+                      "la rama candidata conserva autoridad.",
+                      1,
+                  ),
+                  mandate,
+              ),
+              (continuation, mandate.replace("después de §10", "después de revisión", 1)),
+          ]
+          for cont, sci in variants:
+              result = state(cont, sci)
+              assert result["eligible"] is False
+              assert result["active"] is False
