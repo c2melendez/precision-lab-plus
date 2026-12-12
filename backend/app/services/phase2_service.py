@@ -38,6 +38,7 @@ class LimitResult:
     dne: bool = False
     left_value: sympy.Expr = None
     right_value: sympy.Expr = None
+    oscillatory: bool = False
 
 
 @dataclass
@@ -87,6 +88,28 @@ def compute_limit(expression: str, variable: str, point: str, direction: str) ->
 
     try:
         value = sympy.limit(input_expr, var_symbol, point_expr, dir=_DIRECTION_MAP[direction])
+        # CL-04/05: a non-degenerate accumulation interval is not a
+        # scalar limit. For sine/cosine of a rational phase tending to
+        # either infinity, continuity on a terminal interval supplies
+        # subsequences with distinct values. Do not infer nonexistence
+        # from a generic interval enclosure or an unevaluated limit.
+        if (isinstance(value, sympy.AccumBounds)
+                and (value.min < value.max) is sympy.S.true
+                and input_expr.func in (sympy.sin, sympy.cos)):
+            phase = input_expr.args[0]
+            if phase.is_rational_function(var_symbol):
+                # A rational phase can diverge with opposite signs at
+                # a finite pole. The combined limit may be zoo rather
+                # than either signed infinity; inspect each valid side.
+                directions = (("-", "+") if direction == "both"
+                              and point_expr not in (sympy.oo, -sympy.oo)
+                              else (_DIRECTION_MAP[direction],))
+                for approach in directions:
+                    phase_limit = sympy.limit(phase, var_symbol, point_expr,
+                                              dir=approach)
+                    if phase_limit in (sympy.oo, -sympy.oo):
+                        return LimitResult(input_expr, sympy.nan, dne=True,
+                                           oscillatory=True)
         if direction == "both" and value.has(sympy.zoo):
             left = sympy.limit(input_expr, var_symbol, point_expr, dir="-")
             right = sympy.limit(input_expr, var_symbol, point_expr, dir="+")
@@ -275,6 +298,22 @@ def compute_inequality(inequality: sympy.core.relational.Relational, variable: s
         return InequalityResult(
             sympy.Interval.open(-sympy.pi / 2, sympy.atan(1)),
             ["Resultado restringido a la rama principal (-pi/2, pi/2); la tangente es periódica."],
+        )
+
+    # CL-11: the frozen contract covers [0, 2*pi), not merely the
+    # principal period returned by SymPy. Strict comparison excludes the
+    # threshold and both poles. Preserve IN-D-03's distinct principal branch.
+    tangent_greater_than_one = (
+        rel_op == ">" and inequality.lhs == tangent and inequality.rhs == 1
+    ) or (
+        rel_op == "<" and inequality.lhs == 1 and inequality.rhs == tangent
+    )
+    if tangent_greater_than_one:
+        first = sympy.Interval.open(sympy.atan(1), sympy.pi / 2)
+        second = sympy.Interval.open(sympy.atan(1) + sympy.pi, 3 * sympy.pi / 2)
+        return InequalityResult(
+            sympy.Union(first, second),
+            ["Resultado restringido al período [0, 2*pi); la solución se repite cada pi."],
         )
 
     # IN-D-04: (2*sin(x)+1)*(sin(x)-1)<0 means -1/2<sin(x)<1.

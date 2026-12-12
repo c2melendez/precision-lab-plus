@@ -326,6 +326,43 @@ def _secant_out_of_range_contradiction(
         return None
 
 
+def _cotangent_zero_interval_result(
+    eq: sympy.Eq, var: sympy.Symbol, angle_unit: str, warnings: List[str]
+) -> Optional[SolveResult]:
+    """CL-12: cot(x)=0 on [0, 2*pi]; both zeros, excluding sine poles."""
+    if angle_unit != "rad":
+        return None
+    cotangent = sympy.cot(var)
+    if not ((eq.lhs == cotangent and eq.rhs == 0)
+            or (eq.rhs == cotangent and eq.lhs == 0)):
+        return None
+    interval = sympy.Interval(0, 2 * sympy.pi)
+    roots = sympy.solveset(sympy.cos(var), var, domain=interval)
+    if not isinstance(roots, sympy.FiniteSet) or len(roots) != 2:
+        return None
+    solutions = sorted(roots, key=lambda root: float(root.evalf()))
+    if not all(sympy.sin(root).is_zero is False
+               and sympy.simplify(cotangent.subs(var, root)) == 0
+               for root in solutions):
+        return None
+    step = Step(
+        index=0,
+        title="Ceros de la cotangente en un período completo",
+        description=(
+            "cot(x)=cos(x)/sin(x). Se exige sin(x)≠0 y se resuelve cos(x)=0 "
+            "en [0, 2π], verificando ambas raíces en la expresión original."
+        ),
+        rule="CotangentZeroInterval",
+        latex_before=sympy.latex(eq),
+        latex_after=sympy.latex(roots),
+    )
+    return SolveResult(
+        eq, var, ResultType.EQUATION_SOLUTIONS,
+        [_to_equation_solution(root) for root in solutions], [step], True,
+        warnings + ["Resultado restringido a [0, 2*pi]; la cotangente es periódica."],
+    )
+
+
 def _cotangent_equals_one_interval_result(
     eq: sympy.Eq, var: sympy.Symbol, angle_unit: str, warnings: List[str]
 ) -> Optional[SolveResult]:
@@ -2063,6 +2100,10 @@ def solve_equation(
     secant_result = _secant_minus_two_interval_result(eq, var, angle_unit, warnings)
     if secant_result is not None:
         return secant_result
+
+    cotangent_zero_result = _cotangent_zero_interval_result(eq, var, angle_unit, warnings)
+    if cotangent_zero_result is not None:
+        return cotangent_zero_result
 
     cotangent_result = _cotangent_equals_one_interval_result(eq, var, angle_unit, warnings)
     if cotangent_result is not None:
