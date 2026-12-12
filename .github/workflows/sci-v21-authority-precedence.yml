@@ -39,14 +39,20 @@ jobs:
               "sistema-maestro/stem/pace.py": PACE_PIN,
           }
 
-          def state(cont, sci):
+          def state(cont, sci, reject_duplicates=True):
               refs = re.findall(
                   r"Academia_Play/blob/([0-9a-f]{40})/"
                   r"(sistema-maestro/stem/(?:v2/PROMPT_(?:MAESTRO|SCI)\.md|pace\.py))",
                   cont,
               )
               observed = {path: pin for pin, path in refs}
+              unambiguous_refs = (
+                  len(refs) == len(expected_refs)
+                  and len(observed) == len(expected_refs)
+              )
               pins = all(observed.get(path) == pin for path, pin in expected_refs.items())
+              if reject_duplicates:
+                  pins = pins and unambiguous_refs
               candidate = cont.startswith("**CANDIDATO DE MIGRACIÓN")
               non_activation = "Esta rama prepara la sustitución, no activa mandatos." in cont
               local_authority = (
@@ -89,6 +95,20 @@ jobs:
               "active": False,
           }
           assert state(continuation, mandate) == expected
+
+          sci_ref = (
+              f"Academia_Play/blob/{PIN}/"
+              "sistema-maestro/stem/v2/PROMPT_SCI.md"
+          )
+          assert sci_ref in continuation
+          altered_sci_ref = sci_ref.replace(PIN, "0" * 40, 1)
+          ambiguous = continuation.replace(
+              sci_ref,
+              altered_sci_ref + "\n" + sci_ref,
+              1,
+          )
+          assert state(ambiguous, mandate, reject_duplicates=False)["eligible"] is True
+          assert state(ambiguous, mandate)["eligible"] is False
 
           variants = [
               (continuation.replace(PIN, "0" * 40, 1), mandate),

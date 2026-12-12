@@ -316,6 +316,57 @@ jobs:
           echo "$rc" > ../reports/s19/mutmut-exit-code.txt
           echo "S19 mutation scope: $SCOPE"
           exit "$rc"
+      - name: Export complete native mutation observations
+        run: |
+          mutmut results --all true > ../reports/s19/mutmut-results-all.txt
+          python - <<'PYCODE'
+          from collections import Counter
+          from fnmatch import fnmatchcase
+          from hashlib import sha256
+          import json
+          import os
+          from pathlib import Path
+          import re
+
+          reports = Path("../reports/s19")
+          start = json.loads((Path(os.environ["RUNNER_TEMP"]) / "s19-backend-start.json").read_text())
+          assert (start["run"], start["attempt"], start["job"]) == (
+              int(os.environ["GITHUB_RUN_ID"]), int(os.environ["GITHUB_RUN_ATTEMPT"]), os.environ["GITHUB_JOB"]
+          )
+
+          def read_results(path):
+              rows = {}
+              for line in path.read_text().splitlines():
+                  match = re.fullmatch(r"\s*(\S+): ([a-z]+(?: [a-z]+)*)\s*", line)
+                  assert match, f"Invalid mutation result: {line!r}"
+                  mutant, status = match.groups()
+                  assert mutant not in rows, f"Duplicate mutation identity: {mutant}"
+                  rows[mutant] = status
+              return rows
+
+          raw = reports / "mutmut-results-all.txt"
+          inventory = read_results(raw)
+          compact = read_results(reports / "mutmut-results.txt")
+          assert inventory and {name: status for name, status in inventory.items() if status != "killed"} == compact
+          assert "killed" not in compact.values()
+
+          selectors = start["mutation_selectors"]
+          selected = [status for mutant, status in inventory.items() if any(
+              fnmatchcase(mutant, pattern) for pattern in selectors
+          )]
+          assert selected, "No native observations match the recorded selectors"
+          result = {
+              "schema": "s19-backend-mutation-observation-v1",
+              "authority": "DIAGNOSTIC_JOB_RESULT_ONLY",
+              "execution": start,
+              "inventory_sha256": sha256(("\n".join(sorted(inventory)) + "\n").encode()).hexdigest(),
+              "results_sha256": sha256(raw.read_bytes()).hexdigest(),
+              "inventory_count": len(inventory),
+              "selected_counts": Counter(selected),
+              "mutmut_exit_code": int((reports / "mutmut-exit-code.txt").read_text()),
+          }
+          (reports / "mutation-observation.json").write_text(json.dumps(result, sort_keys=True, indent=2) + "\n")
+          PYCODE
       - name: Upload backend mutation report
         if: always()
         uses: actions/upload-artifact@v4
