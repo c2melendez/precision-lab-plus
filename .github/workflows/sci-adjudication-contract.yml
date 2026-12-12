@@ -1,0 +1,82 @@
+name: SCI adjudication contract regression
+on:
+  pull_request:
+    branches: [qa/syntax-audit-in625-a1]
+    paths:
+      - '.github/workflows/sci-adjudication-contract.yml'
+      - 'scripts/certification/adjudicate.py'
+      - 'scripts/certification/test_adjudicate.py'
+  push:
+    branches: [qa/syntax-audit-in625-a1]
+    paths:
+      - '.github/workflows/sci-adjudication-contract.yml'
+      - 'scripts/certification/adjudicate.py'
+      - 'scripts/certification/test_adjudicate.py'
+permissions:
+  contents: read
+jobs:
+  plus-receipt-identity:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      BASE: ${{ github.event.pull_request.base.sha }}
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Verify native receipt and proposal controls
+        shell: bash
+        run: |
+          out="$RUNNER_TEMP/plus-adjudication"
+          mkdir -p "$out"
+          git rev-parse HEAD > "$out/checkout.txt"
+          python -m unittest discover -s scripts/certification -p test_adjudicate.py -v 2>&1 | tee "$out/candidate.txt"
+      - name: Compare the prior reader with identical negative controls
+        if: github.event_name == 'pull_request' && github.head_ref == 'sci/plus-adjudication-receipt-identity-20261211' && github.event.pull_request.head.repo.full_name == github.repository
+        shell: bash
+        run: |
+          out="$RUNNER_TEMP/plus-adjudication"
+          target=scripts/certification/adjudicate.py
+          test "$(git rev-parse HEAD^1)" = "$BASE"
+          printf '%s\n' "$BASE" > "$out/base.txt"
+          cp "$target" "$RUNNER_TEMP/adjudicate-candidate.py"
+          trap 'cp "$RUNNER_TEMP/adjudicate-candidate.py" "$target"' EXIT
+          git show "$BASE:$target" > "$target"
+          PYTHONPATH=scripts/certification python - "$out/baseline.json" <<'PY'
+          import json
+          from pathlib import Path
+          import sys
+          import unittest
+          from test_adjudicate import AdjudicationTests
+
+          names = [
+              "test_provider_identity_fields_reject_noncanonical_types",
+              "test_unnamed_reviewer_or_required_step_does_not_count",
+              "test_noncanonical_receipt_cannot_propose_acceptance",
+              "test_full_is_proposal_not_certification",
+          ]
+          result = unittest.TestResult()
+          unittest.TestSuite(AdjudicationTests(name) for name in names).run(result)
+          failures = [{"test": str(test), "message": message} for test, message in result.failures]
+          record = {"tests": result.testsRun, "failures": failures, "errors": len(result.errors)}
+          output = Path(sys.argv[1])
+          with output.open("w", encoding="utf-8") as stream:
+              json.dump(record, stream, indent=2)
+              print(file=stream)
+          assert json.loads(output.read_text(encoding="utf-8")) == record
+          assert result.testsRun == len(names) and not result.errors
+          assert len(failures) == 17
+          assert all(any(item["test"].startswith(name) for item in failures) for name in names[:-1])
+          assert not any(item["test"].startswith(names[-1]) for item in failures)
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: plus-adjudication-receipt-identity
+          path: ${{ runner.temp }}/plus-adjudication/
+          if-no-files-found: error
+          retention-days: 14
