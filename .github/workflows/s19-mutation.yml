@@ -55,21 +55,33 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          ref: ${{ github.sha }}
           fetch-depth: 2
       - id: classify
         shell: bash
+        env:
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+          PR_HEAD: ${{ github.event.pull_request.head.sha }}
         run: |
           if [[ "$GITHUB_EVENT_NAME" != "pull_request" && "$GITHUB_EVENT_NAME" != "workflow_call" ]]; then
             echo "scope=full" >> "$GITHUB_OUTPUT"
             exit 0
           fi
-          mapfile -t changed_paths < <(git diff --name-only HEAD^ HEAD)
-          if [[ "${#changed_paths[@]}" -eq 0 ]]; then
+          if [[ "$GITHUB_EVENT_NAME" == "pull_request" ]]; then
+            if [[ -z "$PR_BASE" || -z "$PR_HEAD" ]] ||
+               [[ "$(git rev-parse --verify HEAD^1)" != "$PR_BASE" ||
+                  "$(git rev-parse --verify HEAD^2)" != "$PR_HEAD" ]]; then
+              echo "scope=full" >> "$GITHUB_OUTPUT"
+              echo "PR merge identities could not be verified; using full scope."
+              exit 0
+            fi
+          fi
+          if ! paths=$(git diff --name-only HEAD^1 HEAD) || [[ -z "$paths" ]]; then
             echo "scope=full" >> "$GITHUB_OUTPUT"
             echo "No commit delta available; failing conservatively to full scope."
             exit 0
           fi
+          mapfile -t changed_paths <<< "$paths"
 
           focused_allowed() {
             case "$1" in
