@@ -948,7 +948,7 @@ def parse_chained_inequalities(
     Devuelve None para una desigualdad simple, preservando el contrato
     existente de parse_inequality_tree()."""
     validate_length(text)
-    normalized = normalize_unicode(text).replace(" ", "")
+    normalized = normalize_unicode(text).replace("≤", "<=").replace("≥", ">=").replace(" ", "")
     match = re.fullmatch(r"(.+?)(<=|>=|<|>)([A-Za-z])((?:<=|>=|<|>))(.+)", normalized)
     if not match:
         return None
@@ -1060,7 +1060,9 @@ def parse_inequality_tree(text: str) -> sympy.core.relational.Relational:
     source_arcosh = re.fullmatch(r"\s*\\operatorname\{arcosh\}\s+([A-Za-z])\s*<\s*1\s*", text)
     if source_arcosh:
         text = f"acosh({source_arcosh.group(1)})<1"
-    normalized = normalize_unicode(text)
+    # Normalize only the two ordered Unicode relations here; the same
+    # operator counting and safe operand pipeline remain mandatory.
+    normalized = normalize_unicode(text).replace("≤", "<=").replace("≥", ">=")
 
     found_operator = None
     for operator in _INEQUALITY_OPERATORS:
