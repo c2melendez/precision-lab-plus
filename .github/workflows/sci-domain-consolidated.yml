@@ -1,0 +1,34 @@
+name: SCI consolidated inequality and radical domain native validation
+on:
+  push:
+    branches: [sci/dep09-domain-consolidated-20261206]
+    paths: ['.github/workflows/sci-domain-consolidated.yml']
+permissions:
+  contents: read
+jobs:
+  native:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      CORS_ORIGINS: http://localhost:5173
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: dbd02e524b442e7262099502ea6b3ef5379d1401
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12.16'
+      - working-directory: backend
+        run: pip install -r requirements.txt -r requirements-qa.txt
+      - name: Verify consolidated candidate and original mutation-selected tests
+        working-directory: backend
+        run: |
+          mkdir -p ../evidence
+          pytest -q tests/test_parsing.py tests/test_evaluate.py tests/test_solve.py tests/test_exhaustive_module13_security.py --junitxml=../evidence/native.xml
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: sci-domain-consolidated-native
+          path: evidence/
+          if-no-files-found: error

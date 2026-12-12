@@ -948,12 +948,15 @@ def parse_chained_inequalities(
     Devuelve None para una desigualdad simple, preservando el contrato
     existente de parse_inequality_tree()."""
     validate_length(text)
-    normalized = normalize_unicode(text).replace(" ", "")
-    match = re.fullmatch(r"(.+?)(<=|>=|<|>)([A-Za-z])((?:<=|>=|<|>))(.+)", normalized)
+    # Preserve whitespace inside operands: joining digits changes their value.
+    normalized = normalize_unicode(text).replace("≤", "<=").replace("≥", ">=").strip()
+    if len(re.findall(r"<=|>=|<|>", normalized)) != 2:
+        return None
+    match = re.fullmatch(r"(.+?)\s*(<=|>=|<|>)\s*([A-Za-z])\s*(<=|>=|<|>)\s*(.+)", normalized)
     if not match:
         return None
     left, op1, middle, op2, right = match.groups()
-    if not left or not right:
+    if not left.strip() or not right.strip():
         return None
     return [
         parse_inequality_tree(f"{left}{op1}{middle}"),
@@ -1060,7 +1063,7 @@ def parse_inequality_tree(text: str) -> sympy.core.relational.Relational:
     source_arcosh = re.fullmatch(r"\s*\\operatorname\{arcosh\}\s+([A-Za-z])\s*<\s*1\s*", text)
     if source_arcosh:
         text = f"acosh({source_arcosh.group(1)})<1"
-    normalized = normalize_unicode(text)
+    normalized = normalize_unicode(text).replace("≤", "<=").replace("≥", ">=")
 
     found_operator = None
     for operator in _INEQUALITY_OPERATORS:
@@ -1071,7 +1074,9 @@ def parse_inequality_tree(text: str) -> sympy.core.relational.Relational:
         raise ParseSecurityError(
             "Se esperaba un operador de desigualdad (<, >, <=, >=) en la expresión."
         )
-    if normalized.count(found_operator) > 1:
+    # Count all relation tokens, including mixed operators. Reject them before
+    # parsing either operand rather than permitting a nested relation AST.
+    if len(re.findall(r"<=|>=|<|>", normalized)) != 1:
         raise ParseSecurityError(
             f"Se permite un único operador de desigualdad ('{found_operator}')."
         )

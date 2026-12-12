@@ -20,7 +20,7 @@ PROFILES = {
     "security_frontend": ("s25-security.yml", "frontend-audit", ["frontend/package*.json", "frontend/.npmrc"], ["Block high/critical npm vulnerabilities"]),
     "security_backend": ("s25-security.yml", "backend-security", ["backend/*"], ["pip-audit runtime dependencies", "Bandit medium/high gate", "Security and CORS regressions"]),
     "mutation_frontend": ("s19-mutation.yml", "plus-frontend-stryker", ["frontend/*", "qa/certification/*.jsonl"], ["Run Plus frontend mutation baseline"]),
-    "mutation_backend": ("s19-mutation.yml", "plus-backend-mutmut", ["backend/*", "qa/certification/*.jsonl"], ["Verify mutation-specific backend tests", "Run mutation baseline on critical backend surfaces"]),
+    "mutation_backend": ("s19-mutation.yml", "plus-backend-mutmut", ["backend/*", "qa/certification/*.jsonl", "qa/s19/shard_mutmut.py", "qa/s19/test_shard_mutmut.py"], ["Verify required backend execution", "Prove exact coverage and aggregate distinct mutant results", "Upload complete backend evidence"]),
     # The job contract contains the immutable external repo/ref and pinned tools.
     # Local Lite HEAD and Plus backend files are not inputs to that reference job.
     "mutation_lite": ("s19-mutation.yml", "lite-frontend-stryker", ["qa/s19/stryker-lite.config.json"], ["Run Lite frontend mutation baseline"]),
@@ -45,9 +45,21 @@ def job_contract(workflow, job):
                      if not line.startswith(("    if:", "    needs:"))) .strip()
 
 
+def profile_contract(workflow, profile):
+    """Full backend evidence is bound to the router, preflight, every shard,
+    and aggregate. The aggregate name alone does not identify the execution."""
+    if profile == "mutation_backend":
+        for job in ("change-scope", "plus-backend-mutmut-focused",
+                    "plus-backend-mutmut-preflight", "plus-backend-mutmut-shard",
+                    "plus-backend-mutmut"):
+            job_contract(workflow, job)
+        return workflow
+    return job_contract(workflow, PROFILES[profile][1])
+
+
 def fingerprint(sha, profile):
     workflow, job, patterns, steps = PROFILES[profile]
-    contract = job_contract(git("show", f"{sha}:.github/workflows/{workflow}"), job)
+    contract = profile_contract(git("show", f"{sha}:.github/workflows/{workflow}"), profile)
     entries = []
     for entry in subprocess.check_output(["git", "ls-tree", "-rz", sha], text=True).split("\0"):
         if entry:
@@ -87,6 +99,10 @@ def mutation_decision(candidates, reviews, profile, current_fingerprint):
         steps = [[step for step in job.get("steps", []) if step["name"] == name] for name in required]
         if not all(len(matches) == 1 and matches[0].get("status") == "completed" and matches[0].get("conclusion") == "success" for matches in steps):
             continue  # A successful no-op is not evidence; resolve its origin.
+        # The resource-bounded partition campaign has diagnostic authority only.
+        # Even a green aggregate and old manual review cannot promote it to REUSE.
+        if profile == "mutation_backend":
+            return "REVIEW", run["id"], job["id"]
         reviewed = any(review.get("profile") == profile and review.get("run_id") == run["id"]
                        and review.get("job_id") == job["id"] and review.get("input_fingerprint") == current_fingerprint
                        and review.get("logs_reviewed") is True and review.get("mutations_executed") is True
@@ -146,8 +162,8 @@ def main():
             path = ".github/workflows/" + workflow
             if path in paths:
                 try:
-                    previous = job_contract(git("show", f"{before}:{path}"), job)
-                    current = job_contract(Path(path).read_text(), job)
+                    previous = profile_contract(git("show", f"{before}:{path}"), profile)
+                    current = profile_contract(Path(path).read_text(), profile)
                     if previous != current:
                         decisions[profile] = "CHECK"
                 except Exception:

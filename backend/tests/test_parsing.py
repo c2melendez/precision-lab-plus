@@ -595,3 +595,77 @@ def test_s19_sqrt_literal_token_oracles(source, expected):
 def test_s19_sqrt_literal_invalid_token_oracles(source):
     with pytest.raises(parsing.ParseSecurityError):
         parsing._expand_sqrt_tokens(source)
+
+
+@pytest.mark.parametrize("text,operator", [
+    ("x<3>=1", ">="), ("x>3<=1", "<="), ("x<3>1", "<"),
+    ("1<=x<4", "<="), ("1>=x>0", ">="), ("x<1<=2", "<="),
+    ("x<>1", "<"), ("x><1", "<"), ("x<=1>=2", "<="),
+    ("x<(y>1)", "<"), ("(x<1)>0", "<"),
+])
+def test_single_inequality_rejects_mixed_relations_before_parsing(text, operator, monkeypatch):
+    def forbidden(*args, **kwargs):
+        pytest.fail("Nested relation reached the operand parser")
+    monkeypatch.setattr(parsing, "_parse_side", forbidden)
+    with pytest.raises(parsing.ParseSecurityError) as excinfo:
+        parsing.parse_inequality_tree(text)
+    assert str(excinfo.value) == f"Se permite un único operador de desigualdad ('{operator}')."
+
+
+@pytest.mark.parametrize("text,left,op1,op2,right", [
+    (" 1 < x <= 3 ", 1, "<", "<=", 3),
+    ("3 > x >= -2", 3, ">", ">=", -2),
+    ("1\t<\tX\t<\t3", 1, "<", "<", 3),
+    ("-2 ≤ t < 4", -2, "<=", "<", 4),
+])
+def test_chained_inequality_preserves_exact_operands(text, left, op1, op2, right):
+    first, second = parsing.parse_chained_inequalities(text)
+    assert sympy.simplify(first.lhs - left) == 0
+    assert first.rel_op == op1 and second.rel_op == op2
+    assert first.rhs == second.lhs
+    assert sympy.simplify(second.rhs - right) == 0
+
+
+@pytest.mark.parametrize("text", ["0<x<3<4", "0<x<1>=2", "0<x<>3", "0<x>1<2"])
+def test_chain_rejects_third_relation_without_partial_parse(text, monkeypatch):
+    def forbidden(*args, **kwargs):
+        pytest.fail("Invalid multi-relation chain reached single parser")
+    monkeypatch.setattr(parsing, "parse_inequality_tree", forbidden)
+    assert parsing.parse_chained_inequalities(text) is None
+
+
+def test_chain_never_concatenates_whitespace_separated_digits(monkeypatch):
+    seen=[]
+    def capture(text):
+        seen.append(text)
+        return text
+    monkeypatch.setattr(parsing, "parse_inequality_tree", capture)
+    assert parsing.parse_chained_inequalities("1 2 < x < 3 4") == seen
+    assert len(seen)==2 and "1 2" in seen[0] and "3 4" in seen[1]
+
+
+@pytest.mark.parametrize("text,operator", [
+    ("x≤3", "<="), ("x≥-2", ">="), ("2≤x", "<="), ("-1≥x", ">="),
+])
+def test_unicode_single_inequality_matches_ascii_relation(text, operator):
+    actual = parsing.parse_inequality_tree(text)
+    expected = parsing.parse_inequality_tree(text.replace("≤","<=").replace("≥",">="))
+    assert actual.rel_op == operator
+    assert actual.lhs == expected.lhs and actual.rhs == expected.rhs
+
+
+@pytest.mark.parametrize("text", ["x≤2≥1","x≥2<3","x<2≤3","x≤2≤3"])
+def test_unicode_mixed_relations_rejected_before_operand_parse(text, monkeypatch):
+    def forbidden(*args, **kwargs):
+        pytest.fail("Nested Unicode relation reached operand parsing")
+    monkeypatch.setattr(parsing,"_parse_side",forbidden)
+    with pytest.raises(parsing.ParseSecurityError,match="único operador"):
+        parsing.parse_inequality_tree(text)
+
+
+def test_unicode_descending_chain_keeps_orientation():
+    first,second=parsing.parse_chained_inequalities("4 ≥ x ≥ -2")
+    assert first.rel_op==second.rel_op==">="
+    assert first.lhs==4 and first.rhs==second.lhs==sympy.Symbol("x")
+    assert second.rhs==-2
+
