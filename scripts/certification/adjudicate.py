@@ -88,22 +88,36 @@ def validate_contract(root, contract, matrix, product, source_sha256):
     return set(layers),set(gates)
 
 
+def provider_id(value):
+    # GitHub's IDs are positive JSON integers, excluding bool and decimal.
+    return type(value) is int and value > 0
+
+
+def nonblank_string(value):
+    return isinstance(value, str) and bool(value.strip())
+
+
 def reviewed_receipt(receipt, live, expected_sha, product, revision):
     # Strict v1: no REUSE, retry, skipped or inferred evidence. The external
     # reviewer must establish logs, independent oracle, and execution.
     if not isinstance(receipt,dict):
         return False
+    if not all(provider_id(receipt.get(key)) for key in ("run_id", "job_id", "artifact_id")):
+        return False
+    artifact_sha = receipt.get("artifact_sha256")
     if not (receipt.get("checkout_sha")==expected_sha and
             receipt.get("product")==product and receipt.get("acceptance_revision")==revision and
             receipt.get("logs_reviewed") is True and receipt.get("evidence_executed") is True and
-            receipt.get("run_attempt")==1 and receipt.get("reviewer") and
-            HEX.fullmatch(str(receipt.get("artifact_sha256","")))):
+            provider_id(receipt.get("run_attempt")) and receipt["run_attempt"]==1 and
+            nonblank_string(receipt.get("reviewer")) and
+            isinstance(artifact_sha, str) and HEX.fullmatch(artifact_sha)):
         return False
     runs=[r for r in live if r.get("id")==receipt.get("run_id") and r.get("run_attempt")==1]
     if len(runs)!=1:
         return False
     run=runs[0]
-    if not (run.get("checkout_sha")==expected_sha and run.get("status")=="completed"
+    if not (provider_id(run.get("id")) and provider_id(run.get("run_attempt")) and
+            run.get("checkout_sha")==expected_sha and run.get("status")=="completed"
             and run.get("conclusion")=="success" and run.get("product")==product):
         return False
     jobs=[j for j in run.get("jobs",[]) if j.get("id")==receipt.get("job_id")]
@@ -111,8 +125,11 @@ def reviewed_receipt(receipt, live, expected_sha, product, revision):
     if len(jobs)!=1 or len(artifacts)!=1:
         return False
     job,artifact=jobs[0],artifacts[0]
+    if not provider_id(job.get("id")) or not provider_id(artifact.get("id")):
+        return False
     steps=receipt.get("required_steps")
-    if not isinstance(steps,list) or not steps or len(steps)!=len(set(steps)):
+    if (not isinstance(steps,list) or not steps or
+            not all(nonblank_string(name) for name in steps) or len(steps)!=len(set(steps))):
         return False
     actual=job.get("steps",[])
     # Count every matching step before testing its outcome. A successful

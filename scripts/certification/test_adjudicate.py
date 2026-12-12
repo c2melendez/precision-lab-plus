@@ -182,6 +182,46 @@ class AdjudicationTests(unittest.TestCase):
         live[0]["jobs"][0]["steps"].append(dict(good,name="Other",conclusion="failure"))
         self.assertTrue(reviewed_receipt(receipt,live,"a"*40,"plus","v1"))
 
+    def test_provider_identity_fields_reject_noncanonical_types(self):
+        baseline = self.live[0]
+        variants = [
+            ("receipt attempt boolean", {"run_attempt": True}, {}),
+            ("receipt attempt decimal", {"run_attempt": 1.0}, {}),
+            ("provider attempt boolean", {}, {"run_attempt": True}),
+            ("provider attempt decimal", {}, {"run_attempt": 1.0}),
+            ("receipt run decimal", {"run_id": 42.0}, {}),
+            ("provider run decimal", {}, {"id": 42.0}),
+            ("receipt job decimal", {"job_id": 5.0}, {}),
+            ("provider job decimal", {}, {"jobs": [dict(baseline["jobs"][0], id=5.0)]}),
+            ("receipt artifact decimal", {"artifact_id": 9.0}, {}),
+            ("provider artifact decimal", {}, {"artifacts": [dict(baseline["artifacts"][0], id=9.0)]}),
+        ]
+        for label, receipt_patch, run_patch in variants:
+            with self.subTest(label=label):
+                self.assertFalse(reviewed_receipt(
+                    dict(self.receipt, **receipt_patch), [dict(baseline, **run_patch)],
+                    "a"*40, "plus", "v1"))
+        self.assertTrue(reviewed_receipt(self.receipt,self.live,"a"*40,"plus","v1"))
+
+    def test_unnamed_reviewer_or_required_step_does_not_count(self):
+        for reviewer in (" ", {"name": "reviewer"}, True):
+            with self.subTest(reviewer=reviewer):
+                self.assertFalse(reviewed_receipt(
+                    dict(self.receipt, reviewer=reviewer),self.live,"a"*40,"plus","v1"))
+        for name in (None, "", "  "):
+            with self.subTest(step=name):
+                live=copy.deepcopy(self.live)
+                live[0]["jobs"][0]["steps"]=[{"name":name,"status":"completed","conclusion":"success"}]
+                self.assertFalse(reviewed_receipt(
+                    dict(self.receipt,required_steps=[name]),live,"a"*40,"plus","v1"))
+
+    def test_noncanonical_receipt_cannot_propose_acceptance(self):
+        for receipt in (*self.review["layers"].values(), *self.review["gates"].values()):
+            receipt["run_attempt"]=True
+        result=self.propose([self.review])
+        self.assertEqual(result["rows"][0]["proposed_status"],"REVIEW")
+        self.assertEqual(result["certification_pass_count"],0)
+
     def test_duplicate_required_step_never_proposes_acceptance(self):
         self.live[0]["jobs"][0]["steps"].append(
             {"name":"Test","status":"completed","conclusion":"failure"})
