@@ -39,9 +39,14 @@ jobs:
               "sistema-maestro/stem/pace.py": PACE_PIN,
           }
 
-          def state(cont, sci, reject_duplicates=True):
+          def state(cont, sci, reject_duplicates=True, exact_origin=True):
+              origin = (
+                  r"github\.com/c2melendez/Academia_Play/blob/"
+                  if exact_origin
+                  else r"Academia_Play/blob/"
+              )
               refs = re.findall(
-                  r"Academia_Play/blob/([0-9a-f]{40})/"
+                  origin + r"([0-9a-f]{40})/"
                   r"(sistema-maestro/stem/(?:v2/PROMPT_(?:MAESTRO|SCI)\.md|pace\.py))",
                   cont,
               )
@@ -109,6 +114,15 @@ jobs:
           )
           assert state(ambiguous, mandate, reject_duplicates=False)["eligible"] is True
           assert state(ambiguous, mandate)["eligible"] is False
+
+          repository = "github.com/c2melendez/Academia_Play/"
+          assert continuation.count(repository) == len(expected_refs)
+          spoofed_origin = continuation.replace(
+              repository,
+              "github.com/c2melendez/evilAcademia_Play/",
+          )
+          assert state(spoofed_origin, mandate, exact_origin=False)["eligible"] is True
+          assert state(spoofed_origin, mandate)["eligible"] is False
 
           variants = [
               (continuation.replace(PIN, "0" * 40, 1), mandate),
