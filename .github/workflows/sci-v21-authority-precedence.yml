@@ -39,7 +39,13 @@ jobs:
               "sistema-maestro/stem/pace.py": PACE_PIN,
           }
 
-          def state(cont, sci, reject_duplicates=True, exact_origin=True):
+          def state(
+              cont,
+              sci,
+              reject_duplicates=True,
+              exact_origin=True,
+              strict_local_ref=True,
+          ):
               origin = (
                   r"github\.com/c2melendez/Academia_Play/blob/"
                   if exact_origin
@@ -65,10 +71,18 @@ jobs:
                   "qa/syntax-audit-in625-a1 conserva autoridad." in cont
               )
               receipt = "autorización conforme §10" in cont and "después de §10" in sci
-              local_pin = (
-                  f"Academia_Play/blob/{PIN}/sistema-maestro/stem/v2/PROMPT_SCI.md"
-                  in sci
+              local_refs = re.findall(
+                  r"github\.com/c2melendez/Academia_Play/blob/([0-9a-f]{40})/"
+                  r"sistema-maestro/stem/v2/PROMPT_SCI\.md",
+                  sci,
               )
+              local_pin = local_refs == [PIN]
+              if not strict_local_ref:
+                  local_pin = (
+                      f"Academia_Play/blob/{PIN}/"
+                      "sistema-maestro/stem/v2/PROMPT_SCI.md"
+                      in sci
+                  )
               eligible = (
                   candidate and non_activation and local_authority and receipt
                   and pins and local_pin
@@ -100,6 +114,27 @@ jobs:
               "active": False,
           }
           assert state(continuation, mandate) == expected
+
+          local_ref = (
+              f"github.com/c2melendez/Academia_Play/blob/{PIN}/"
+              "sistema-maestro/stem/v2/PROMPT_SCI.md"
+          )
+          assert mandate.count(local_ref) == 1
+          spoofed_mandate = mandate.replace(
+              local_ref,
+              local_ref.replace(
+                  "github.com/c2melendez/Academia_Play/",
+                  "github.com/c2melendez/evilAcademia_Play/",
+                  1,
+              ),
+              1,
+          )
+          assert state(
+              continuation,
+              spoofed_mandate,
+              strict_local_ref=False,
+          )["eligible"] is True
+          assert state(continuation, spoofed_mandate)["eligible"] is False
 
           sci_ref = (
               f"github.com/c2melendez/Academia_Play/blob/{PIN}/"
