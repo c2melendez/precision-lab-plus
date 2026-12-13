@@ -10,10 +10,13 @@ permissions:
   contents: read
 env:
   CORS_ORIGINS: http://localhost:5173
+  SELECTED_PARTITIONS: '["parsing-01", "solve-h-01"]'
 jobs:
   partition-preflight:
     runs-on: ubuntu-24.04
     timeout-minutes: 32
+    outputs:
+      selection: ${{ steps.selection.outputs.matrix }}
     env:
       PRODUCT_BASE: a3bad5c50d99cbdef41434e9e7e6a5ad6ca95c73
       BACKEND_TREE: 5f06b684655c873ffcf68204e21ba9e88f7c5227
@@ -47,6 +50,9 @@ jobs:
       - name: Generate exact inventory and execute one native witness
         working-directory: backend
         run: python ../qa/s19/shard_mutmut.py preflight ../reports/s19-partition-preflight
+      - name: Freeze selected partitions
+        id: selection
+        run: echo "matrix=$SELECTED_PARTITIONS" >> "$GITHUB_OUTPUT"
       - name: Reconcile with the previous exact backend inventory
         run: |
           PYTHONPATH=qa/s19 python - <<'PY'
@@ -99,7 +105,7 @@ jobs:
       fail-fast: false
       max-parallel: 2
       matrix:
-        shard: [evaluate-02, solve-public-02]
+        shard: ${{ fromJSON(needs.partition-preflight.outputs.selection) }}
     defaults:
       run:
         working-directory: backend
@@ -144,4 +150,103 @@ jobs:
         with:
           name: sci-s19-pilot-${{ matrix.shard }}
           path: reports/s19-pilot/${{ matrix.shard }}
+          if-no-files-found: error
+
+  reconcile-pilot:
+    needs: [partition-preflight, pilot-shard]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          path: reports/partition-receipts
+      - name: Validate receipts and refuse to classify partial execution as a campaign
+        run: |
+          PYTHONPATH=qa/s19 python - <<'PY'
+          from collections import Counter
+          from pathlib import Path
+          import json
+          import os
+          from shard_mutmut import aggregate, load_preflight, parse_results, partition_members, require, TERMINAL
+
+          directory = Path("reports/partition-receipts")
+          preflight_dir = directory / "sci-s19-exact-partition-preflight"
+          preflight, universe, plan = load_preflight(preflight_dir)
+          expected = partition_members(plan, universe)
+          selected = set(json.loads(os.environ["SELECTED_PARTITIONS"]))
+          require(selected < set(expected), "Pilot must be a strict subset of campaign partitions")
+          receipt = json.loads((preflight_dir / "reconciliation.json").read_text())
+          require(receipt["checkout"] == os.environ["GITHUB_SHA"], "Wrong checkout")
+          require(receipt["run"] == os.environ["GITHUB_RUN_ID"], "Wrong run")
+          require(receipt["attempt"] == os.environ["GITHUB_RUN_ATTEMPT"], "Wrong attempt")
+
+          def reconcile(records):
+              require(len(records) == len(selected), "Wrong number of selected shard receipts")
+              by_name = {row["shard"]: (row, raw) for row, raw in records}
+              require(set(by_name) == selected, "Missing, duplicate, or unrelated shard receipt")
+              statuses = {}
+              for name, (row, raw) in by_name.items():
+                  inventory = row["inventory"]
+                  require(row["schema"] == 2 and row["exit_code"] == 0, "Incomplete shard")
+                  require(row["identity"] == preflight["identity"], "Wrong shard provenance")
+                  require(row["preflight_inventory_sha256"] == preflight["inventory_sha256"], "Wrong inventory digest")
+                  require(row["patterns"] == plan[name], "Wrong exact selection")
+                  require(inventory == raw and set(inventory) == set(universe), "Native export does not match receipt")
+                  require(all(status == "not checked" for mutant, status in inventory.items() if mutant not in expected[name]),
+                          "Outside selection executed")
+                  own = {mutant: inventory[mutant] for mutant in expected[name]}
+                  require(set(own.values()) <= TERMINAL, "Selected result missing")
+                  statuses.update(own)
+              return statuses
+
+          records = []
+          for filename in sorted(directory.glob("sci-s19-pilot-*/shard.json")):
+              row = json.loads(filename.read_text())
+              require(filename.parent.name == f"sci-s19-pilot-{row['shard']}", "Shard artifact label differs")
+              require((filename.parent / "mutmut-exit-code.txt").read_text().strip() == "0", "Native exit code differs")
+              raw = parse_results((filename.parent / "mutmut-results-all.txt").read_text())
+              records.append((row, raw))
+
+          statuses = reconcile(records)
+          first, raw = records[0]
+          outside = next(iter(expected[records[1][0]["shard"]]))
+          for altered, expected_message in (
+              (records[:-1], "Wrong number of selected shard receipts"),
+              ([({**first, "identity": {**first["identity"], "checkout": "0" * 40}}, raw), *records[1:]], "Wrong shard provenance"),
+              ([({**first, "inventory": {**raw, outside: "killed"}}, {**raw, outside: "killed"}), *records[1:]], "Outside selection executed"),
+          ):
+              try:
+                  reconcile(altered)
+              except ValueError as exc:
+                  require(str(exc) == expected_message, "Unexpected pilot negative-control result")
+              else:
+                  raise ValueError(f"Pilot negative control was accepted: {expected_message}")
+
+          try:
+              aggregate([row for row, _ in records], receipt["checkout"], preflight_dir)
+          except ValueError as exc:
+              require(str(exc) == "Missing or extra shards", "Full-campaign control failed for another reason")
+          else:
+              raise ValueError("Full aggregation accepted a partial selection")
+
+          out = {
+              **receipt,
+              "scope": "PARTIAL_MUTATION_EXECUTION",
+              "campaign_acceptance": "NOT_ADJUDICATED",
+              "selected_partitions": {name: len(expected[name]) for name in sorted(selected)},
+              "complement": len(universe) - len(statuses),
+              "counts": dict(Counter(statuses.values())),
+              "coverage_gaps": {mutant: status for mutant, status in statuses.items() if status in {"no tests", "timeout"}},
+              "statuses": statuses,
+          }
+          Path("reports/partition-pilot.json").write_text(json.dumps(out, indent=2, sort_keys=True) + "\n")
+          print(json.dumps({key: value for key, value in out.items() if key not in {"statuses", "coverage_gaps"}}, sort_keys=True))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sci-s19-exact-partial-reconciliation
+          path: reports/partition-pilot.json
           if-no-files-found: error
