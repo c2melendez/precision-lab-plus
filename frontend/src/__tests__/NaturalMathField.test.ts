@@ -49,6 +49,28 @@ describe("latexToBackendSyntax", () => {
   });
 });
 
+describe("literal hyperbolic operators from the TR324 matrix", () => {
+  it.each([
+    [String.raw`\operatorname{sech}(\ln 2)`, "sech(ln2)"],
+    [String.raw`\operatorname{arcosh}(2)`, "acosh(2)"],
+    [String.raw`\operatorname{artanh}\left(\frac{1}{2}\right)`, "atanh((1)/(2))"],
+    [String.raw`\operatorname{arcsch}(1)`, "acsch(1)"],
+    [String.raw`\operatorname{arsech}\left(\frac{1}{2}\right)`, "asech((1)/(2))"],
+    [String.raw`\operatorname{arcoth}(2)`, "acoth(2)"],
+    [String.raw`\csch^{-1}(1)`, "acsch(1)"],
+  ])("keeps the qualified function in %s", (input, expected) => {
+    expect(latexToBackendSyntax(input).replace(/\s+/g, "")).toBe(expected);
+  });
+
+  it("retains nested explicit operators and ordinary implicit products", () => {
+    const nested = String.raw`\sinh\left(\operatorname{arcosh}\left(2\right)\right)`;
+    expect(latexToBackendSyntax(nested).replace(/\s+/g, "")).toBe("sinh(acosh(2))");
+    expect(latexToBackendSyntax("a c o s h (2)")).toBe("a c o s h(2)");
+    const mixed = String.raw`\operatorname{arcosh}(2) + a c o s h (2)`;
+    expect(latexToBackendSyntax(mixed)).toMatch(/^acosh\(2\)\s*\+\s*a c o s h\(2\)$/);
+  });
+});
+
 // Fase 10 (auditoría Fase 0 v2, port de precision-lab-lite): las teclas
 // del menú "Stat" que usan \mathrm{...} (mean/median/mode/stdev/var/mad/
 // sort/mod/lcm/nCr/nPr) llegaban al backend deletreadas como variables

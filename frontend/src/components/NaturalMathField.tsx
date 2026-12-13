@@ -582,6 +582,43 @@ function normalizeLocalizedLatexAliases(input: string): string {
   return out;
 }
 
+
+const EXPLICIT_HYPERBOLIC_OPERATORS = new Map([
+  ["sech", "sech"],
+  ["acosh", "acosh"], ["arcosh", "acosh"],
+  ["atanh", "atanh"], ["artanh", "atanh"],
+  ["acsch", "acsch"], ["arcsch", "acsch"],
+  ["asech", "asech"], ["arsech", "asech"],
+  ["acoth", "acoth"], ["arcoth", "acoth"],
+]);
+
+function convertExplicitHyperbolicOperators(latex: string): string {
+  // Protect only explicit, parenthesized operators. Ordinary products of
+  // single-letter variables must retain their meaning.
+  const markers = new Map<string, string>();
+  let nextMarker = 0xe000;
+  const marked = latex.replace(
+    /\\(?:operatorname|mathrm)\{([a-z]+)\}(?=\s*(?:\\left\s*)?\()/g,
+    (full, name: string) => {
+      const operator = EXPLICIT_HYPERBOLIC_OPERATORS.get(name);
+      if (!operator) return full;
+      let marker = markers.get(operator);
+      if (!marker) {
+        do {
+          marker = String.fromCodePoint(nextMarker++);
+        } while (latex.includes(marker));
+        markers.set(operator, marker);
+      }
+      return marker;
+    },
+  );
+  let ascii = convertLatexToAsciiMath(marked);
+  for (const [operator, marker] of markers) {
+    ascii = ascii.replaceAll(marker, operator);
+  }
+  return ascii;
+}
+
 export function latexToBackendSyntax(latex: string): string {
   // Reject TeX output commands before the ASCII converter erases the macro
   // and misrepresents its arguments as an ordinary mathematical product.
@@ -773,7 +810,7 @@ export function latexToBackendSyntax(latex: string): string {
     .replace(/\^\{\\circ\}/g, "°")
     .replace(/\^\\circ/g, "°")
     .replace(/\\degree\b/g, "°");
-  const ascii = convertLatexToAsciiMath(latexWithDegrees);
+  const ascii = convertExplicitHyperbolicOperators(latexWithDegrees);
   const asciiAggregate = rewriteFiniteAggregateAscii(ascii);
   if (asciiAggregate) return asciiAggregate;
 
