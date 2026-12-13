@@ -1,0 +1,90 @@
+name: SCI S19 exact canonical partition preflight
+on:
+  push:
+    branches: [sci/s19-exact-partition-proof-20261213]
+    paths:
+      - '.github/workflows/sci-s19-exact-partition-preflight.yml'
+      - 'qa/s19/shard_mutmut.py'
+      - 'qa/s19/test_shard_mutmut.py'
+permissions:
+  contents: read
+jobs:
+  partition-preflight:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 32
+    env:
+      CORS_ORIGINS: http://localhost:5173
+      PRODUCT_BASE: 870e8429c9d230fca9a7a33f7c80c57c78fc3510
+      BACKEND_TREE: 5f06b684655c873ffcf68204e21ba9e88f7c5227
+      EXPECTED_INVENTORY: c5a704223f4fba69de35c87b29aa8a8ff43f75a8deb77252f5a35ba8f03b4dc0
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: |
+            backend/requirements.txt
+            backend/requirements-qa.txt
+      - name: Verify exact scoped checkout
+        run: |
+          test "$(git rev-parse HEAD^)" = "$PRODUCT_BASE"
+          test "$(git rev-parse HEAD:backend)" = "$BACKEND_TREE"
+          diff -u <(printf '%s\n' .github/workflows/sci-s19-exact-partition-preflight.yml qa/s19/shard_mutmut.py qa/s19/test_shard_mutmut.py) <(git diff --name-only "$PRODUCT_BASE" HEAD)
+          git rev-parse HEAD
+      - name: Verify planner negative and positive controls
+        run: python -m unittest discover -s qa/s19 -p test_shard_mutmut.py
+      - name: Install the pinned mutation harness
+        working-directory: backend
+        run: python -m pip install -r requirements.txt -r requirements-qa.txt 'mutmut==3.8.0'
+      - name: Verify mutation-specific backend tests
+        working-directory: backend
+        run: pytest -q --disable-warnings tests/test_parsing.py tests/test_evaluate.py tests/test_solve.py tests/test_exhaustive_module13_security.py
+      - name: Generate exact inventory and execute one native witness
+        working-directory: backend
+        run: python ../qa/s19/shard_mutmut.py preflight ../reports/s19-partition-preflight
+      - name: Reconcile with the previous exact backend inventory
+        run: |
+          PYTHONPATH=qa/s19 python - <<'PY'
+          from hashlib import sha256
+          from pathlib import Path
+          import json
+          import os
+          from shard_mutmut import load_preflight, partition_members
+
+          output = Path("reports/s19-partition-preflight")
+          preflight, inventory, plan = load_preflight(output)
+          identities = ("\n".join(sorted(inventory)) + "\n").encode()
+          digest = sha256(identities).hexdigest()
+          assert digest == os.environ["EXPECTED_INVENTORY"], "Native backend inventory drift"
+          assert len(inventory) == 6302, "Native backend inventory size changed"
+          membership = partition_members(plan, inventory)
+          assert sum(map(len, membership.values())) == len(inventory), "Overlapping partitions"
+          assert preflight["identity"]["checkout"] == os.environ["GITHUB_SHA"], "Wrong checkout"
+          result = {
+              "scope": "PARTITION_PREFLIGHT_ONLY",
+              "campaign_acceptance": "NOT_ADJUDICATED",
+              "base": os.environ["PRODUCT_BASE"],
+              "backend_tree": os.environ["BACKEND_TREE"],
+              "checkout": os.environ["GITHUB_SHA"],
+              "workflow_sha": os.environ["GITHUB_WORKFLOW_SHA"],
+              "run": os.environ["GITHUB_RUN_ID"],
+              "attempt": os.environ["GITHUB_RUN_ATTEMPT"],
+              "inventory_sha256": digest,
+              "inventory_count": len(inventory),
+              "partitions": {key: len(values) for key, values in membership.items()},
+              "witness": preflight["witness"],
+              "witness_status": preflight["status"],
+          }
+          (output / "reconciliation.json").write_text(json.dumps(result, indent=2, sort_keys=True) + "\n")
+          print(json.dumps(result, sort_keys=True))
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: sci-s19-exact-partition-preflight
+          path: reports/s19-partition-preflight
+          if-no-files-found: error
