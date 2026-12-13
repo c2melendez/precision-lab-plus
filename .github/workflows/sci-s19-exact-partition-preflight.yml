@@ -8,13 +8,14 @@ on:
       - 'qa/s19/test_shard_mutmut.py'
 permissions:
   contents: read
+env:
+  CORS_ORIGINS: http://localhost:5173
 jobs:
   partition-preflight:
     runs-on: ubuntu-24.04
     timeout-minutes: 32
     env:
-      CORS_ORIGINS: http://localhost:5173
-      PRODUCT_BASE: 870e8429c9d230fca9a7a33f7c80c57c78fc3510
+      PRODUCT_BASE: a3bad5c50d99cbdef41434e9e7e6a5ad6ca95c73
       BACKEND_TREE: 5f06b684655c873ffcf68204e21ba9e88f7c5227
       EXPECTED_INVENTORY: c5a704223f4fba69de35c87b29aa8a8ff43f75a8deb77252f5a35ba8f03b4dc0
     steps:
@@ -73,6 +74,7 @@ jobs:
               "workflow_sha": os.environ["GITHUB_WORKFLOW_SHA"],
               "run": os.environ["GITHUB_RUN_ID"],
               "attempt": os.environ["GITHUB_RUN_ATTEMPT"],
+              "runtime": {"cors_origins": os.environ["CORS_ORIGINS"]},
               "inventory_sha256": digest,
               "inventory_count": len(inventory),
               "partitions": {key: len(values) for key, values in membership.items()},
@@ -97,7 +99,7 @@ jobs:
       fail-fast: false
       max-parallel: 2
       matrix:
-        shard: [ast-responses-01, solve-h-06]
+        shard: [evaluate-02, solve-public-02]
     defaults:
       run:
         working-directory: backend
@@ -120,6 +122,19 @@ jobs:
         with:
           name: sci-s19-exact-partition-preflight
           path: reports/s19-partition-preflight
+      - name: Verify the mutation pilot runtime matches preflight
+        run: |
+          python - <<'PY'
+          import json
+          import os
+          from pathlib import Path
+
+          receipt = json.loads(Path("../reports/s19-partition-preflight/reconciliation.json").read_text())
+          assert receipt["checkout"] == os.environ["GITHUB_SHA"], "Wrong preflight checkout"
+          assert receipt["run"] == os.environ["GITHUB_RUN_ID"], "Wrong preflight run"
+          assert receipt["attempt"] == os.environ["GITHUB_RUN_ATTEMPT"], "Wrong preflight attempt"
+          assert receipt["runtime"] == {"cors_origins": os.environ["CORS_ORIGINS"]}, "Preflight runtime configuration differs"
+          PY
       - name: Execute exact bounded pilot and write native status inventory
         env:
           SHARD: ${{ matrix.shard }}
