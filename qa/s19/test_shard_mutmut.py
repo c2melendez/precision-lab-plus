@@ -40,7 +40,7 @@ class ShardTests(unittest.TestCase):
 
     def test_partition_and_complete_union(self):
         report,inventory,rows=fixture(self.directory)
-        self.assertEqual([len(v) for k,v in report["partitions"].items() if k.startswith("parsing-")],[400,400,400,347])
+        self.assertEqual([len(v) for k,v in report["partitions"].items() if k.startswith("parsing-")],[80] * 19 + [27])
         self.assertEqual(owners("app.services.solve_service.x_Class__method__mutmut_1"),["solve-public"])
         self.assertEqual(owners("app.schemas.responses.x_Result__method__mutmut_1"),["ast-responses"])
         result=aggregate(rows,SHA,self.directory)

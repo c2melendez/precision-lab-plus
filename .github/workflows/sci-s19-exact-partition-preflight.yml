@@ -10,7 +10,7 @@ permissions:
   contents: read
 env:
   CORS_ORIGINS: http://localhost:5173
-  SELECTED_PARTITIONS: '["parsing-01", "solve-h-01"]'
+  SELECTED_PARTITIONS: '["parsing-01", "parsing-02", "parsing-03", "parsing-04", "parsing-05"]'
 jobs:
   partition-preflight:
     runs-on: ubuntu-24.04
@@ -21,6 +21,7 @@ jobs:
       PRODUCT_BASE: a3bad5c50d99cbdef41434e9e7e6a5ad6ca95c73
       BACKEND_TREE: 5f06b684655c873ffcf68204e21ba9e88f7c5227
       EXPECTED_INVENTORY: c5a704223f4fba69de35c87b29aa8a8ff43f75a8deb77252f5a35ba8f03b4dc0
+      EXPECTED_RECOVERY_IDS: 8d1a549c1ad4e9bca40d131baf9178859710a97cd5f436299bc3229d11f5d3c6
     steps:
       - uses: actions/checkout@v4
         with:
@@ -70,6 +71,12 @@ jobs:
           assert len(inventory) == 6302, "Native backend inventory size changed"
           membership = partition_members(plan, inventory)
           assert sum(map(len, membership.values())) == len(inventory), "Overlapping partitions"
+          selected = json.loads(os.environ["SELECTED_PARTITIONS"])
+          assert len(selected) == len(set(selected)) == 5, "Expected five unique recovery partitions"
+          assert all(len(membership[name]) == 80 for name in selected), "Unexpected recovery partition size"
+          recovery_ids = sorted(set.union(*(membership[name] for name in selected)))
+          recovery_digest = sha256(("\n".join(recovery_ids) + "\n").encode()).hexdigest()
+          assert len(recovery_ids) == 400 and recovery_digest == os.environ["EXPECTED_RECOVERY_IDS"], "Recovery scope differs from the interrupted parsing partition"
           assert preflight["identity"]["checkout"] == os.environ["GITHUB_SHA"], "Wrong checkout"
           result = {
               "scope": "PARTITION_PREFLIGHT_ONLY",
@@ -84,6 +91,7 @@ jobs:
               "inventory_sha256": digest,
               "inventory_count": len(inventory),
               "partitions": {key: len(values) for key, values in membership.items()},
+              "recovery_ids_sha256": recovery_digest,
               "witness": preflight["witness"],
               "witness_status": preflight["status"],
           }
@@ -100,10 +108,10 @@ jobs:
   pilot-shard:
     needs: partition-preflight
     runs-on: ubuntu-24.04
-    timeout-minutes: 180
+    timeout-minutes: 35
     strategy:
       fail-fast: false
-      max-parallel: 2
+      max-parallel: 5
       matrix:
         shard: ${{ fromJSON(needs.partition-preflight.outputs.selection) }}
     defaults:
@@ -154,6 +162,7 @@ jobs:
 
   reconcile-pilot:
     needs: [partition-preflight, pilot-shard]
+    if: ${{ always() && needs.partition-preflight.result == 'success' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 8
     steps:

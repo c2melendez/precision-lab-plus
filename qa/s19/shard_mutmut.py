@@ -63,7 +63,13 @@ SLOW_LIMIT = 200
 def inventory_hash(names):
     return hashlib.sha256("\n".join(sorted(names)).encode()).hexdigest()
 
+PARSING_PILOT_LIMIT = 80
+PILOT_DEADLINE = "25m"
+
+
 def chunk_limit(group):
+    if group == "parsing":
+        return PARSING_PILOT_LIMIT
     return SLOW_LIMIT if group == "solve-h" else CHUNK_LIMIT
 
 def plan_partitions(inventory):
@@ -156,7 +162,7 @@ def run_shard(shard, output, preflight_dir):
     patterns = plan[shard]
     members = partition_members(plan,expected)[shard]
     # Inner deadline reserves time for results and artifact upload even when interrupted.
-    rc = subprocess.call(["timeout", "--signal=INT", "--kill-after=30s", "150m",
+    rc = subprocess.call(["timeout", "--signal=INT", "--kill-after=30s", PILOT_DEADLINE,
                           "mutmut", "run", *patterns])
     (output / "mutmut-exit-code.txt").write_text(str(rc) + "\n")
     raw = export_results()
