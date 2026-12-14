@@ -1,3 +1,9 @@
+## SCI 2026-12-14 — corte de decisiones transversal (sin nueva adjudicación)
+
+HEAD inicial a3bad5c50d99cbdef41434e9e7e6a5ad6ca95c73; #96 autoridad SCI, CI 49086818042 y runner 49086818099 SUCCESS. CURRENT_STATE 11-dic: S19 6410/6414 observaciones, 6387 terminales, 23 en cuarentena y cuatro sin recibo de campaña; mutante 15 candidato (recibo 16452930537) no implica cierre S19. Recuperar PR #86/campaña actual y verificar identidad/criterio antes de despachar solo faltantes; no repetir la campaña ni adjudicar por diagnóstico. SG28/DIST, EV-D-01 y S25 conservan gates propios.
+
+[Registro del corte](CORTE_STEM_2026-12-14.md). Conservar el historial inferior; reconciliar hechos con proveedor y continuity.json, no inferir nuevos PASS ni cambiar cursor por esta edición.
+
 ## SCI 2026-12-11 UTC — validación del recibo candidato de S19 en Plus
 
 La [corrida nativa 48637174623](https://github.com/c2melendez/precision-lab-plus/actions/runs/48637174623), sobre `52d731d338b39f1524f8de30b6da6011a15d9b30`, registró 27 controles limpios aprobados y `killed` para el mutante 15. El job quedó rojo al comparar la salida de Mutmut con una huella que incluía el estado del mutante. La [verificación independiente 48638488745](https://github.com/c2melendez/precision-lab-plus/actions/runs/48638488745) confirmó la identidad y el resultado terminal del candidato en el [recibo 16452930537](https://github.com/c2melendez/precision-lab-plus/actions/runs/48638488745/artifacts/16452930537).

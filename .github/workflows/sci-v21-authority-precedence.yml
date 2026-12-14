@@ -6,12 +6,14 @@ on:
     paths:
       - 'qa/certification/CONTINUATION_PROMPT.md'
       - 'qa/certification/PROMPT_SCI.md'
+      - 'qa/certification/PROMPT_SCI_v2.2.md'
       - '.github/workflows/sci-v21-authority-precedence.yml'
   push:
     branches: [qa/syntax-audit-in625-a1]
     paths:
       - 'qa/certification/CONTINUATION_PROMPT.md'
       - 'qa/certification/PROMPT_SCI.md'
+      - 'qa/certification/PROMPT_SCI_v2.2.md'
       - '.github/workflows/sci-v21-authority-precedence.yml'
 
 permissions:
@@ -220,3 +222,61 @@ jobs:
               assert result["eligible"] is False
               assert result["active"] is False
           print("Exact HTTPS references verified. Candidate remains inactive. Negative controls passed.")
+
+          # 2026-12-14: preserve the v2.1 guard above, and independently
+          # verify the additional v2.2 candidate without granting activation.
+          from hashlib import sha1
+          V22_PIN = "ba4666a5089d04dafd6d1309e2ecab790452e775"
+          V22_LOCAL_BLOB = "68bdbf3bc52edbd765676639d010a3cd940ee9a5"
+          v22_bytes = Path("qa/certification/PROMPT_SCI_v2.2.md").read_bytes()
+          V22_PATHS = (
+              "sistema-maestro/stem/v2.2/PROMPT_MAESTRO.md",
+              "sistema-maestro/stem/v2.2/PROMPT_SCI.md",
+          )
+          def v22_refs(source):
+              refs = []
+              for link, bare in re.findall(
+                  r"\]\((https?://[^\s<>()]+)\)|(?<![^\s<])(https?://[^\s<>()]+)",
+                  source,
+              ):
+                  reference = link or bare.rstrip(".,;")
+                  try:
+                      url = urlsplit(reference)
+                  except ValueError:
+                      continue
+                  for path in V22_PATHS:
+                      if url.path.endswith("/" + path):
+                          exact = f"https://github.com/c2melendez/Academia_Play/blob/{V22_PIN}/{path}"
+                          refs.append((path, reference == exact))
+              return refs
+
+          def v22_ok(source, local_bytes):
+              local_text = local_bytes.decode("utf-8")
+              expected_refs_v22 = sorted((p, True) for p in V22_PATHS)
+              blob = sha1(b"blob " + str(len(local_bytes)).encode() + b"\0" + local_bytes).hexdigest()
+              return (
+                  source.startswith("**CANDIDATO DE MIGRACIÓN")
+                  and "STEM-CORTE-20261214-01" in source
+                  and "migración §10" in source
+                  and sorted(v22_refs(source)) == expected_refs_v22
+                  and sorted(v22_refs(local_text)) == expected_refs_v22
+                  and blob == V22_LOCAL_BLOB
+                  and "VIGENCIA-STEM-001" in source
+                  and "Render SCI" in source
+                  and "no son producción final" in source
+              )
+
+          assert v22_ok(continuation, v22_bytes)
+          v22_exact = f"https://github.com/c2melendez/Academia_Play/blob/{V22_PIN}/{V22_PATHS[0]}"
+          for altered in (
+              v22_exact.replace(V22_PIN, "0" * 40),
+              v22_exact.replace("https://github.com/", "https://mirror.invalid/github.com/"),
+              v22_exact + "?raw=1",
+              v22_exact + "#",
+              v22_exact + ".bak",
+          ):
+              assert not v22_ok(continuation.replace(v22_exact, altered, 1), v22_bytes)
+          assert not v22_ok(continuation + "\n[duplicado](" + v22_exact + ")\n", v22_bytes)
+          assert not v22_ok(continuation, v22_bytes + b"\n")
+          assert state(continuation, mandate)["active"] is False
+          print("SCI v2.2 exact candidate references and local blob verified; no migration activation.")
