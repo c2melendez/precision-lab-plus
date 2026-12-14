@@ -5,11 +5,15 @@ on:
     branches: [qa/syntax-audit-in625-a1]
     paths:
       - 'qa/certification/playwright/tr324-hyperbolic-literal.spec.ts'
+      - 'frontend/src/components/NaturalMathField.tsx'
+      - 'frontend/src/__tests__/in625C3SpanishAliases.audit.test.ts'
       - '.github/workflows/sci-tr324-hyperbolic-literal-ui.yml'
   push:
     branches: [qa/syntax-audit-in625-a1]
     paths:
       - 'qa/certification/playwright/tr324-hyperbolic-literal.spec.ts'
+      - 'frontend/src/components/NaturalMathField.tsx'
+      - 'frontend/src/__tests__/in625C3SpanishAliases.audit.test.ts'
       - '.github/workflows/sci-tr324-hyperbolic-literal-ui.yml'
 
 permissions:

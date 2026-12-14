@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": 704,
+  "revision": 706,
   "repository": "c2melendez/precision-lab-plus",
   "canonical_branch": "qa/syntax-audit-in625-a1",
   "technical_baseline_sha": "fe90cd2729a09fabfe7a2d5a22223902b20cd496",
@@ -34,7 +34,7 @@
   "next_action": {
     "id": "SCI-AUDIT-MANDATE-V1-3-IMPLEMENTATION",
     "status": "IN_PROGRESS",
-    "action": "Plus S19 PR86: candidato de regresión acotada validado en diagnóstico. Los 23 oráculos limpios conservaron resultados o errores previstos; los tres casos del mutante 15 se detectaron en la primera repetición, y ordinary conservó el resultado. Examinar si el candidato puede integrarse en el test nativo sin interferir con el trazado o la selección de Mutmut. Cualquier cambio de test requiere revisar identidad, criterio y aceptación antes de generar o incorporar un recibo. S19 conserva 6410/6414 observaciones. Lite continúa adjudicación LER/TR324; EV-D-01 candidato, S25 y SG28/DIST abiertos."
+    "action": "Lite: conservar PR176 (dffd8294310447e0a7aec468902cb6faa79e6106), regresión adjudicador 49375008545/job 151957805061 SUCCESS y ZIP 16801117353 verificado. Recuperar tres workflows PR pendientes al corte (49375008794 Playwright, 49375008586 Syntax309, 49375008473 G3 E2E); revisar controles y conciliar base si sólo avanzó prosa antes de integrar por CAS. No relanzar. Priorizar 25 expedientes LER con recibo UI, reconciliar 4 decisiones históricas r229/230/231/235 y autoridad vigente explícita por ID/capa/gate; no inventar especificación local. LER 540 y TR324 324 REVIEW, Syntax309 canónico 49373001401 SUCCESS. Plus: separar identidad original 736ed919/6414 del candidato con fixture sys.monitoring; 15 candidato y 42 diagnóstico no son recibos de campaña, A/B incompleto. Recuperación original requiere intervención material de infraestructura/observabilidad que no altere criterio, o resolución de autoridad explícita para campaña revisada con alcance y vigencia diferenciados. No reejecutar OOM idéntico. Preservar faltantes 10/15/72/91 y 23 cuarentena, priorizar 6 familias de deuda según clasificación; S19 6410/6414, 6387 terminales. S25, SG28/DIST, EV-D-01 y global OPEN. Sin nuevos PASS ni Render."
   },
   "blockers": [
     {
@@ -77,7 +77,7 @@
     "qa/certification/GLOBAL_CERTIFICATION_DASHBOARD.md",
     "qa/certification/BATCH_80_01.md"
   ],
-  "updated_utc": "2026-12-10T18:56:54Z",
+  "updated_utc": "2026-12-14T19:38:55Z",
   "evidence": {
     "cumulative": {
       "gate": "cumulative",
@@ -5428,5 +5428,5 @@
       }
     }
   },
-  "reconciled_head_sha": "a36865a755fa31a5cdde4f207335559bc1098f1b"
+  "reconciled_head_sha": "ec38fa2844acc4b6c5bce47b3b8ea45c08dc4194"
 }

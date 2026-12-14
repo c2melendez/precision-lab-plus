@@ -582,6 +582,45 @@ function normalizeLocalizedLatexAliases(input: string): string {
   return out;
 }
 
+// TR324 EV-H/HI: preserve an explicitly named, complete hyperbolic call
+// before MathLive splits the operator into independent variables. This is
+// source-aware, not a new ASCII-letter collapse; ordinary products retain
+// their existing meaning. Scan balanced arguments instead of greedily
+// swallowing a subsequent expression.
+const EXPLICIT_HYPERBOLIC_NAMES: Readonly<Record<string, string>> = {
+  csch: "csch", sech: "sech", coth: "coth",
+  asinh: "asinh", acosh: "acosh", atanh: "atanh",
+  acsch: "acsch", asech: "asech", acoth: "acoth",
+  arsinh: "asinh", arcosh: "acosh", artanh: "atanh",
+  arcsch: "acsch", arsech: "asech", arcoth: "acoth",
+};
+
+function explicitHyperbolicCall(latex: string): { name: string; argument: string } | null {
+  const input = latex.trim();
+  const prefix = /^\\(?:operatorname|mathrm)\{([a-z]+)\}\s*(\\left\s*)?\(/.exec(input);
+  if (!prefix || !Object.prototype.hasOwnProperty.call(EXPLICIT_HYPERBOLIC_NAMES, prefix[1])) {
+    return null;
+  }
+  const start = prefix[0].length;
+  let depth = 1;
+  for (let pos = start; pos < input.length; pos++) {
+    if (input[pos] === "(") depth++;
+    if (input[pos] === ")" && --depth === 0) {
+      if (input.slice(pos + 1).trim()) return null;
+      let argument = input.slice(start, pos).trim();
+      if (prefix[2]) {
+        if (!/\\right\s*$/.test(argument)) return null;
+        argument = argument.replace(/\\right\s*$/, "").trim();
+      } else if (/\\right\s*$/.test(argument)) {
+        return null;
+      }
+      if (!argument) return null;
+      return { name: EXPLICIT_HYPERBOLIC_NAMES[prefix[1]], argument };
+    }
+  }
+  return null;
+}
+
 export function latexToBackendSyntax(latex: string): string {
   // Reject TeX output commands before the ASCII converter erases the macro
   // and misrepresents its arguments as an ordinary mathematical product.
@@ -631,6 +670,11 @@ export function latexToBackendSyntax(latex: string): string {
   if (arctgScalar) return "atan("+arctgScalar[1]+")";
   validateExponentSource(latex);
   if (latex.trim() === "") return "";
+
+  const hyperbolic = explicitHyperbolicCall(latex);
+  if (hyperbolic) {
+    return hyperbolic.name + "(" + latexToBackendSyntax(hyperbolic.argument) + ")";
+  }
 
   // Preserve bare numeric P for the backend's explicitly declared permutation alias.
   // Do not reserve P globally or rewrite a complete local function definition.

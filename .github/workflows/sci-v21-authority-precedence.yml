@@ -6,12 +6,14 @@ on:
     paths:
       - 'qa/certification/CONTINUATION_PROMPT.md'
       - 'qa/certification/PROMPT_SCI.md'
+      - 'qa/certification/PROMPT_SCI_v2.2.md'
       - '.github/workflows/sci-v21-authority-precedence.yml'
   push:
     branches: [qa/syntax-audit-in625-a1]
     paths:
       - 'qa/certification/CONTINUATION_PROMPT.md'
       - 'qa/certification/PROMPT_SCI.md'
+      - 'qa/certification/PROMPT_SCI_v2.2.md'
       - '.github/workflows/sci-v21-authority-precedence.yml'
 
 permissions:
@@ -28,6 +30,7 @@ jobs:
         run: |
           from pathlib import Path
           import re
+          from urllib.parse import urlsplit
 
           PIN = "372cce2ff1d16cc8c06756ad954c654c74bf1dcf"
           PACE_PIN = "d25f3aeff480bdd9ba7a04f3f39a27c964cfaf62"
@@ -39,12 +42,49 @@ jobs:
               "sistema-maestro/stem/pace.py": PACE_PIN,
           }
 
-          def state(cont, sci, reject_duplicates=True):
+          def pinned_references(source):
+              refs = []
+              for link, bare in re.findall(
+                  r"\]\((https?://[^\s<>()]+)\)|(?<![^\s<])(https?://[^\s<>()]+)",
+                  source,
+              ):
+                  reference = link or bare.rstrip(".,;")
+                  try:
+                      url = urlsplit(reference)
+                  except ValueError:
+                      continue
+                  scope = re.search(
+                      r"/(sistema-maestro/stem/(?:v2/PROMPT_(?:MAESTRO|SCI)\.md|pace\.py))$",
+                      url.path,
+                  )
+                  if not scope:
+                      continue
+                  path = scope[1]
+                  match = re.fullmatch(r"/c2melendez/Academia_Play/blob/([0-9a-f]{40})/" + re.escape(path), url.path)
+                  exact = match is not None and reference == "https://github.com" + url.path
+                  refs.append((match[1] if exact else "", path))
+              return refs
+
+          def state(
+              cont,
+              sci,
+              reject_duplicates=True,
+              exact_origin=True,
+              strict_local_ref=True,
+              whole_url=True,
+          ):
+              origin = (
+                  r"github\.com/c2melendez/Academia_Play/blob/"
+                  if exact_origin
+                  else r"Academia_Play/blob/"
+              )
               refs = re.findall(
-                  r"Academia_Play/blob/([0-9a-f]{40})/"
+                  origin + r"([0-9a-f]{40})/"
                   r"(sistema-maestro/stem/(?:v2/PROMPT_(?:MAESTRO|SCI)\.md|pace\.py))",
                   cont,
               )
+              if whole_url and exact_origin:
+                  refs = pinned_references(cont)
               observed = {path: pin for pin, path in refs}
               unambiguous_refs = (
                   len(refs) == len(expected_refs)
@@ -60,10 +100,20 @@ jobs:
                   "qa/syntax-audit-in625-a1 conserva autoridad." in cont
               )
               receipt = "autorización conforme §10" in cont and "después de §10" in sci
-              local_pin = (
-                  f"Academia_Play/blob/{PIN}/sistema-maestro/stem/v2/PROMPT_SCI.md"
-                  in sci
+              local_refs = re.findall(
+                  r"github\.com/c2melendez/Academia_Play/blob/([0-9a-f]{40})/"
+                  r"sistema-maestro/stem/v2/PROMPT_SCI\.md",
+                  sci,
               )
+              local_pin = local_refs == [PIN]
+              if whole_url and strict_local_ref:
+                  local_pin = pinned_references(sci) == [(PIN, "sistema-maestro/stem/v2/PROMPT_SCI.md")]
+              if not strict_local_ref:
+                  local_pin = (
+                      f"Academia_Play/blob/{PIN}/"
+                      "sistema-maestro/stem/v2/PROMPT_SCI.md"
+                      in sci
+                  )
               eligible = (
                   candidate and non_activation and local_authority and receipt
                   and pins and local_pin
@@ -96,19 +146,61 @@ jobs:
           }
           assert state(continuation, mandate) == expected
 
+          local_ref = (
+              f"github.com/c2melendez/Academia_Play/blob/{PIN}/"
+              "sistema-maestro/stem/v2/PROMPT_SCI.md"
+          )
+          assert mandate.count(local_ref) == 1
+          spoofed_mandate = mandate.replace(
+              local_ref,
+              local_ref.replace(
+                  "github.com/c2melendez/Academia_Play/",
+                  "github.com/c2melendez/evilAcademia_Play/",
+                  1,
+              ),
+              1,
+          )
+          assert state(
+              continuation,
+              spoofed_mandate,
+              strict_local_ref=False,
+          )["eligible"] is True
+          assert state(continuation, spoofed_mandate)["eligible"] is False
+
           sci_ref = (
-              f"Academia_Play/blob/{PIN}/"
+              f"github.com/c2melendez/Academia_Play/blob/{PIN}/"
               "sistema-maestro/stem/v2/PROMPT_SCI.md"
           )
           assert sci_ref in continuation
           altered_sci_ref = sci_ref.replace(PIN, "0" * 40, 1)
-          ambiguous = continuation.replace(
-              sci_ref,
-              altered_sci_ref + "\n" + sci_ref,
-              1,
-          )
+          first_line, remainder = continuation.split("\n", 1)
+          ambiguous = first_line + f"\n[Otro pin](https://{altered_sci_ref})\n" + remainder
           assert state(ambiguous, mandate, reject_duplicates=False)["eligible"] is True
           assert state(ambiguous, mandate)["eligible"] is False
+
+          spoofed_origin = continuation
+          for path, pin in expected_refs.items():
+              exact = f"github.com/c2melendez/Academia_Play/blob/{pin}/{path}"
+              spoofed = f"github.com/c2melendez/evilAcademia_Play/blob/{pin}/{path}"
+              assert spoofed_origin.count(exact) == 1
+              spoofed_origin = spoofed_origin.replace(exact, spoofed, 1)
+          assert state(spoofed_origin, mandate, exact_origin=False)["eligible"] is True
+          assert state(spoofed_origin, mandate)["eligible"] is False
+
+          url_sci = "https://" + local_ref
+          for altered in (
+              url_sci.replace("https://github.com/", "https://mirror.invalid/github.com/"),
+              url_sci + ".bak",
+              url_sci + "?raw=1",
+              url_sci + "?",
+              url_sci + "#",
+          ):
+              malformed_local = mandate.replace(url_sci, altered, 1)
+              malformed_entry = continuation.replace(url_sci, altered, 1)
+              assert state(continuation, malformed_local, whole_url=False)["eligible"] is True
+              assert state(malformed_entry, mandate, whole_url=False)["eligible"] is True
+              assert state(continuation, malformed_local)["eligible"] is False
+              assert state(malformed_entry, mandate)["eligible"] is False
 
           variants = [
               (continuation.replace(PIN, "0" * 40, 1), mandate),
@@ -129,3 +221,62 @@ jobs:
               result = state(cont, sci)
               assert result["eligible"] is False
               assert result["active"] is False
+          print("Exact HTTPS references verified. Candidate remains inactive. Negative controls passed.")
+
+          # 2026-12-14: preserve the v2.1 guard above, and independently
+          # verify the additional v2.2 candidate without granting activation.
+          from hashlib import sha1
+          V22_PIN = "ba4666a5089d04dafd6d1309e2ecab790452e775"
+          V22_LOCAL_BLOB = "68bdbf3bc52edbd765676639d010a3cd940ee9a5"
+          v22_bytes = Path("qa/certification/PROMPT_SCI_v2.2.md").read_bytes()
+          V22_PATHS = (
+              "sistema-maestro/stem/v2.2/PROMPT_MAESTRO.md",
+              "sistema-maestro/stem/v2.2/PROMPT_SCI.md",
+          )
+          def v22_refs(source):
+              refs = []
+              for link, bare in re.findall(
+                  r"\]\((https?://[^\s<>()]+)\)|(?<![^\s<])(https?://[^\s<>()]+)",
+                  source,
+              ):
+                  reference = link or bare.rstrip(".,;")
+                  try:
+                      url = urlsplit(reference)
+                  except ValueError:
+                      continue
+                  for path in V22_PATHS:
+                      if url.path.endswith("/" + path):
+                          exact = f"https://github.com/c2melendez/Academia_Play/blob/{V22_PIN}/{path}"
+                          refs.append((path, reference == exact))
+              return refs
+
+          def v22_ok(source, local_bytes):
+              local_text = local_bytes.decode("utf-8")
+              expected_refs_v22 = sorted((p, True) for p in V22_PATHS)
+              blob = sha1(b"blob " + str(len(local_bytes)).encode() + b"\0" + local_bytes).hexdigest()
+              return (
+                  source.startswith("**CANDIDATO DE MIGRACIÓN")
+                  and "STEM-CORTE-20261214-01" in source
+                  and "migración §10" in source
+                  and sorted(v22_refs(source)) == expected_refs_v22
+                  and sorted(v22_refs(local_text)) == expected_refs_v22
+                  and blob == V22_LOCAL_BLOB
+                  and "VIGENCIA-STEM-001" in source
+                  and "Render SCI" in source
+                  and "no son producción final" in source
+              )
+
+          assert v22_ok(continuation, v22_bytes)
+          v22_exact = f"https://github.com/c2melendez/Academia_Play/blob/{V22_PIN}/{V22_PATHS[0]}"
+          for altered in (
+              v22_exact.replace(V22_PIN, "0" * 40),
+              v22_exact.replace("https://github.com/", "https://mirror.invalid/github.com/"),
+              v22_exact + "?raw=1",
+              v22_exact + "#",
+              v22_exact + ".bak",
+          ):
+              assert not v22_ok(continuation.replace(v22_exact, altered, 1), v22_bytes)
+          assert not v22_ok(continuation + "\n[duplicado](" + v22_exact + ")\n", v22_bytes)
+          assert not v22_ok(continuation, v22_bytes + b"\n")
+          assert state(continuation, mandate)["active"] is False
+          print("SCI v2.2 exact candidate references and local blob verified; no migration activation.")
