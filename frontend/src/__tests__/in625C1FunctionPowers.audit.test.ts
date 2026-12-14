@@ -42,6 +42,11 @@ describe("IN625 Parte C / C1 Potencia de función vs inversa — UI → backend"
     expect(out).toMatch(/\^|\*\*/);
   });
 
+  it("keeps grouped fraction arguments inside each power in TR324 EV-D-11", () => {
+    const literal = String.raw`\sin^{2}\left(\frac{\pi}{8}\right)+\cos^{2}\left(\frac{\pi}{8}\right)`;
+    expect(noTex(literal)).toBe("(sin((pi)/(8)))^2+(cos((pi)/(8)))^2");
+  });
+
   it("FP-21/25 ambiguities remain explicit, not silently erased",()=>{
     expect(noTex("\\ln^{-1}x").length).toBeGreaterThan(0);
     expect(noTex("f^{2}(x)").length).toBeGreaterThan(0);

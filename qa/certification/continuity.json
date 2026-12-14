@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": 706,
+  "revision": 707,
   "repository": "c2melendez/precision-lab-plus",
   "canonical_branch": "qa/syntax-audit-in625-a1",
   "technical_baseline_sha": "fe90cd2729a09fabfe7a2d5a22223902b20cd496",
@@ -34,7 +34,7 @@
   "next_action": {
     "id": "SCI-AUDIT-MANDATE-V1-3-IMPLEMENTATION",
     "status": "IN_PROGRESS",
-    "action": "Lite: conservar PR176 (dffd8294310447e0a7aec468902cb6faa79e6106), regresión adjudicador 49375008545/job 151957805061 SUCCESS y ZIP 16801117353 verificado. Recuperar tres workflows PR pendientes al corte (49375008794 Playwright, 49375008586 Syntax309, 49375008473 G3 E2E); revisar controles y conciliar base si sólo avanzó prosa antes de integrar por CAS. No relanzar. Priorizar 25 expedientes LER con recibo UI, reconciliar 4 decisiones históricas r229/230/231/235 y autoridad vigente explícita por ID/capa/gate; no inventar especificación local. LER 540 y TR324 324 REVIEW, Syntax309 canónico 49373001401 SUCCESS. Plus: separar identidad original 736ed919/6414 del candidato con fixture sys.monitoring; 15 candidato y 42 diagnóstico no son recibos de campaña, A/B incompleto. Recuperación original requiere intervención material de infraestructura/observabilidad que no altere criterio, o resolución de autoridad explícita para campaña revisada con alcance y vigencia diferenciados. No reejecutar OOM idéntico. Preservar faltantes 10/15/72/91 y 23 cuarentena, priorizar 6 familias de deuda según clasificación; S19 6410/6414, 6387 terminales. S25, SG28/DIST, EV-D-01 y global OPEN. Sin nuevos PASS ni Render."
+    "action": "Lite: PR176 MERGED 8310805bd5997e66b814083fe9549434418cb7b7; CI 49390454647, Runner 49390454538 y adjudicador 49390454573 SUCCESS; recuperar sólo los post-merge pendientes 49390454606/49390454982. LER 25 IDs con revisión independiente favorable, 17 decimales y 10 referencias de fuente comprobadas; faltan autoridad vigente estructurada, canal real EV-L-13/EV-R-13, declaración principal EV-R-14 y reentrada efectiva de formas simbólicas (priorizar EV-L-11). No promover REVIEW sin capas/gates. Plus: PR95 candidato reconciliado 5a5842d3664402734d4e5051d60e7df3492d5ffb; recuperar gate hiperbólico 49391179071/job152015518957 y controles CI/PR ya iniciados, incluida selección S19 49391178908 (identidad distinta a campaña original). Validar 24 IDs x 3 perfiles y controles negativos; conservar 42 positivos previos y corregir 30 rojos sin relajar oráculos. La reparación aborda llamada explícita completa, no equivalencia general de compuestos ni LaTeX directo API. Revisar PR93 EV-D y sus 36 recibos positivos por canal sin inferir cierre EV-D-01; reconciliar cambio frontend compartido. S19 original 6410/6414, 6387 terminales, cuatro faltantes y 23 cuarentenas; no incorporar candidato oráculo ni repetir OOM idéntico; separar campaña nueva. S25, SG28/DIST, EV-D-01 y global OPEN. No despacho manual ni Render."
   },
   "blockers": [
     {
@@ -77,7 +77,7 @@
     "qa/certification/GLOBAL_CERTIFICATION_DASHBOARD.md",
     "qa/certification/BATCH_80_01.md"
   ],
-  "updated_utc": "2026-12-14T19:38:55Z",
+  "updated_utc": "2026-12-14T20:58:11Z",
   "evidence": {
     "cumulative": {
       "gate": "cumulative",
@@ -5428,5 +5428,5 @@
       }
     }
   },
-  "reconciled_head_sha": "ec38fa2844acc4b6c5bce47b3b8ea45c08dc4194"
+  "reconciled_head_sha": "39b02ce4909f781619d4b6b361ef3f5bd4409a48"
 }

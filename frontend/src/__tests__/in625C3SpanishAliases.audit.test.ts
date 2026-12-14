@@ -86,6 +86,10 @@ describe("TR324 frozen hyperbolic operator names retain function identity", () =
   it("never treats a spelled product or unknown name as a new function", () => {
     expect(c("a r c o s h (2)")).not.toBe("acosh(2)");
     expect(c("s e c h (2)")).not.toBe("sech(2)");
+    expect(c("s e c h (2)")).toBe("s*e*c*h*(2)");
+    expect(c("a r c o s h (2)")).toBe("a*r*c*o*s*h*(2)");
+    expect(c("\\operatorname{sech}(2)")).toBe("sech(2)");
+    expect(c("sech(2)")).toBe("sech(2)");
     expect(c("\\operatorname{arcoshx}(2)")).not.toBe("acosh(2)");
   });
 });
