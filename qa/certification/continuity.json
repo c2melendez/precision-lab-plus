@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": 704,
+  "revision": 705,
   "repository": "c2melendez/precision-lab-plus",
   "canonical_branch": "qa/syntax-audit-in625-a1",
   "technical_baseline_sha": "fe90cd2729a09fabfe7a2d5a22223902b20cd496",
@@ -34,7 +34,7 @@
   "next_action": {
     "id": "SCI-AUDIT-MANDATE-V1-3-IMPLEMENTATION",
     "status": "IN_PROGRESS",
-    "action": "Plus S19 PR86: candidato de regresión acotada validado en diagnóstico. Los 23 oráculos limpios conservaron resultados o errores previstos; los tres casos del mutante 15 se detectaron en la primera repetición, y ordinary conservó el resultado. Examinar si el candidato puede integrarse en el test nativo sin interferir con el trazado o la selección de Mutmut. Cualquier cambio de test requiere revisar identidad, criterio y aceptación antes de generar o incorporar un recibo. S19 conserva 6410/6414 observaciones. Lite continúa adjudicación LER/TR324; EV-D-01 candidato, S25 y SG28/DIST abiertos."
+    "action": "Lite: PR172 integrado en 2577bcc4786162aeecf4def99ce54d18a0e0c8dd; recuperar y revisar el run Syntax309 49373001401 (WAIT al corte), sin duplicar. LER 540 y TR324 324 IDs REVIEW_TEST_OK, recibos UI LER 25 IDs x 3 perfiles vinculados por conversion exacta de fila; revisar autoridad local por ID/canal y gates, priorizando esos expedientes sin inferir PASS. Plus: PR88 integrado solo en candidato S19 e3a8bdab488779d3d618aa2a2a80455eee0b9bf8; conservar recibo 16452930537 como candidato. Resolver admisibilidad del oraculo optativo frente al contrato nativo (cambia fixture/test y resultado observable de corte); no incorporar sin equivalencia y autoridad local. Recuperar exclusivamente mutantes _expand_sqrt_tokens 10,15,72,91 y revisar 23 cuarentenas conforme a la identidad congelada. S19 6410/6414 observaciones, 6387 terminales; S25, SG28/DIST, EV-D-01 abiertos; global OPEN. No relanzar campañas por documentos, no despliegues."
   },
   "blockers": [
     {
@@ -77,7 +77,7 @@
     "qa/certification/GLOBAL_CERTIFICATION_DASHBOARD.md",
     "qa/certification/BATCH_80_01.md"
   ],
-  "updated_utc": "2026-12-10T18:56:54Z",
+  "updated_utc": "2026-12-14T19:30:40Z",
   "evidence": {
     "cumulative": {
       "gate": "cumulative",
@@ -5428,5 +5428,5 @@
       }
     }
   },
-  "reconciled_head_sha": "a36865a755fa31a5cdde4f207335559bc1098f1b"
+  "reconciled_head_sha": "20bbe81ebc20509d16ce85823b5878f484306bc2"
 }
