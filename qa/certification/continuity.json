@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": 707,
+  "revision": 708,
   "repository": "c2melendez/precision-lab-plus",
   "canonical_branch": "qa/syntax-audit-in625-a1",
   "technical_baseline_sha": "fe90cd2729a09fabfe7a2d5a22223902b20cd496",
@@ -34,7 +34,7 @@
   "next_action": {
     "id": "SCI-AUDIT-MANDATE-V1-3-IMPLEMENTATION",
     "status": "IN_PROGRESS",
-    "action": "Lite: PR176 MERGED 8310805bd5997e66b814083fe9549434418cb7b7; CI 49390454647, Runner 49390454538 y adjudicador 49390454573 SUCCESS; recuperar sólo los post-merge pendientes 49390454606/49390454982. LER 25 IDs con revisión independiente favorable, 17 decimales y 10 referencias de fuente comprobadas; faltan autoridad vigente estructurada, canal real EV-L-13/EV-R-13, declaración principal EV-R-14 y reentrada efectiva de formas simbólicas (priorizar EV-L-11). No promover REVIEW sin capas/gates. Plus: PR95 candidato reconciliado 5a5842d3664402734d4e5051d60e7df3492d5ffb; recuperar gate hiperbólico 49391179071/job152015518957 y controles CI/PR ya iniciados, incluida selección S19 49391178908 (identidad distinta a campaña original). Validar 24 IDs x 3 perfiles y controles negativos; conservar 42 positivos previos y corregir 30 rojos sin relajar oráculos. La reparación aborda llamada explícita completa, no equivalencia general de compuestos ni LaTeX directo API. Revisar PR93 EV-D y sus 36 recibos positivos por canal sin inferir cierre EV-D-01; reconciliar cambio frontend compartido. S19 original 6410/6414, 6387 terminales, cuatro faltantes y 23 cuarentenas; no incorporar candidato oráculo ni repetir OOM idéntico; separar campaña nueva. S25, SG28/DIST, EV-D-01 y global OPEN. No despacho manual ni Render."
+    "action": "Lite: PR176 postmerge 6/6 SUCCESS; PR177 1269c2e8865c42d45dfc76299c3f1d603abb6457, 13/16 SUCCESS al corte. Recuperar únicamente 49398693935/job152042199213 (LER UI roundtrip), 49398693948 Syntax309 y 49398694145 Playwright; comprobar recibos por ID/perfil, distinta solicitud Worker, exactitud y decimales. No fusionar prematuramente. LER EV-L-11 corrección candidata; faltan dominio real EV-L-13/EV-R-13, rama EV-R-14 y autoridad estructurada; TR324 REVIEW. Plus: PR95 focal 72/72 y PR93 focal 36/36, 108 recibos de 36 IDs revisados con oráculo matemático independiente. Diez representaciones aún sin forma fuente simplificada: H-04..09 y HI-05/06/08/09. PR95 tiene 3 gates FAIL por el mismo negativo s e c h (2). Candidato combinado Git object 75517b6e01eb1b19a791ee0cc11508fcf4e67ec0 (árbol 41a8ffbd97962b05764d699e8403effad31d1905), padres PR95 5a5842d, PR93 06dfa9d, base fd24e939; 8 controles aislados de guard, no CI real todavía. NO mover ref hasta recuperar job activo S19 49391178908/152015977375. Cuando terminal, revalidar HEAD de ambas ramas y base; incorporar únicamente cambios documentales nuevos mediante CAS y equivalencia técnica si aplica; publicar candidato combinado en PR95, verificar ambos focales y gates, conservar PR93 hasta ancestría/integración comprobadas. No eliminar negativos ni relajar oráculos. Verificar S19 nuevo como identidad separada; original 6410/6414, 6387 terminales, faltantes 10/15/72/91, 23 cuarentena. EV-D-01 API directa, S25 integral, SG28/DIST y global OPEN. No despliegue."
   },
   "blockers": [
     {
@@ -77,7 +77,7 @@
     "qa/certification/GLOBAL_CERTIFICATION_DASHBOARD.md",
     "qa/certification/BATCH_80_01.md"
   ],
-  "updated_utc": "2026-12-14T20:58:11Z",
+  "updated_utc": "2026-12-14T21:39:35Z",
   "evidence": {
     "cumulative": {
       "gate": "cumulative",
@@ -5428,5 +5428,5 @@
       }
     }
   },
-  "reconciled_head_sha": "39b02ce4909f781619d4b6b361ef3f5bd4409a48"
+  "reconciled_head_sha": "fd24e93961ceea1c6a1bfe63219b642d8c1e10fd"
 }
