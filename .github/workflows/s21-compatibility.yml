@@ -36,7 +36,7 @@ jobs:
         run: npm ci
       - name: Install Playwright test runner
         working-directory: frontend
-        run: npm install --no-save --package-lock=false @playwright/test@1.63.0
+        run: bash ../scripts/certification/browser-tools.sh playwright
       - name: Install Firefox and WebKit
         working-directory: frontend
         run: npx playwright install --with-deps firefox webkit
@@ -74,7 +74,7 @@ jobs:
       - name: Install Lite
         run: npm ci --prefix lite
       - name: Install Playwright test runner
-        run: npm install --prefix lite --no-save --package-lock=false @playwright/test@1.63.0
+        run: cd lite && bash ../scripts/certification/browser-tools.sh playwright
       - name: Install Firefox and WebKit
         working-directory: lite
         run: npx playwright install --with-deps firefox webkit
