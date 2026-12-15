@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": 711,
+  "revision": 712,
   "repository": "c2melendez/precision-lab-plus",
   "canonical_branch": "qa/syntax-audit-in625-a1",
   "technical_baseline_sha": "fe90cd2729a09fabfe7a2d5a22223902b20cd496",
@@ -34,7 +34,7 @@
   "next_action": {
     "id": "SCI-AUDIT-MANDATE-V1-3-IMPLEMENTATION",
     "status": "IN_PROGRESS",
-    "action": "Lite PR178 postmerge 8/8 SUCCESS checkout 36b15cdca74c626ef42211aa8d1bce47f63798ad. LER 49443600582/job152198952768/16835221103 540 IDs y TR324 49443600688/job152198952913/16835097216 324 IDs; fuentes, 864 hashes de fila, JUnit y ZIP cotejados. UI 49443600684/job152198952886/16835047395: 75 observaciones, 72 reentradas, 144 resultados simbólicos cotejados independientemente, 102 comparaciones decimales, 9 declaraciones complejas, 3 DOMAIN_ERROR. Todos REVIEW; no repetir. DEP04: cero scientific-acceptance-spec-v1 en los 13 JSON Lite y 12 Plus; reconciliar decisiones históricas LER r229/r230/r231/r234/r235 (67 IDs, priorizar 25 UI) con autoridad estructurada explícita, capas/gates vigentes y criterios conservados, sin inventar autoridad ni transferir PASS. Plus S19 49391178908/job152015977375 IN_PROGRESS attempt1; paso Mutmut CANCELLED, export/upload SKIPPED, logs 404 BlobNotFound, recibo backend 16809381832 no terminal; dos informes Stryker recuperados 16810317072/16808797148. No cancelar ni mover PR95 mientras activo. Al terminal recuperar informe si existe; distinguir campaña original; publicar candidato combinado 75517b6e01eb1b19a791ee0cc11508fcf4e67ec0 en PR95 reconciliando prosa nueva, tres padres y CAS; verificar ambos focales/gates; PR93 abierto hasta ancestría/merge. TR324 Plus 36 IDs REVIEW, 10 formas pendientes H-04..09 HI-05/06/08/09, EV-D API directa pendiente. S19 original 6410/6414 observadas, 6387 terminales, faltantes 10/15/72/91 y 23 cuarentena; no incorporar oráculo candidato. S25 integral, SG28/DIST, EV-D-01 y global OPEN. No despliegue."
+    "action": "Lite DEP04: 67/67 referencias fuente LER EV-L/E/R/M/T revisadas independientemente SymPy1.14.0, 52 igualdades, 18 redondeos fuente, 3 errores de dominio (6 solapes exacto/decimal); 67 hashes fixture cotejados, 80 vínculos de tests JUnit native_engine_call, 25 IDs con 75 UI recuperados y 42 sin recibos UI actuales. Cinco decisiones históricas r229/230/231/234/235, 35 metadatos run/attempt1/SHA validados (15 Lite,20 Plus; 23 nuevos,12 previos); no equivalencia ni PASS transferido. Consultar propuesta por ID en EXECUTION_LOG: completar autoridad local explícita de alcance/canal/capa/gate, comprobar G2 LaTeX/texto/teclado y canales reales, conservar reglas de exactitud y excepciones documentadas. Resolver hueco técnico del adjudicador: especificación no distingue canal/dominio por ID, exige artefacto incluso en gates sin ZIP; adaptar recibos nativos verificables sin relajar gates ni inventar autoridad, con regresión. Recuperar evidencias vigentes Plus LER y canales faltantes antes de nuevas pruebas. Plus: run candidato S19 49391178908 COMPLETED CANCELLED sin informe backend; logs 404; no recuperar como original. PR95 consolidado publicado por CAS 5b1c83dc6eb811e761525a726a3c083d7e54f246, checkout PR 789b590380265b4f74f1ef5bd7e11ff8f781796c, PR93 abierto conservado. 16 workflows automáticos, 11 SUCCESS/5 IN_PROGRESS al corte; focales 49460169247/job152254986592/16842515583 36/36 y 49460169118/job152254987103/16841877815 72/72, ZIP y 108 recibos UI-HTTP verificados REVIEW. Recuperar restantes Playwright 49460169129, CI 49460169225, Native 49460169941, cumulative 49460169779, nuevo S19 49460169207/job152255707021, sin duplicar/cancelar. Verificar todos logs, exact checkout y gates antes de integración; 10 formas H-04..09 HI-05/06/08/09 y EV-D API directa pendientes. Nueva S19 auto full identidad distinta, no mezclar con original 6410/6414, 6387 terminales, faltantes 10/15/72/91, 23 cuarentena. S25 integral, SG28/DIST, EV-D-01 y global OPEN. Sin despliegues ni PASS nuevo."
   },
   "blockers": [
     {
@@ -77,7 +77,7 @@
     "qa/certification/GLOBAL_CERTIFICATION_DASHBOARD.md",
     "qa/certification/BATCH_80_01.md"
   ],
-  "updated_utc": "2026-12-15T02:28:39Z",
+  "updated_utc": "2026-12-15T04:08:00Z",
   "evidence": {
     "cumulative": {
       "gate": "cumulative",
