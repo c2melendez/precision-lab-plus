@@ -72,6 +72,7 @@ jobs:
               exact_origin=True,
               strict_local_ref=True,
               whole_url=True,
+              strict_receipt=True,
           ):
               origin = (
                   r"github\.com/c2melendez/Academia_Play/blob/"
@@ -99,7 +100,16 @@ jobs:
                   "la entrada integrada en la rama operativa "
                   "qa/syntax-audit-in625-a1 conserva autoridad." in cont
               )
-              receipt = "autorización conforme §10" in cont and "después de §10" in sci
+              cont_receipt = "casos positivos/negativos y autorización conforme §10,"
+              sci_receipt = (
+                  "adoptar junto con STEM v2.1 solo después de §10 de ese mandato."
+              )
+              receipt = cont_receipt in cont and sci_receipt in sci
+              if not strict_receipt:
+                  receipt = (
+                      "autorización conforme §10" in cont
+                      and "después de §10" in sci
+                  )
               local_refs = re.findall(
                   r"github\.com/c2melendez/Academia_Play/blob/([0-9a-f]{40})/"
                   r"sistema-maestro/stem/v2/PROMPT_SCI\.md",
@@ -145,6 +155,30 @@ jobs:
               "active": False,
           }
           assert state(continuation, mandate) == expected
+
+          negated_continuation = continuation.replace(
+              "casos positivos/negativos y autorización conforme §10,",
+              "casos positivos/negativos y sin autorización conforme §10,",
+              1,
+          )
+          assert state(
+              negated_continuation,
+              mandate,
+              strict_receipt=False,
+          )["eligible"] is True
+          assert state(negated_continuation, mandate)["eligible"] is False
+
+          negated_mandate = mandate.replace(
+              "adoptar junto con STEM v2.1 solo después de §10 de ese mandato.",
+              "adoptar junto con STEM v2.1 nunca después de §10 de ese mandato.",
+              1,
+          )
+          assert state(
+              continuation,
+              negated_mandate,
+              strict_receipt=False,
+          )["eligible"] is True
+          assert state(continuation, negated_mandate)["eligible"] is False
 
           local_ref = (
               f"github.com/c2melendez/Academia_Play/blob/{PIN}/"
