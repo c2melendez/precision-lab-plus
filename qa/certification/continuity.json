@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": 707,
+  "revision": 711,
   "repository": "c2melendez/precision-lab-plus",
   "canonical_branch": "qa/syntax-audit-in625-a1",
   "technical_baseline_sha": "fe90cd2729a09fabfe7a2d5a22223902b20cd496",
@@ -34,7 +34,7 @@
   "next_action": {
     "id": "SCI-AUDIT-MANDATE-V1-3-IMPLEMENTATION",
     "status": "IN_PROGRESS",
-    "action": "Lite: PR176 MERGED 8310805bd5997e66b814083fe9549434418cb7b7; CI 49390454647, Runner 49390454538 y adjudicador 49390454573 SUCCESS; recuperar sólo los post-merge pendientes 49390454606/49390454982. LER 25 IDs con revisión independiente favorable, 17 decimales y 10 referencias de fuente comprobadas; faltan autoridad vigente estructurada, canal real EV-L-13/EV-R-13, declaración principal EV-R-14 y reentrada efectiva de formas simbólicas (priorizar EV-L-11). No promover REVIEW sin capas/gates. Plus: PR95 candidato reconciliado 5a5842d3664402734d4e5051d60e7df3492d5ffb; recuperar gate hiperbólico 49391179071/job152015518957 y controles CI/PR ya iniciados, incluida selección S19 49391178908 (identidad distinta a campaña original). Validar 24 IDs x 3 perfiles y controles negativos; conservar 42 positivos previos y corregir 30 rojos sin relajar oráculos. La reparación aborda llamada explícita completa, no equivalencia general de compuestos ni LaTeX directo API. Revisar PR93 EV-D y sus 36 recibos positivos por canal sin inferir cierre EV-D-01; reconciliar cambio frontend compartido. S19 original 6410/6414, 6387 terminales, cuatro faltantes y 23 cuarentenas; no incorporar candidato oráculo ni repetir OOM idéntico; separar campaña nueva. S25, SG28/DIST, EV-D-01 y global OPEN. No despacho manual ni Render."
+    "action": "Lite PR178 postmerge 8/8 SUCCESS checkout 36b15cdca74c626ef42211aa8d1bce47f63798ad. LER 49443600582/job152198952768/16835221103 540 IDs y TR324 49443600688/job152198952913/16835097216 324 IDs; fuentes, 864 hashes de fila, JUnit y ZIP cotejados. UI 49443600684/job152198952886/16835047395: 75 observaciones, 72 reentradas, 144 resultados simbólicos cotejados independientemente, 102 comparaciones decimales, 9 declaraciones complejas, 3 DOMAIN_ERROR. Todos REVIEW; no repetir. DEP04: cero scientific-acceptance-spec-v1 en los 13 JSON Lite y 12 Plus; reconciliar decisiones históricas LER r229/r230/r231/r234/r235 (67 IDs, priorizar 25 UI) con autoridad estructurada explícita, capas/gates vigentes y criterios conservados, sin inventar autoridad ni transferir PASS. Plus S19 49391178908/job152015977375 IN_PROGRESS attempt1; paso Mutmut CANCELLED, export/upload SKIPPED, logs 404 BlobNotFound, recibo backend 16809381832 no terminal; dos informes Stryker recuperados 16810317072/16808797148. No cancelar ni mover PR95 mientras activo. Al terminal recuperar informe si existe; distinguir campaña original; publicar candidato combinado 75517b6e01eb1b19a791ee0cc11508fcf4e67ec0 en PR95 reconciliando prosa nueva, tres padres y CAS; verificar ambos focales/gates; PR93 abierto hasta ancestría/merge. TR324 Plus 36 IDs REVIEW, 10 formas pendientes H-04..09 HI-05/06/08/09, EV-D API directa pendiente. S19 original 6410/6414 observadas, 6387 terminales, faltantes 10/15/72/91 y 23 cuarentena; no incorporar oráculo candidato. S25 integral, SG28/DIST, EV-D-01 y global OPEN. No despliegue."
   },
   "blockers": [
     {
@@ -77,7 +77,7 @@
     "qa/certification/GLOBAL_CERTIFICATION_DASHBOARD.md",
     "qa/certification/BATCH_80_01.md"
   ],
-  "updated_utc": "2026-12-14T20:58:11Z",
+  "updated_utc": "2026-12-15T02:28:39Z",
   "evidence": {
     "cumulative": {
       "gate": "cumulative",
@@ -5428,5 +5428,5 @@
       }
     }
   },
-  "reconciled_head_sha": "39b02ce4909f781619d4b6b361ef3f5bd4409a48"
+  "reconciled_head_sha": "9e58a9a8f522c58014d5fc89d19882b7500418f8"
 }
