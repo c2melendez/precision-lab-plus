@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": 715,
+  "revision": 719,
   "repository": "c2melendez/precision-lab-plus",
   "canonical_branch": "qa/syntax-audit-in625-a1",
   "technical_baseline_sha": "fe90cd2729a09fabfe7a2d5a22223902b20cd496",
@@ -34,7 +34,7 @@
   "next_action": {
     "id": "SCI-AUDIT-MANDATE-V1-3-IMPLEMENTATION",
     "status": "IN_PROGRESS",
-    "action": "RECOVER/REVIEW: Lite LER cross-cut 540/540 fixture and test identities, 67 EV/80 engine links, 25 UI/75 receipts at 36b15cd; assess actual required channels/domain/gates and local structured authority by ID, 42 without recovered focal UI; preserve prior independent oracle and gates, no new broad LER. TR324 324 REVIEW. Plus #99 MERGED 222a9888 (12/12 PR), #100 MERGED 82e83391 (10/10 PR), recover postmerge only 49607925911/49607925990 and 49611068103/49611067820/49611067866/49611067415/49611067420, retain results; no duplicate dispatch. LER native 49608968114 four original receipts 200 positive/63 failed, exact old modules against current product; derivative SAC candidate 23f2442d, 49611277305 jobs152780962834/152780963275, 32+29 PASS tests, 12 LE failures resolved candidate; prepare narrow integration of 3 product paths + 2 derivative tests only with applicable gates, preserve EC/IN/LM red evidence, no merge whole diagnostic branch. Reconcile lost solve_service/phase2_service/routers capabilities from #65/e83fa3c by cause, not overwrite later TR324, preserve 51 other failures and 200 valid observations; recover existing candidate and revalidate impacted families only. PR93 ancestor #95, #86 diverged; #95 cancelled S19 separate, 10 exact forms and raw EV-D-01 pending. Original S19 residual 4 exact mutantes 10/15/72/91 +23 quarantine, no terminal new, change method preserving pin/identity; no full rerun. S25 and SG28/DIST OPEN. Pace MEASURE (no comparable contractual cohorts), SAC VERIFY_CONSUMPTION/VERIFY_CANDIDATE/CHANGE_METHOD; 0 new scientific PASS, denominator/pace UNKNOWN, 7 concurrent jobs lower bound, no 20 claim. 0 manual dispatch/Render, two justified diagnostic pushes. Continue independent scopes."
+    "action": "RECOVER/REVIEW parallel: Plus #95 6a70da86 native checkout df3139e8; 14 SUCCESS/3 FAILURE/1 WAIT at run-list cut. CI49628483605 and cumulative49628483592 both 3789 positive/1 FAIL SY-R-05 asinh(2) oracle/1 skip/11 XFAIL. Focal hyperbolic49628483878 artifact16922975102 66/72 green, six false negatives EV-HI-05/08 commutative order, all 36 exact forms present, unexecuted presentation postassertions still pending; EV-D49628483690 artifact16921782561 36/36 UI, raw API EV-D-01 BLOCKED. Corrective commit db4a8b4f707aa5f96b9d8450abc483c08f4fa060 prepared and verified (two test files only, parent6a70da86), PR comment7749204055; native S19 49628483695/job152844919054 still active, do not move PR or repeat before terminal. Once terminal verify receipt, reconcile latest HEAD/writers and CAS staged commit (if parent unchanged); validate remaining failed checks under applicable gates, preserve passing evidence only with exact dependency/authority proof. #101 90ef4499 15/16 SUCCESS, backend S19 49615411653/job152796433138 WAIT; recover terminal report and review threshold/scope before CAS. #102 STEM independent receipt polarity guard 46324468, focal49641614655 SUCCESS, frontend CI/cumulative and E2E jobs success, backend jobs152889758781/152889758400 in progress; RECOVER_EXISTING, no duplicate authority work, eligible not active. #86 CL/GR and raw API obligation remain independent. MV153 bac05824 diverged by 1 candidate commit, 3 behind from canonical (2 scripts only), zero native push/PR runs; reconcile with applicable technical gates, no new math without justified impact, do not bypass existing workflow. CI/cumulative six paired checkout windows show same test count but timeout/plugin/control differences and #96 differing coverage; 13423.53 seconds combined test execution, not proven equivalent or savings; CHANGE_METHOD, align reviewed input/receipt contracts before definitive filter adjustment. Lite LER 540 REVIEW across 39 families, 25 IDs with 75 recovered UI observations (EV-E5/14, EV-L4/14, EV-R7/14, EV-T9/12; EV-M0/13); 515 without recovered focal UI, not automatically mandatory missing UI. All 540 lack reviewed structured authority/layer/gate evidence in native proposal; REVIEW_AUTHORITY, preserve historic scoped decisions; TR324 324 REVIEW. No broad reruns. S19 original 6387/6414 terminal,23 quarantine, residual10/15/72/91 unchanged; CHANGE_METHOD exact identity, no substitute or attempt>1. S25 and SG28/DIST OPEN. Pace exact blob b1f1ab0c MEASURE windows=[], net scientific PASS0, revocations0, denominator/rate/observed savings UNKNOWN; SAC VERIFY_CANDIDATE/RECOVER_EXISTING/REVIEW_AUTHORITY/CHANGE_METHOD; 4 active distinct standard runners observed at latest job cut, not 20, no new campaign/dispatch/Render. Continue independent eligible work."
   },
   "blockers": [
     {
@@ -77,7 +77,7 @@
     "qa/certification/GLOBAL_CERTIFICATION_DASHBOARD.md",
     "qa/certification/BATCH_80_01.md"
   ],
-  "updated_utc": "2026-12-15T18:09:47Z",
+  "updated_utc": "2026-12-15T20:51:00Z",
   "evidence": {
     "cumulative": {
       "gate": "cumulative",
@@ -891,6 +891,235 @@
     "plus_http_80_xfail": 10
   },
   "v2_reconciliation": {
+    "sci_20261215_ler_consolidated_mv_replay": {
+      "authority": "RECONCILED_TECHNICAL_EVIDENCE_REVIEW_ONLY",
+      "cut_utc": "2026-12-15T18:33:36Z",
+      "net_new_scientific_pass": 0,
+      "formal_revocations_recorded": 0,
+      "source_ids": 3451,
+      "contractual_denominator": null,
+      "lite": {
+        "head": "1048d0dea4618df4e4fdeae6e7a84266f029dc66",
+        "ler_prior_review": 540,
+        "tr324": {
+          "checkout": "0292f9faf9192a7839deac895a141d4db7eed782",
+          "run": 49565269445,
+          "job": 152615630420,
+          "artifact": 16892788526,
+          "sha256": "0bfb62ad0830bf53052d9c01dbdc092586a0acb8717d7c9e814097bf92a0501a",
+          "junit_sha256": "062c516863579a7f15126ffb20ce4dfffa71183ae0d415a4732dbf48226b0c71",
+          "tests": 894,
+          "review": 324,
+          "document_cohort_ids": 28,
+          "cohort_links": 46,
+          "cohort_projection_sha256": "98195a46cb04e3dc0c42544574e5f26453a3b3eb5a0aa568c9801448240c052e",
+          "ev_hi_ids": 12,
+          "ev_hi_links": 30,
+          "ev_hi_frozen_literal_links": 12,
+          "ev_hi_suite_blob": "8dd4369dde9047dd7b14ddd0ff52db41ec03928b",
+          "ev_hi_authority_doc_blob": "dc514d4ad59a932bdf96e1acba947fefa8113194",
+          "independent_reference_checks": "SymPy 1.14.0, six direct inverse-function identities via exp rewrite exact zero, positive principal branches; 4 exact integer identities and 2 real-domain exclusions; not independent product observations",
+          "historical_docs_inspected": [
+            "TRIG_EV_HI_01_12_ACCEPTANCE_2026-11-09.md",
+            "TRIG_EC_D_02_ACCEPTANCE_2026-11-09.md",
+            "TRIG_EC_I_01_ACCEPTANCE_2026-11-10.md"
+          ],
+          "no_product_delta": true,
+          "authority": "REVIEW_ONLY_NO_PASS_TRANSFER"
+        }
+      },
+      "plus": {
+        "head": "b43d2881449ad5ab60c0c33d5166489afdbc8b5c",
+        "pr99": {
+          "merged": true,
+          "postmerge_success": 7,
+          "total": 7
+        },
+        "pr100": {
+          "merged": true,
+          "postmerge_success": 7,
+          "total": 7
+        },
+        "ler": {
+          "previous_diagnostic": 49608968114,
+          "old_positive": 200,
+          "old_failed": 63,
+          "checkout": "55a2361e31b6441e18c099cf9317d31e0f7a6eab",
+          "backend_tree": "960c845d3b089adbec84eb8e35226602148ba3de",
+          "run": 49614880225,
+          "attempt": 1,
+          "jobs_success": 6,
+          "positive": 263,
+          "failed": 0,
+          "skipped": 0,
+          "exact_prior_test_set": true,
+          "prior_derivative_failures_corrected": 12,
+          "additional_failures_corrected": 51,
+          "receipts": [
+            {
+              "scope": "equations-log",
+              "job": 152793941587,
+              "artifact": 16916315129,
+              "positive": 12,
+              "zip_sha256": "71b60fc89c9f4ad66ae250284e04dbd20f07a45e578f96bc11e905829dfe3487",
+              "junit_sha256": "5e09573377231ed6ad43ee6cfe9b84a058af8ae44da2bc812591201e7382d6f2"
+            },
+            {
+              "scope": "equations",
+              "job": 152793942096,
+              "artifact": 16916310117,
+              "positive": 61,
+              "zip_sha256": "12ae9e540a7be0187f95521ae52d80da2b0806850f0f78e00354fda98aec537e",
+              "junit_sha256": "ce9360de6ed156584fd577287b1caed3a8d8c728cd6a1e697a3bd244253e885b"
+            },
+            {
+              "scope": "limits",
+              "job": 152793942393,
+              "artifact": 16916071033,
+              "positive": 83,
+              "zip_sha256": "990838b96bb134abe7543900433c1ccd7167e57059f28bdfaf38a5d3763f097e",
+              "junit_sha256": "fcf870bb338909d4e5935ff3d9b7bfe665b6431c6a6338d364897e6d5c99c742"
+            },
+            {
+              "scope": "inequalities",
+              "job": 152793942336,
+              "artifact": 16915917184,
+              "positive": 46,
+              "zip_sha256": "69ec5f54591574a3c7ddfe85386e73282854bf50c9b557ce30f2b632e7e2cb59",
+              "junit_sha256": "0ff173016bafdc567d5ae38ae1c47c7a9e1a1948ac6515f7fc6b1eff11411d14"
+            },
+            {
+              "scope": "derivatives-mrt",
+              "job": 152793942195,
+              "artifact": 16915178558,
+              "positive": 29,
+              "zip_sha256": "a9f36aab3706c3be785cd42f4d7fc92597bcafd56d71f765afb69aa26eae96cf",
+              "junit_sha256": "5ab8aa0ab1575bcd5cd5fc2fcb721817b29be4614c21b69c244620efa9027922"
+            },
+            {
+              "scope": "derivatives-le",
+              "job": 152793942283,
+              "artifact": 16913264957,
+              "positive": 32,
+              "zip_sha256": "10d7fd55cac8ddcfce5cb185e7c408b9ef3b785ccd1fc04535a3f40bd1dfe03d",
+              "junit_sha256": "5c97b059eb0d4dbdebfe6da03f2a6a4d2095eff05d5166506a53b8cb6fddb0d7"
+            }
+          ],
+          "pr101": {
+            "head": "90ef449962dd171c1bbdba1593b140f29a199190",
+            "checkout": "65044b33ca907ed5a85e3970811d494ce0b6dc52",
+            "state": "OPEN",
+            "product_paths": 7,
+            "test_paths": 4,
+            "success": 12,
+            "total": 16,
+            "wait": [
+              49615411542,
+              49615411541,
+              49615411556,
+              49615411653
+            ],
+            "automatic_new_identity_s19": 49615411653
+          }
+        },
+        "tr324": {
+          "run": 49611067820,
+          "job": 152780200058,
+          "artifact": 16913642304,
+          "sha256": "e7337dfc271b8294b1213d8828e26bf175c68c800d093681da121d06c9674adf",
+          "junit_sha256": "8acdebad9c186525727fdec649f0737e8f0249d3a3f41e93f108a2ccab97777e",
+          "tests": 829,
+          "positive": 828,
+          "skipped": 1,
+          "rows": 324,
+          "counts": {
+            "REVIEW_TEST_OK": 241,
+            "REVIEW_CONTEXT_ONLY": 70,
+            "REVIEW_CAPABILITY_NEGATIVE": 2,
+            "REVIEW_SKIPPED": 1,
+            "REVIEW_NO_MAPPED_TEST": 10
+          },
+          "unmapped_ids": [
+            "CL-04",
+            "CL-05",
+            "CL-10",
+            "CL-11",
+            "CL-12",
+            "GR-01",
+            "GR-02",
+            "GR-03",
+            "GR-04",
+            "GR-08"
+          ],
+          "skipped_ids": [
+            "EV-D-01"
+          ],
+          "capability_negative_ids": [
+            "ID-I-09",
+            "ID-H-10"
+          ],
+          "authority": "REVIEW_ONLY"
+        },
+        "mv153": {
+          "run": 49611067780,
+          "artifact": 16915005064,
+          "sha256": "7e307f42c4aa436a637cb926f8b0b289f4845319221dbd81e14c58965bf8e593",
+          "junit_sha256": "a166323356c4f447206b7b7d8b024f411448eab402679a3f779a47a3cc1fe510",
+          "tests": 170,
+          "original_mapped": 148,
+          "replay_mapped": 153,
+          "ids_recovered": [
+            "MV-D-14",
+            "MV-D-15",
+            "MV-D-16",
+            "MV-D-17",
+            "MV-G-04"
+          ],
+          "candidate": "bac058246aff1320b3a864f6c508e5200de03145",
+          "branch": "sci/dep04-mv153-native-group-mapping-20261215",
+          "candidate_blobs": [
+            "5d135cfd7628e1a688b5cb3a9b97adc653c886d2",
+            "2242cfb399b02048b4b0ec31183cb504f959a1a9"
+          ],
+          "local_regression_pass": 6,
+          "tr324_replay_counts_unchanged": true,
+          "integrated": false,
+          "authority": "REPLAY_OBSERVATION_ONLY"
+        },
+        "s19_original": {
+          "artifact": 16402749682,
+          "terminal": 6387,
+          "inventory": 6414,
+          "quarantine": 23,
+          "missing": [
+            10,
+            15,
+            72,
+            91
+          ],
+          "new_terminal_receipts": 0
+        }
+      },
+      "stem08": {
+        "pace_blob": "b1f1ab0c195d565b355eccb407c5b22665915333",
+        "executed_locally": true,
+        "windows": 0,
+        "decision": "MEASURE",
+        "sac": {
+          "plus_ler": "RECOVER_EXISTING",
+          "plus99_100": "VERIFY_CONSUMPTION",
+          "lite_dep04": "CHANGE_METHOD",
+          "plus_s19_original": "CHANGE_METHOD"
+        },
+        "observed_standard_runner_concurrency": 19,
+        "runner_overlap_at": "2026-12-15T18:30:06Z",
+        "target20_verified": false,
+        "independent_work": true
+      },
+      "manual_dispatches": 0,
+      "diagnostic_push_runs": 1,
+      "deployments": 0
+    },
     "sci_20261215_ler_native_recovery_derivative_sac": {
       "authority": "RECONCILED_TECHNICAL_EVIDENCE_REVIEW_ONLY",
       "cut_utc": "2026-12-15T18:09:47Z",
@@ -5873,5 +6102,5 @@
       }
     }
   },
-  "reconciled_head_sha": "82e833915200a51670ca2f4f5a30435c9fd8be40"
+  "reconciled_head_sha": "eb79c2c7862b53814dd3921fa3dbc5b503ec71c4"
 }
