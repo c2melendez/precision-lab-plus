@@ -14,7 +14,9 @@ permissions:
 
 jobs:
   plus-cross-browser:
-    runs-on: ubuntu-latest
+    # Pin a supported LTS image after Ubuntu 26.04 apt mirror 403 (run 49587609012).
+    # Keep the same browsers, installation with dependencies, tests and thresholds.
+    runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
@@ -36,7 +38,7 @@ jobs:
         run: npm ci
       - name: Install Playwright test runner
         working-directory: frontend
-        run: npm install --no-save --package-lock=false @playwright/test@1.63.0
+        run: bash ../scripts/certification/browser-tools.sh playwright
       - name: Install Firefox and WebKit
         working-directory: frontend
         run: npx playwright install --with-deps firefox webkit
@@ -74,7 +76,7 @@ jobs:
       - name: Install Lite
         run: npm ci --prefix lite
       - name: Install Playwright test runner
-        run: npm install --prefix lite --no-save --package-lock=false @playwright/test@1.63.0
+        run: cd lite && bash ../scripts/certification/browser-tools.sh playwright
       - name: Install Firefox and WebKit
         working-directory: lite
         run: npx playwright install --with-deps firefox webkit

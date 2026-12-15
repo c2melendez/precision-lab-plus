@@ -34,7 +34,7 @@ jobs:
         run: npx vitest run src/__tests__/NaturalMathField.test.ts
       - name: Install existing Playwright runner
         working-directory: frontend/
-        run: npm install --no-save --package-lock=false @playwright/test@1.63.0 @axe-core/playwright@4.13.0
+        run: bash ../scripts/certification/browser-tools.sh playwright-axe
       - name: Install Chromium
         working-directory: frontend/
         run: npx playwright install --with-deps chromium
