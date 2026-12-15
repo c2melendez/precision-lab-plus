@@ -40,6 +40,15 @@ const cases = [
   ["EV-HI-12", "fuera del dominio real (error claro)", domain],
 ] as const;
 
+// Exact source forms for the existing numeric checks. No approximation-only
+// acceptance for rows whose frozen source specifies an exact result.
+const exactForms: Record<string, string> = {
+  "EV-H-04": "3/4", "EV-H-05": "5/4", "EV-H-06": "3/5",
+  "EV-H-07": "4/3", "EV-H-08": "4/5", "EV-H-09": "5/3",
+  "EV-HI-04": "ln(1+sqrt(2))", "EV-HI-05": "ln(2+sqrt(3))", "EV-HI-06": "ln(3)/2",
+  "EV-HI-07": "ln(1+sqrt(2))", "EV-HI-08": "ln(2+sqrt(3))", "EV-HI-09": "ln(3)/2",
+};
+
 for (const [id, documented, oracle] of cases) {
   test(`${id} exercises the frozen literal through MathLive and native HTTP`, async ({ page }, testInfo) => {
     expect(digest(matrix)).toBe(revision);
@@ -73,17 +82,22 @@ for (const [id, documented, oracle] of cases) {
 
     // Preserve the actual outcome even when the channel fails the case.
     // The separate backend suites retain their symbolic equivalence checks.
-    const matched = oracle.kind === "domain"
+    const numericMatched = oracle.kind === "domain"
       ? result.success === false && result.error_code === "DOMAIN_ERROR" && result.result_text === null
       : result.success === true && (oracle.kind === "exact"
         ? result.result_text === oracle.value && result.result_approx === Number(oracle.value)
         : typeof result.result_approx === "number" && Math.abs(result.result_approx - oracle.value) <= oracle.tolerance);
+    const exactFormMatched = !(id in exactForms) ||
+      (typeof result.result_text === "string" &&
+       result.result_text.replace(/\s+/g, "") === exactForms[id]);
+    const matched = numericMatched && exactFormMatched;
     const receipt = {
       schema: "sci-literal-ui-observation-v1", authority: "REVIEW_ONLY",
       repository: process.env.GITHUB_REPOSITORY, checkout: process.env.GITHUB_SHA,
       runId: process.env.GITHUB_RUN_ID, runAttempt: process.env.GITHUB_RUN_ATTEMPT,
       matrix: "TR324", channel: "mathlive-ui-http", id, sourceSha256: revision,
       rowSha256: digest(matching[0]), literal, serialized, request, result, oracle, matched,
+      numericMatched, exactFormMatched,
       project: testInfo.project.name, retry: testInfo.retry,
     };
     mkdirSync(testInfo.outputDir, { recursive: true });
