@@ -1,3 +1,21 @@
+## SCI 2026-12-15 UTC — checkpoint bilateral: #102 integrado, #103/#183 verdes en revisión, S19 #95/#101 en curso (2026-12-15T22:41:45Z)
+
+M1–M6/SAC/STEM-08. Rama bilateral qa/syntax-audit-in625-a1; Plus HEAD 899a84897ba2275ece3f5e9f4001a4a09e0f9f13, Lite HEAD 8661e3015a3f53cbe703e26e3591586f4839b3a0. SCI v1.3 operativo; v2.1/v2.2 candidatos sujetos a §10. Global OPEN; sin cambios de main/producción, pagos, Render ni dispatch manual.
+
+**Plus #102 integrado:** PR102 (guard de polaridad de recibos de autoridad) mergeado 2026-12-15T21:24:22Z en 899a8489; focal 49641614655 SUCCESS; CI/cumulative/E2E verdes. Integración de mecanismo, no PASS científico nuevo.
+
+**Plus #95 — WAIT:** 6a70da86f277aea71d5bea79b4c62e5df66e008b; S19 49628483695 attempt1 job152844919054 (plus-backend-mutmut) sigue in_progress al corte; no mover PR ni relanzar. El commit correctivo db4a8b4f707aa5f96b9d8450abc483c08f4fa060 ya no existe como objeto local (git cat-file: bad object). Si S19 termina y la corrección sigue vigente, reconstruirla desde el diff revisado (dos pruebas, parent 6a70da86) y CAS solo con padre y alcance sin cambio. Fallos preservados: SY-R-05 asinh(2) (CI 49628483605, cumulative 49628483592) y seis EV-HI-05/08 por orden conmutativo (focal 49628483878, artifact 16922975102).
+
+**Plus #101 — WAIT:** 90ef449962dd171c1bbdba1593b140f29a199190; S19 49615411653 attempt1 job152796433138 (plus-backend-mutmut) sigue in_progress; recuperar terminal y revisar umbral/alcance antes de CAS. Resto de workflows verdes.
+
+**Candidatos verdes en revisión (no integrados):** Plus #103 9e02bfed82a636216bb954ccf63a476d3e5a5eae, base 899a8489, 10/10 workflows success (MV153 pilot 49658227624 artifact 16935058952; syntax-native 49658227592). Diff revisado: grupos nativos exactos y fallo cerrado ante alcance parcial/duplicado/clase foránea; MV-D-14/15/16/17 y MV-G-04 pasan a REVIEW_TEST_OK, 153 adjudicaciones siguen REVIEW. Evidencia del autor: run 49648578530/job 152914750633, ZIP 16929658521 SHA-256 dc8dc6af665c16a2423a7f3920d8fb31132e661e8bc52fba52a56d500ed05103, cotejada con 16915005064; no re-descargada en esta sesión (API sin token, 401) → REVIEW, integración pendiente. Lite #183 05a087e6c2ae5e45c6a85b444109e39e846a20ad, base 8661e301, 16/16 workflows success (LER EV-M 49658246597, symbolic literal 49658246261, S25 49658246790). Diff revisado: extrae readDefinitionCall a relationIntent.ts y evita que definición+llamada se trate como relación; piloto 18/39→39/39 en tres perfiles según autor (recibos 16929688208/16932005240/16932720703); no re-descargados (401) → REVIEW, integración pendiente.
+
+**Lite peer:** continuidad reconciliada a 8661e301 (r729); LER 540 REVIEW / 25 IDs UI / 75 recibos y TR324 324 REVIEW sin cambio; no reruns amplios.
+
+**S19/S25/SG28/EV-D-01:** original 6387/6414 terminal, 23 cuarentena, residual 10/15/72/91; S25 y SG28/DIST OPEN; EV-D-01 BLOCKED. Pace b1f1ab0c MEASURE windows=[], PASS neto 0, revocaciones 0; denominador/ritmo/ahorro UNKNOWN.
+
+**Siguiente acción:** WAIT terminal S19 #95 job152844919054 y #101 job152796433138; al terminar, verificar recibo y CAS del correctivo reconstruido si el padre 6a70da86 sigue vigente. En paralelo, adjudicar #103 y #183 con descarga/verificación de artefactos cuando haya credencial API; no integrar sin esa verificación. No nuevo dispatch ni campaña.
+
 ## SCI 2026-12-15 UTC — recuperación de CI TR324 y corrección de oráculos; adjudicación macro (2026-12-15T20:51:00Z)
 
 M1–M6/SAC/STEM-08. Rama bilateral qa/syntax-audit-in625-a1; Lite 4e71bf201112a3f4d3328c4948fb120abc22d28f r727, Plus eb79c2c7862b53814dd3921fa3dbc5b503ec71c4 r718. SCI v1.3 operativo; v2.1/v2.2 candidatos sujetos a §10, conservar autoridad científica y alcance. No cambios de main/producción, pagos, Render, ni despacho manual.
