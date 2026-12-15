@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": 709,
+  "revision": 710,
   "repository": "c2melendez/precision-lab-plus",
   "canonical_branch": "qa/syntax-audit-in625-a1",
   "technical_baseline_sha": "fe90cd2729a09fabfe7a2d5a22223902b20cd496",
@@ -34,7 +34,7 @@
   "next_action": {
     "id": "SCI-AUDIT-MANDATE-V1-3-IMPLEMENTATION",
     "status": "IN_PROGRESS",
-    "action": "Lite: PR177 MERGED bdfc5236f18cad6e385f4d541ef3b26eea6f96a7, postmerge 8/8 SUCCESS. Recuperados 540 LER (16829519021), 324 TR324 (16830325162) y 75 UI (16830188259) con 72 roundtrips/144 solicitudes distintas, 3 DOMAIN_ERROR; todos REVIEW. PR178 candidato 781b4c55e5799ae82945e52884e21d4071373993; recuperar focal 49438739708 y demás 15 workflows sin repetir. Verificar EV-L-13/EV-R-13/EV-R-14: valor y declaración visible de convención principal/real no definida cuando aplica, sin inventar modo real. Conservar tolerancias, roundtrip y contratos; revisar autoridad estructurada por ID/canal/gate. Plus: S19 49391178908/job152015977375 IN_PROGRESS; no cancelar ni mover PR95 mientras activo. Al terminal recuperar informe y distinguir identidad de campaña original; publicar candidato consolidado 75517b6e01eb1b19a791ee0cc11508fcf4e67ec0 en PR95, reconciliando sólo prosa nueva y conservando tres padres, CAS, verificar ambos focales y gates. PR93 permanece abierto hasta ancestría/merge. 108 recibos 36 IDs REVIEW; 10 formas pendientes H-04..09, HI-05/06/08/09; EV-D API directa pendiente. S19 original 6410/6414, 6387 terminales, faltantes 10/15/72/91, 23 cuarentena; no incorporar oráculo candidato. S25 integral, SG28/DIST, EV-D-01 y global OPEN. No despliegue."
+    "action": "Lite: PR178 MERGED 36b15cdca74c626ef42211aa8d1bce47f63798ad, 16/16 workflows PR SUCCESS sobre checkout ca963b19b8cc8bcc48fe5431f246869c94865352. ZIP16832382786 SHA256 7a20f61aa0ff8b98b4037d26dc3205b3f08dd5f75d891460a443e0ed4e992125 verificado, 75/75 recibos REVIEW_ONLY, EV-L-13/EV-R-13/EV-R-14 9/9 con declaración visible y reentrada; 72 roundtrips/144 IDs únicos. Recuperar postmerge 49443600743/49443600531/49443600684/49443600633/49443600717/49443600582/49443600688/49443600673 (runner SUCCESS, otros IN_PROGRESS al corte); no repetir. Adjudicar autoridad estructurada por ID/canal/gate LER/TR324, sin promoción por JUnit. Plus: S19 49391178908/job152015977375 IN_PROGRESS según proveedor; paso mutmut CANCELLED, export/upload SKIPPED, sin informe backend terminal; esperar estado terminal, no cancelar ni mover PR95. Al terminal recuperar informe si existe, distinguir identidad de campaña original; publicar candidato consolidado 75517b6e01eb1b19a791ee0cc11508fcf4e67ec0 en PR95 reconciliando sólo prosa nueva y conservando tres padres, CAS, verificar ambos focales y gates. PR93 abierto hasta ancestría/merge. 108 recibos 36 IDs REVIEW; 10 formas pendientes H-04..09, HI-05/06/08/09; EV-D API directa pendiente. S19 original 6410/6414 observadas, 6387 terminales, faltantes 10/15/72/91, 23 cuarentena; no incorporar oráculo candidato. S25 integral, SG28/DIST, EV-D-01 y global OPEN. Sin despliegue ni nuevos PASS científicos."
   },
   "blockers": [
     {
@@ -77,7 +77,7 @@
     "qa/certification/GLOBAL_CERTIFICATION_DASHBOARD.md",
     "qa/certification/BATCH_80_01.md"
   ],
-  "updated_utc": "2026-12-15T01:29:55Z",
+  "updated_utc": "2026-12-15T02:04:06Z",
   "evidence": {
     "cumulative": {
       "gate": "cumulative",
