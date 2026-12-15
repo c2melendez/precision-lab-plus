@@ -1,6 +1,6 @@
-name: SCI LER native Plus consolidated regression (recovery diagnostic)
+name: SCI LER native Plus derivative recovery (SAC diagnostic)
 # Recovered from sci-ler-ec-e-native.yml at e83fa3c49b035e9a19c158ea0063f73d7e07310d.
-# Scope: the four missing suites only; no normative gate, acceptance, deployment or mutation rerun.
+# Scope: two derivative suites impacted by restored affine-domain handling; EC/IN/LM red evidence preserved.
 on:
   push:
     branches: [sci/dep04-recover-native-ler-diagnostic-20261215]
@@ -9,6 +9,9 @@ on:
       - 'backend/tests/test_ler_derivatives_mrt.py'
       - 'backend/tests/test_ler_ec_l_native.py'
       - 'backend/tests/test_ler_ec_e_native.py'
+      - 'backend/app/services/derivative_service.py'
+      - 'backend/app/routers/calculus.py'
+      - 'backend/app/schemas/requests.py'
       - '.github/workflows/sci-ler-ec-e-native.yml'
 permissions:
   contents: read
@@ -24,10 +27,6 @@ jobs:
             blob: 87bf4c09c937068f79449dbff84d811f7416530c
           - suite: test_ler_derivatives_mrt.py
             blob: beccf3b27df51cfe7ef271f158960cfa52d4f043
-          - suite: test_ler_ec_l_native.py
-            blob: f1fed14fb53d51d6655a22ef25e6766b82a0c183
-          - suite: test_ler_ec_e_native.py
-            blob: f090b94762d979aec9ebaa1a71e7ada0b977f775
     env:
       CORS_ORIGINS: http://localhost:5173
     steps:
@@ -46,9 +45,12 @@ jobs:
           BLOB: ${{ matrix.blob }}
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD^)" = "222a9888880e8081958f174b4642ee8409549115"
+          test "$(git rev-parse HEAD^2)" = "82e833915200a51670ca2f4f5a30435c9fd8be40"
           test "$(git hash-object "backend/tests/$SUITE")" = "$BLOB"
-          git diff --exit-code "222a9888880e8081958f174b4642ee8409549115" HEAD -- backend/app backend/requirements.txt backend/requirements-qa.txt frontend qa/certification/legacy_sources
+          test "$(git hash-object "backend/app/services/derivative_service.py")" = "ce0a5bad860e2448bd089fd794fb3b7194fc5136"
+          test "$(git hash-object "backend/app/routers/calculus.py")" = "b18c77d45470523b4f65d67869e4f7fac4f1f8f8"
+          test "$(git hash-object "backend/app/schemas/requests.py")" = "ba719520d8e63a676108b05a95f88578d606a176"
+          git diff --exit-code "82e833915200a51670ca2f4f5a30435c9fd8be40" HEAD -- backend/app backend/requirements.txt backend/requirements-qa.txt frontend qa/certification/legacy_sources ':(exclude)backend/app/services/derivative_service.py' ':(exclude)backend/app/routers/calculus.py' ':(exclude)backend/app/schemas/requests.py'
           mkdir -p "$RUNNER_TEMP/ler-native"
           git rev-parse HEAD > "$RUNNER_TEMP/ler-native/checkout.txt"
           printf '%s\n' "$BLOB" > "$RUNNER_TEMP/ler-native/test-blob.txt"
