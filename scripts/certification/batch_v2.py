@@ -176,6 +176,26 @@ def trig_context(case, leaf, ids):
 def product_is_vitest(case):
     return case.get("classname", "").endswith(".audit.test.ts")
 
+# Exact, reviewed native groups. A group result is an observation, never PASS.
+MV_NATIVE_GROUPS = {
+    ("tests.test_matrices_mv_d01_l17", "test_mv_d_rref_rows_are_exact"): {"MV-D-14", "MV-D-15"},
+    ("tests.test_matrices_mv_d01_l17", "test_mv_d_lu_is_verified_without_pivoting"): {"MV-D-16"},
+    ("tests.test_matrices_mv_d01_l17", "test_mv_d_gram_schmidt_is_orthogonal_without_normalizing"): {"MV-D-17"},
+    ("tests.test_matrices_mv_g01_l22", "test_mv_g_03_04_cross[MV-G-03-expected_cells0]"): {"MV-G-03"},
+    ("tests.test_matrices_mv_g01_l22", "test_mv_g_03_04_cross[MV-G-04-expected_cells1]"): {"MV-G-04"},
+}
+MV_NATIVE_FUNCTIONS = {name.split("[", 1)[0] for _, name in MV_NATIVE_GROUPS}
+
+
+def mv_matches(case, leaf, ids):
+    key = (case.get("classname", ""), leaf)
+    if leaf.split("[", 1)[0] in MV_NATIVE_FUNCTIONS:
+        # Never fall back to the first number of an ambiguous function name.
+        declared = MV_NATIVE_GROUPS.get(key, set())
+        return (set(declared), "reviewed_native_group") if declared and declared <= set(ids) else (set(), "unverified_native_group")
+    return {f"MV-{m[0].upper()}-{m[1]}" for m in ID_RE.findall(leaf)}, "explicit_leaf"
+
+
 def observations(xml, ids, matrix='MV153'):
     mapped = {i:[] for i in ids}
     unmapped = []
@@ -189,7 +209,7 @@ def observations(xml, ids, matrix='MV153'):
             matches = ler_matches(case,mapped)
             basis = "reviewed_native_manifest"
         else:
-            matches = {f"MV-{m[0].upper()}-{m[1]}" for m in ID_RE.findall(leaf)}
+            matches,basis = mv_matches(case,leaf,mapped)
         # Presence-only checks are not execution of the mathematical case.
         if matrix in ("TR324", "LER") and re.search(r"matrix contains|source[_ ]row|source integrity|source.*present|anchors? .*?(?:row|matrix|oracle|equation)|^test_source(?:$|_row$)|^test_original_row$|source[_ ]anchor|official row documents|official .*? row exists", leaf, re.I):
             matches = set()
@@ -212,7 +232,10 @@ def observations(xml, ids, matrix='MV153'):
             item["channel"] = "HTTP"
             item["layer"] = "native_backend"
             item["oracle_scope"] = "reviewed_test_assertions_not_adjudicated"
-        if len(matches)==1 and next(iter(matches)) in mapped:
+        if basis == "reviewed_native_group" and matches and matches <= set(mapped):
+            for case_id in sorted(matches):
+                mapped[case_id].append(dict(item))
+        elif len(matches)==1 and next(iter(matches)) in mapped:
             mapped[next(iter(matches))].append(item)
         else:
             unmapped.append(item)
