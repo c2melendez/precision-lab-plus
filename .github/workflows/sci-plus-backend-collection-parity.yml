@@ -1,0 +1,149 @@
+name: SCI Plus exact backend collection comparison
+on:
+  push:
+    branches: [stem/sci-plus-backend-collection-parity-20261215]
+    paths: ['.github/workflows/sci-plus-backend-collection-parity.yml']
+permissions:
+  contents: read
+jobs:
+  collect:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        profile: [ci, cumulative]
+    env:
+      PROFILE: ${{ matrix.profile }}
+      CORS_ORIGINS: https://security-test.example
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Confirm the exact comparison inputs
+        run: |
+          test "$(git rev-parse HEAD^)" = "cbeaaa149a95f490bae9895c3fd847929f8ec4b5"
+          test "$(git rev-parse HEAD:backend)" = "5f06b684655c873ffcf68204e21ba9e88f7c5227"
+          test "$(git rev-parse HEAD:.github/workflows/ci.yml)" = "f38f65c91289910753ec033d311f90484bc19b67"
+          test "$(git rev-parse HEAD:.github/workflows/in625-cumulative-certification.yml)" = "907fac1350a09110da0093c2cea9f6117c752b5c"
+      - name: Install the native profile dependencies
+        working-directory: backend
+        run: |
+          if [[ "$PROFILE" == ci ]]; then
+            pip install -r requirements.txt -r requirements-qa.txt pytest-cov
+          else
+            pip install -r requirements.txt -r requirements-qa.txt pytest-cov pytest-timeout
+          fi
+      - name: Capture exact collection identities and profile metadata
+        working-directory: backend
+        run: |
+          cat > "$RUNNER_TEMP/sci_collection_probe.py" <<'PY'
+          import json
+          from os import environ
+          from pathlib import Path
+
+          def pytest_collection_finish(session):
+              ids = sorted(item.nodeid for item in session.items)
+              assert ids and len(ids) == len(set(ids)), "Missing or duplicate node IDs"
+              Path(environ["RUNNER_TEMP"], "nodeids.json").write_text(json.dumps(ids) + "\n")
+          PY
+          options=(-q --disable-warnings)
+          if [[ "$PROFILE" == cumulative ]]; then
+            options=(-vv -ra --durations=15 --timeout=60 --timeout-method=signal --disable-warnings)
+          fi
+          started=$(date +%s)
+          PYTHONPATH="$RUNNER_TEMP" python -m pytest -p sci_collection_probe --collect-only "${options[@]}" > "$RUNNER_TEMP/collection.log"
+          export COLLECTION_SECONDS="$(($(date +%s)-started))"
+          python -m pip freeze > "$RUNNER_TEMP/packages.txt"
+          python - <<'PY'
+          import hashlib
+          import json
+          from os import environ
+          from pathlib import Path
+          from platform import python_version
+
+          directory = Path(environ["RUNNER_TEMP"])
+          def digest(path):
+              return hashlib.sha256(path.read_bytes()).hexdigest()
+          report = {
+              "scope": "COLLECTION_ONLY",
+              "profile": environ["PROFILE"],
+              "checkout": environ["GITHUB_SHA"],
+              "workflow_sha": environ["GITHUB_WORKFLOW_SHA"],
+              "run": environ["GITHUB_RUN_ID"],
+              "attempt": environ["GITHUB_RUN_ATTEMPT"],
+              "image_os": environ.get("ImageOS"),
+              "image_version": environ.get("ImageVersion"),
+              "python": python_version(),
+              "nodeids_sha256": digest(directory / "nodeids.json"),
+              "packages_sha256": digest(directory / "packages.txt"),
+              "collection_seconds": int(environ["COLLECTION_SECONDS"]),
+          }
+          (directory / "profile.json").write_text(json.dumps(report, indent=2) + "\n")
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: collection-${{ matrix.profile }}
+          path: |
+            ${{ runner.temp }}/profile.json
+            ${{ runner.temp }}/nodeids.json
+            ${{ runner.temp }}/packages.txt
+          if-no-files-found: error
+  compare:
+    needs: collect
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: collections
+      - name: Compare exact identities without merging the gate contracts
+        run: |
+          python - <<'PY'
+          import hashlib
+          import json
+          import os
+          from pathlib import Path
+
+          def read(name):
+              directory = Path("collections", f"collection-{name}")
+              meta = json.loads((directory / "profile.json").read_text())
+              assert meta["profile"] == name and meta["scope"] == "COLLECTION_ONLY"
+              for field, env in (("checkout", "GITHUB_SHA"), ("workflow_sha", "GITHUB_WORKFLOW_SHA"),
+                                 ("run", "GITHUB_RUN_ID"), ("attempt", "GITHUB_RUN_ATTEMPT")):
+                  assert meta[field] == os.environ[env], f"{name}: wrong {field}"
+              ids = (directory / "nodeids.json").read_bytes()
+              packages = (directory / "packages.txt").read_bytes()
+              assert hashlib.sha256(ids).hexdigest() == meta["nodeids_sha256"]
+              assert hashlib.sha256(packages).hexdigest() == meta["packages_sha256"]
+              nodeids = json.loads(ids)
+              assert nodeids and nodeids == sorted(set(nodeids)), f"{name}: invalid node IDs"
+              return meta, set(nodeids), set(packages.decode().splitlines())
+
+          ci, left, left_packages = read("ci")
+          cumulative, right, right_packages = read("cumulative")
+          report = {
+              "scope": "COLLECTION_ONLY",
+              "gate_equivalence": "NOT_DETERMINED",
+              "profiles": [ci, cumulative],
+              "same_runner_image": bool(ci["image_version"]) and
+                  (ci["image_os"], ci["image_version"]) == (cumulative["image_os"], cumulative["image_version"]),
+              "same_python_version": ci["python"] == cumulative["python"],
+              "count": {"ci": len(left), "cumulative": len(right)},
+              "only_ci": sorted(left - right),
+              "only_cumulative": sorted(right - left),
+              "packages_only_ci": sorted(left_packages - right_packages),
+              "packages_only_cumulative": sorted(right_packages - left_packages),
+          }
+          Path("comparison.json").write_text(json.dumps(report, indent=2) + "\n")
+          print(json.dumps({key: value for key, value in report.items() if key not in ("only_ci", "only_cumulative")}, indent=2))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sci-plus-backend-collection-comparison
+          path: comparison.json
+          if-no-files-found: error
