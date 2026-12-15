@@ -207,5 +207,40 @@ class BatchV2Tests(unittest.TestCase):
         self.assertTrue(all(r["certification"]=="REVIEW" for r in result["rows"]))
         self.assertEqual(len(result["mapping_sha256"]),64)
 
+    def test_mv153_reviewed_native_groups(self):
+        ids = ["MV-D-14", "MV-D-15", "MV-D-16", "MV-D-17", "MV-G-03", "MV-G-04"]
+        xml = """<testsuite>
+        <testcase classname="tests.test_matrices_mv_d01_l17" name="test_mv_d_rref_rows_are_exact"/>
+        <testcase classname="tests.test_matrices_mv_d01_l17" name="test_mv_d_lu_is_verified_without_pivoting"/>
+        <testcase classname="tests.test_matrices_mv_d01_l17" name="test_mv_d_gram_schmidt_is_orthogonal_without_normalizing"><failure/></testcase>
+        <testcase classname="tests.test_matrices_mv_g01_l22" name="test_mv_g_03_04_cross[MV-G-03-expected_cells0]"/>
+        <testcase classname="tests.test_matrices_mv_g01_l22" name="test_mv_g_03_04_cross[MV-G-04-expected_cells1]"/>
+        <testcase classname="tests.test_matrices_mv_g01_l22" name="test_mv_g_03_04_cross[MV-G-04-expected_cells0]"/>
+        <testcase classname="foreign.test_matrices_mv_g01_l22" name="test_mv_g_03_04_cross[MV-G-04-expected_cells1]"/>
+        <testcase classname="tests.test_matrices_mv_d01_l17" name="test_mv_d_lu_reports_zero_pivot_instead_of_pivoting"/>
+        </testsuite>"""
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp)/"mv153.xml"
+            path.write_text(xml)
+            mapped, other = observations(path, ids, "MV153")
+        for case in ("MV-D-14", "MV-D-15", "MV-D-16", "MV-G-03", "MV-G-04"):
+            self.assertEqual(row_state(mapped[case]), "REVIEW_TEST_OK")
+            self.assertEqual(len(mapped[case]), 1)
+        self.assertEqual(row_state(mapped["MV-D-17"]), "FAIL_OBSERVED")
+        self.assertEqual(len(other), 3)
+        self.assertEqual([r["mapping_basis"] for r in other[:2]], ["unverified_native_group"]*2)
+
+    def test_mv153_group_fails_closed_on_partial_scope_and_duplicate(self):
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp)/"mv153.xml"
+            path.write_text('<testsuite><testcase classname="tests.test_matrices_mv_d01_l17" name="test_mv_d_rref_rows_are_exact"/><testcase classname="tests.test_matrices_mv_d01_l17" name="test_mv_d_rref_rows_are_exact"/></testsuite>')
+            partial, other = observations(path, ["MV-D-14"], "MV153")
+            self.assertEqual(row_state(partial["MV-D-14"]), "REVIEW_NO_MAPPED_TEST")
+            self.assertEqual(len(other), 2)
+            mapped, other = observations(path, ["MV-D-14", "MV-D-15"], "MV153")
+            self.assertEqual(row_state(mapped["MV-D-14"]), "REVIEW_DUPLICATE")
+            self.assertEqual(row_state(mapped["MV-D-15"]), "REVIEW_DUPLICATE")
+            self.assertFalse(other)
+
 if __name__=="__main__":
     unittest.main()
