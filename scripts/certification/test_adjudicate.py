@@ -260,3 +260,150 @@ class AdjudicationTests(unittest.TestCase):
                 strict_json(raw)
         self.assertEqual(strict_json('{"a":{"id":1},"b":{"id":2}}'),
                          {"a":{"id":1},"b":{"id":2}})
+
+    def scoped_review_fixture(self):
+        import hashlib
+        revision="v2"
+        # Independent synthetic witness for each declared layer; never a product receipt.
+        obligations={}
+        for key in ("literal","domain","oracle","engine"):
+            obligations[key]={"kind":"layer","key":key,"channel":"native_engine_call",
+                              "domain":"real","workflow":".github/workflows/contract.yml",
+                              "job":"native","steps":["Test"],"receipt_type":"artifact"}
+        obligations["cumulative"]={"kind":"gate","key":"cumulative","channel":"gate-execution",
+                                   "domain":"real","workflow":".github/workflows/contract.yml",
+                                   "job":"native","steps":["Test"],"receipt_type":"native_job_log"}
+        path=self.review["contract"]["path"]
+        file=self.authority_root/path
+        spec={"schema":"scientific-acceptance-spec-v2","matrix":self.obs["matrix"],
+              "product":self.obs["product"],"authority":"synthetic test authority",
+              "acceptance_revision":revision,"source_sha256":self.row["source_sha256"],
+              "cases":{self.row["id"]:{"fixture_row_sha256":self.row["fixture_row_sha256"],
+                                      "obligations":obligations}}}
+        file.write_text(json.dumps(spec),encoding="utf-8")
+        contract=dict(spec,path=path,sha256=digest(file))
+        review={k:v for k,v in self.review.items() if k not in ("layers","gates","contract")}
+        review["contract"]=contract
+        review["scoped_evidence"]={}
+        self.row["tests"]=[]
+        run=self.live[0]
+        run["workflow_path"]=".github/workflows/contract.yml"
+        job=run["jobs"][0]
+        job["name"]="native"
+        raw="stamp git log -1 --format=%H\nstamp "+self.obs["sha"]+"\nstamp Test completed\n"
+        job.update(native_log=raw,log_sha256=hashlib.sha256(raw.encode()).hexdigest(),
+                   log_bytes_verified=True,log_execution_verified=True)
+        run["artifacts"][0]["source_job_id"]=job["id"]
+        for oid,req in obligations.items():
+            rec=copy.deepcopy(self.receipt)
+            rec.update(acceptance_revision=revision,workflow_path=req["workflow"],job_name=req["job"],
+                       required_steps=req["steps"],receipt_type=req["receipt_type"])
+            rec["scope"]={"matrix":self.obs["matrix"],"id":self.row["id"],
+                          "source_sha256":self.row["source_sha256"],
+                          "fixture_row_sha256":self.row["fixture_row_sha256"],
+                          "contract_sha256":contract["sha256"],"obligation_id":oid,
+                          **{k:req[k] for k in ("kind","key","channel","domain")}}
+            if req["kind"]=="layer":
+                witness={"classname":"tests.example","name":"test_"+oid}
+                rec["observed_test"]=witness
+                self.row["tests"].append(dict(witness,status="TEST_OK_OBSERVED",
+                                               channel=req["channel"],layer=req["key"]))
+            else:
+                rec.pop("artifact_id"); rec.pop("artifact_sha256")
+                rec["log_sha256"]=job["log_sha256"]
+            review["scoped_evidence"][oid]=rec
+        return review
+
+    def test_scoped_reader_full_is_proposal_only(self):
+        review=self.scoped_review_fixture()
+        result=self.propose([review])
+        row=result["rows"][0]
+        self.assertEqual(row["proposed_status"],"PASS_PROPOSAL")
+        self.assertEqual(len(row["verified_obligations"]),5)
+        self.assertEqual(row["certification"],"REVIEW")
+        self.assertEqual(result["certification_pass_count"],0)
+
+    def test_scoped_channel_domain_and_job_are_not_interchangeable(self):
+        original=self.scoped_review_fixture()
+        for field,value in (("channel","raw_latex_http"),("domain","complex"),("obligation_id","engine")):
+            review=copy.deepcopy(original)
+            review["scoped_evidence"]["oracle"]["scope"][field]=value
+            row=self.propose([review])["rows"][0]
+            self.assertIn("obligation:oracle",row["missing"])
+            self.assertEqual(row["proposed_status"],"PASS_SCOPED_PROPOSAL")
+        review=copy.deepcopy(original)
+        review["scoped_evidence"]["engine"]["job_name"]="other"
+        self.assertIn("obligation:engine",self.propose([review])["rows"][0]["missing"])
+
+    def test_scoped_native_log_cannot_replace_required_artifact(self):
+        review=self.scoped_review_fixture()
+        review["scoped_evidence"]["oracle"]["receipt_type"]="native_job_log"
+        row=self.propose([review])["rows"][0]
+        self.assertIn("obligation:oracle",row["missing"])
+        self.assertEqual(row["proposed_status"],"PASS_SCOPED_PROPOSAL")
+
+    def test_scoped_log_requires_bytes_execution_and_fresh_checkout(self):
+        import hashlib
+        review=self.scoped_review_fixture()
+        job=self.live[0]["jobs"][0]
+        original=copy.deepcopy(job)
+        for changes in ({"log_bytes_verified":False},{"log_execution_verified":False},
+                        {"log_sha256":"c"*64},{"native_log":job["native_log"]+"altered"},
+                        {"steps":[{"name":"Test","status":"completed","conclusion":"skipped"}]}):
+            job.clear(); job.update(copy.deepcopy(original),**changes)
+            row=self.propose([review])["rows"][0]
+            self.assertIn("obligation:cumulative",row["missing"])
+        job.clear(); job.update(original)
+        # Even a new matching digest cannot authorize a wrong checkout.
+        job["native_log"]=job["native_log"].replace(self.obs["sha"],"c"*40)
+        job["log_sha256"]=hashlib.sha256(job["native_log"].encode()).hexdigest()
+        review["scoped_evidence"]["cumulative"]["log_sha256"]=job["log_sha256"]
+        self.assertIn("obligation:cumulative",self.propose([review])["rows"][0]["missing"])
+
+    def test_scoped_invalid_authority_is_review_not_global_failure(self):
+        review=self.scoped_review_fixture()
+        del review["contract"]["cases"][self.row["id"]]["obligations"]["domain"]
+        result=self.propose([review])
+        self.assertEqual(result["rows"][0]["proposed_status"],"REVIEW")
+        self.assertEqual(len(result["rows"]),len(self.obs["rows"]))
+        self.assertEqual(result["certification_pass_count"],0)
+
+    def test_scoped_unattributed_artifact_and_unknown_channel_fail_closed(self):
+        review=self.scoped_review_fixture()
+        self.live[0]["artifacts"][0].pop("source_job_id")
+        self.assertEqual(self.propose([review])["rows"][0]["proposed_status"],"REVIEW")
+        self.live[0]["artifacts"][0]["source_job_id"]=5
+        for witness in self.row["tests"]:
+            witness.pop("channel")
+        self.assertEqual(self.propose([review])["rows"][0]["proposed_status"],"REVIEW")
+
+
+    def test_scoped_drift_does_not_erase_other_rows(self):
+        review=self.scoped_review_fixture()
+        review["fixture_row_sha256"]="c"*64
+        result=self.propose([review])
+        self.assertEqual(result["rows"][0]["proposed_status"],"REVIEW")
+        self.assertIn("Review/source drift",result["rows"][0]["missing"][0])
+        self.assertEqual(len(result["rows"]),len(self.obs["rows"]))
+
+    def test_scoped_guard_reuse_is_not_fresh_log_evidence(self):
+        import hashlib
+        review=self.scoped_review_fixture()
+        job=self.live[0]["jobs"][0]
+        raw=job["native_log"]+'stamp {"checkout_sha":"'+self.obs["sha"]+'","skip":"true","evidence_run_id":"42"}\n'
+        job.update(native_log=raw,log_sha256=hashlib.sha256(raw.encode()).hexdigest())
+        review["scoped_evidence"]["cumulative"]["log_sha256"]=job["log_sha256"]
+        row=self.propose([review])["rows"][0]
+        self.assertIn("obligation:cumulative",row["missing"])
+        self.assertEqual(row["proposed_status"],"PASS_SCOPED_PROPOSAL")
+
+    def test_scoped_unknown_case_does_not_get_authority_from_family(self):
+        review=self.scoped_review_fixture()
+        review["contract"]["cases"]["foreign-case"]=copy.deepcopy(review["contract"]["cases"][self.row["id"]])
+        file=self.authority_root/review["contract"]["path"]
+        spec={k:v for k,v in review["contract"].items() if k not in ("path","sha256")}
+        file.write_text(json.dumps(spec),encoding="utf-8")
+        review["contract"]["sha256"]=digest(file)
+        row=self.propose([review])["rows"][0]
+        self.assertEqual(row["proposed_status"],"REVIEW")
+        self.assertIn("outside frozen observation",row["missing"][0])
