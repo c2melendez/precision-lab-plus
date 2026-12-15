@@ -1,17 +1,12 @@
-name: SCI LER native Plus derivative recovery (SAC diagnostic)
-# Recovered from sci-ler-ec-e-native.yml at e83fa3c49b035e9a19c158ea0063f73d7e07310d.
-# Scope: two derivative suites impacted by restored affine-domain handling; EC/IN/LM red evidence preserved.
+name: SCI LER native Plus causal recovery (SAC diagnostic)
+# Reuse the existing diagnostic branch and exact historical scientific oracles.
+# Restored solver/phase2 routes retain current range guards. Revalidate impacted shared app.
 on:
   push:
     branches: [sci/dep04-recover-native-ler-diagnostic-20261215]
     paths:
-      - 'backend/tests/test_ler_derivatives_le.py'
-      - 'backend/tests/test_ler_derivatives_mrt.py'
-      - 'backend/tests/test_ler_ec_l_native.py'
-      - 'backend/tests/test_ler_ec_e_native.py'
-      - 'backend/app/services/derivative_service.py'
-      - 'backend/app/routers/calculus.py'
-      - 'backend/app/schemas/requests.py'
+      - 'backend/app/**'
+      - 'backend/tests/test_ler_*'
       - '.github/workflows/sci-ler-ec-e-native.yml'
 permissions:
   contents: read
@@ -23,10 +18,30 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - suite: test_ler_derivatives_le.py
+          - label: derivatives-le
+            suite: test_ler_derivatives_le.py
             blob: 87bf4c09c937068f79449dbff84d811f7416530c
-          - suite: test_ler_derivatives_mrt.py
+            functions: ''
+          - label: derivatives-mrt
+            suite: test_ler_derivatives_mrt.py
             blob: beccf3b27df51cfe7ef271f158960cfa52d4f043
+            functions: ''
+          - label: equations-log
+            suite: test_ler_ec_l_native.py
+            blob: f1fed14fb53d51d6655a22ef25e6766b82a0c183
+            functions: ''
+          - label: equations
+            suite: test_ler_ec_e_native.py
+            blob: f090b94762d979aec9ebaa1a71e7ada0b977f775
+            functions: 'test_native_real_root_contract test_real_exponential_structural_guard_preserves_complex_polynomial_and_reversed_equation test_mixed_exact_real_roots test_ec_m_12_restricted_inverse_identity test_ec_m_13_positive_minimum test_ec_m_14_unique_negative_root test_mixed_system_complete_real_tuples test_mixed_generalization_and_noninterference test_mixed_system_tangency_and_impossible_offset test_radical_native_exact_roots test_ec_r_11_principal_range test_radical_native_neighbor_and_security test_ec_t_scalar_exact test_ec_t_06_cos_fixed_point test_ec_t_09_hyperbolic_identity test_ec_t_interval_http test_ec_t_interval_boundaries_and_fail_closed'
+          - label: inequalities
+            suite: test_ler_ec_e_native.py
+            blob: f090b94762d979aec9ebaa1a71e7ada0b977f775
+            functions: 'test_ler_in_le_http test_ler_in_rmt_http test_ler_bounded_inequality_rejects_invalid_literal test_ler_bounded_periodic_shift_and_closed_endpoint'
+          - label: limits
+            suite: test_ler_ec_e_native.py
+            blob: f090b94762d979aec9ebaa1a71e7ada0b977f775
+            functions: 'test_ler_lm_le_r_http test_ler_lm_direction_controls test_real_cbrt_limit_neighbor_sign_and_fail_closed test_ler_lm_mt_http test_ler_lm_mt_neighbor_controls test_ler_lm_mt2_http test_ler_lm_mt2_neighbor_controls'
     env:
       CORS_ORIGINS: http://localhost:5173
     steps:
@@ -45,40 +60,57 @@ jobs:
           BLOB: ${{ matrix.blob }}
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD^2)" = "82e833915200a51670ca2f4f5a30435c9fd8be40"
+          test "$(git rev-parse HEAD^2)" = "b43d2881449ad5ab60c0c33d5166489afdbc8b5c"
           test "$(git hash-object "backend/tests/$SUITE")" = "$BLOB"
-          test "$(git hash-object "backend/app/services/derivative_service.py")" = "ce0a5bad860e2448bd089fd794fb3b7194fc5136"
+          test "$(git hash-object "backend/app/routers/algebra.py")" = "a196eba04ffeac52820c6d49763f50c50286158b"
           test "$(git hash-object "backend/app/routers/calculus.py")" = "b18c77d45470523b4f65d67869e4f7fac4f1f8f8"
+          test "$(git hash-object "backend/app/routers/phase2.py")" = "bd77646cfa24ea34687262918bcce4589bf71349"
           test "$(git hash-object "backend/app/schemas/requests.py")" = "ba719520d8e63a676108b05a95f88578d606a176"
-          git diff --exit-code "82e833915200a51670ca2f4f5a30435c9fd8be40" HEAD -- backend/app backend/requirements.txt backend/requirements-qa.txt frontend qa/certification/legacy_sources ':(exclude)backend/app/services/derivative_service.py' ':(exclude)backend/app/routers/calculus.py' ':(exclude)backend/app/schemas/requests.py'
+          test "$(git hash-object "backend/app/services/derivative_service.py")" = "ce0a5bad860e2448bd089fd794fb3b7194fc5136"
+          test "$(git hash-object "backend/app/services/phase2_service.py")" = "7fe6fcffb374db88697b12ee4a51c3b3073844d5"
+          test "$(git hash-object "backend/app/services/solve_service.py")" = "2be7011a4dab6d850d297c7a753e2899c62992ea"
+          git diff --exit-code "b43d2881449ad5ab60c0c33d5166489afdbc8b5c" HEAD -- backend/app backend/requirements.txt backend/requirements-qa.txt frontend qa/certification/legacy_sources ':(exclude)backend/app/routers/algebra.py' ':(exclude)backend/app/routers/calculus.py' ':(exclude)backend/app/routers/phase2.py' ':(exclude)backend/app/schemas/requests.py' ':(exclude)backend/app/services/derivative_service.py' ':(exclude)backend/app/services/phase2_service.py' ':(exclude)backend/app/services/solve_service.py'
           mkdir -p "$RUNNER_TEMP/ler-native"
           git rev-parse HEAD > "$RUNNER_TEMP/ler-native/checkout.txt"
           printf '%s\n' "$BLOB" > "$RUNNER_TEMP/ler-native/test-blob.txt"
           git rev-parse HEAD:backend/app > "$RUNNER_TEMP/ler-native/backend-tree.txt"
           python - <<'PY'
-          import gzip, hashlib
+          import ast, gzip, hashlib
           from pathlib import Path
           raw=gzip.decompress(Path("qa/certification/legacy_sources/matriz_log_exp_radicales.md.gz").read_bytes())
           assert hashlib.sha256(raw).hexdigest()=="bb7030e28f11b2bfb61b6c7d64e3d4e1c758702cc15d2d0cffc0304433fd4912"
+          tree=ast.parse(Path("backend/tests/test_ler_ec_e_native.py").read_text())
+          actual=[n.name for n in tree.body if isinstance(n,ast.FunctionDef) and n.name.startswith("test_")]
+          assigned="test_native_real_root_contract test_real_exponential_structural_guard_preserves_complex_polynomial_and_reversed_equation test_mixed_exact_real_roots test_ec_m_12_restricted_inverse_identity test_ec_m_13_positive_minimum test_ec_m_14_unique_negative_root test_mixed_system_complete_real_tuples test_mixed_generalization_and_noninterference test_mixed_system_tangency_and_impossible_offset test_radical_native_exact_roots test_ec_r_11_principal_range test_radical_native_neighbor_and_security test_ec_t_scalar_exact test_ec_t_06_cos_fixed_point test_ec_t_09_hyperbolic_identity test_ec_t_interval_http test_ec_t_interval_boundaries_and_fail_closed test_ler_in_le_http test_ler_in_rmt_http test_ler_bounded_inequality_rejects_invalid_literal test_ler_bounded_periodic_shift_and_closed_endpoint test_ler_lm_le_r_http test_ler_lm_direction_controls test_real_cbrt_limit_neighbor_sign_and_fail_closed test_ler_lm_mt_http test_ler_lm_mt_neighbor_controls test_ler_lm_mt2_http test_ler_lm_mt2_neighbor_controls".split()
+          assert len(assigned)==len(set(assigned)) and set(actual)==set(assigned), "Nonexhaustive partition"
           PY
       - name: Install backend dependencies
         working-directory: backend
         run: pip install -r requirements.txt -r requirements-qa.txt
-      - name: Execute only recovered native suite
+      - name: Execute affected native witnesses
         working-directory: backend
         env:
           SUITE: ${{ matrix.suite }}
+          FUNCTIONS: ${{ matrix.functions }}
         shell: bash
         run: |
+          set -euo pipefail
+          targets=()
+          if [[ -z "$FUNCTIONS" ]]; then
+            targets+=("tests/$SUITE")
+          else
+            for fn in $FUNCTIONS; do targets+=("tests/$SUITE::$fn"); done
+          fi
+          printf '%s\n' "${targets[@]}" > "$RUNNER_TEMP/ler-native/targets.txt"
           set +e
-          python -m pytest -q -ra "tests/$SUITE" --junitxml="$RUNNER_TEMP/ler-native/junit.xml"
+          python -m pytest -q -ra "${targets[@]}" --junitxml="$RUNNER_TEMP/ler-native/junit.xml"
           code=$?
           printf '%s\n' "$code" > "$RUNNER_TEMP/ler-native/exit-code.txt"
           exit "$code"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: ler-recovery-${{ matrix.suite }}-${{ github.run_attempt }}
+          name: ler-recovery-${{ matrix.label }}-${{ github.run_attempt }}
           path: ${{ runner.temp }}/ler-native/
           if-no-files-found: error
           retention-days: 14
