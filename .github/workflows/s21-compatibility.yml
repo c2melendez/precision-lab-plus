@@ -14,7 +14,9 @@ permissions:
 
 jobs:
   plus-cross-browser:
-    runs-on: ubuntu-latest
+    # Pin a supported LTS image after Ubuntu 26.04 apt mirror 403 (run 49587609012).
+    # Keep the same browsers, installation with dependencies, tests and thresholds.
+    runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4

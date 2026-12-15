@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": 712,
+  "revision": 713,
   "repository": "c2melendez/precision-lab-plus",
   "canonical_branch": "qa/syntax-audit-in625-a1",
   "technical_baseline_sha": "fe90cd2729a09fabfe7a2d5a22223902b20cd496",
@@ -34,7 +34,7 @@
   "next_action": {
     "id": "SCI-AUDIT-MANDATE-V1-3-IMPLEMENTATION",
     "status": "IN_PROGRESS",
-    "action": "Lite DEP04: 67/67 referencias fuente LER EV-L/E/R/M/T revisadas independientemente SymPy1.14.0, 52 igualdades, 18 redondeos fuente, 3 errores de dominio (6 solapes exacto/decimal); 67 hashes fixture cotejados, 80 vínculos de tests JUnit native_engine_call, 25 IDs con 75 UI recuperados y 42 sin recibos UI actuales. Cinco decisiones históricas r229/230/231/234/235, 35 metadatos run/attempt1/SHA validados (15 Lite,20 Plus; 23 nuevos,12 previos); no equivalencia ni PASS transferido. Consultar propuesta por ID en EXECUTION_LOG: completar autoridad local explícita de alcance/canal/capa/gate, comprobar G2 LaTeX/texto/teclado y canales reales, conservar reglas de exactitud y excepciones documentadas. Resolver hueco técnico del adjudicador: especificación no distingue canal/dominio por ID, exige artefacto incluso en gates sin ZIP; adaptar recibos nativos verificables sin relajar gates ni inventar autoridad, con regresión. Recuperar evidencias vigentes Plus LER y canales faltantes antes de nuevas pruebas. Plus: run candidato S19 49391178908 COMPLETED CANCELLED sin informe backend; logs 404; no recuperar como original. PR95 consolidado publicado por CAS 5b1c83dc6eb811e761525a726a3c083d7e54f246, checkout PR 789b590380265b4f74f1ef5bd7e11ff8f781796c, PR93 abierto conservado. 16 workflows automáticos, 11 SUCCESS/5 IN_PROGRESS al corte; focales 49460169247/job152254986592/16842515583 36/36 y 49460169118/job152254987103/16841877815 72/72, ZIP y 108 recibos UI-HTTP verificados REVIEW. Recuperar restantes Playwright 49460169129, CI 49460169225, Native 49460169941, cumulative 49460169779, nuevo S19 49460169207/job152255707021, sin duplicar/cancelar. Verificar todos logs, exact checkout y gates antes de integración; 10 formas H-04..09 HI-05/06/08/09 y EV-D API directa pendientes. Nueva S19 auto full identidad distinta, no mezclar con original 6410/6414, 6387 terminales, faltantes 10/15/72/91, 23 cuarentena. S25 integral, SG28/DIST, EV-D-01 y global OPEN. Sin despliegues ni PASS nuevo."
+    "action": "RECOVER/REVIEW: Lite PR179 reconciliado 47aaa98186337b330e1ed5b6a7b17571ced4ee90 con PR180 integrado 0292f9faf9192a7839deac895a141d4db7eed782. PR179 focal 49587793539/job152696455913/16902791267 verificado 29/29 checkout4d6d220b1651cddae32140e9fed14e6df4036c20, 13/16 SUCCESS al corte; recuperar solo 49587793338,49587793615,49587793596 y comprobar controles/árbol aplicables antes de CAS. Lite HEAD PR180 7/7 SUCCESS, 3973 unit PASS, LER 49565269435/152615630054/16892087944 540 REVIEW y TR324 49565269445/152615630420/16892788526 324 REVIEW, hashes de 864 filas iguales al corte anterior; adjudicador 540 REVIEW por contrato/capas/gates faltantes. Plus PR98 MERGED 1212cd0bf8ad0809f10dfcd5a06aadcb77c24af6, 10/10 PR, postmerge 4/6 SUCCESS y 2 FAIL ETARGET (49572588250,49572588276). PR99 a3dc45be1f6de07d625d90bf521e5184048281f6, aislador herramientas 6/6 local y 10 workflows consumidores, checkout867585633e1011b08e00d94f546292fab3cd1a9f, 8/12 SUCCESS, 1 FAIL S21, 3 activos al corte. H1d49587609078/job152695780204 38 PASS y Native49587608947/job152695779654/16903661151 78 PASS, LER49587608958/job152695779108/16904905489 26 unit +30 UI de 10 IDs REVIEW; ambos fallos ETARGET reparados en candidato. S21 49587609012/job152695779662: instalación aislada SUCCESS, apt repo Microsoft Ubuntu26.04 403 al instalar Firefox/WebKit; Lite job152695779099 SUCCESS. Recuperar activos 49587609021/49587609025/49587609073 sin duplicar. Diagnosticar 403 por imagen/repositorio y alternativa autorizada, sin suprimir dependencias, cambiar gate o cancelar. No integrar PR99 hasta controles exigibles. Reconciliar Plus LER batch_v2 perdido (mapper previo f3127f8afd3bfa8d1190b8fc5f7bdf46149a7ca3; canónico974ac940d44c7f0adfd33e686c3c11795d57f4a8), preservar negativos TR324 actuales; preparar autoridad explícita de alcance 67 IDs LER y demás elegibles; 25 Lite UI previos, 42 sin recibo equivalente, 10 Plus UI nuevos candidato. No inferir PASS, no repetir familias con recibo vigente. Plus PR95 5b1c83d 15/16 SUCCESS y S19 49460169207/job152255707021 completed/cancelled attempt1, export skipped, solo backend start, dos frontend verificados. No repetir full S19 sin cambio causal, reconciliar PR95 con DEP04 y reparacion instalador cuando elegible, mantener 10 formas exactas y EV-D-01. Original S19 736ed919: 6410/6414 observadas,6387 terminales, cuatro faltantes 10/15/72/91,23 cuarentena; no mezclar. S25 integral y SG28/DIST OPEN. STEM08 pace.py exacto MEASURE, SAC DEP04 y npm RECOVER_EXISTING, independiente=true; 0 nuevos PASS, macro UNKNOWN, no nuevo despacho manual ni Render."
   },
   "blockers": [
     {
@@ -77,7 +77,7 @@
     "qa/certification/GLOBAL_CERTIFICATION_DASHBOARD.md",
     "qa/certification/BATCH_80_01.md"
   ],
-  "updated_utc": "2026-12-15T04:08:00Z",
+  "updated_utc": "2026-12-15T16:23:43Z",
   "evidence": {
     "cumulative": {
       "gate": "cumulative",
@@ -891,6 +891,83 @@
     "plus_http_80_xfail": 10
   },
   "v2_reconciliation": {
+    "sci_20261215_reconciled_dep04_browser_sac": {
+      "authority": "RECONCILED_TECHNICAL_EVIDENCE_REVIEW_ONLY",
+      "cut_utc": "2026-12-15T16:23:43Z",
+      "net_new_scientific_pass": 0,
+      "contractual_denominator": null,
+      "source_ids": 3451,
+      "lite": {
+        "technical_head": "0292f9faf9192a7839deac895a141d4db7eed782",
+        "pr180": 180,
+        "push_success": 7,
+        "push_total": 7,
+        "ler": {
+          "run": 49565269435,
+          "job": 152615630054,
+          "artifact": 16892087944,
+          "review": 540
+        },
+        "tr324": {
+          "run": 49565269445,
+          "job": 152615630420,
+          "artifact": 16892788526,
+          "review": 324
+        },
+        "dep04": {
+          "pr": 179,
+          "head": "47aaa98186337b330e1ed5b6a7b17571ced4ee90",
+          "checkout": "4d6d220b1651cddae32140e9fed14e6df4036c20",
+          "success": 13,
+          "total": 16,
+          "focal_run": 49587793539,
+          "focal_artifact": 16902791267
+        }
+      },
+      "plus": {
+        "technical_head": "1212cd0bf8ad0809f10dfcd5a06aadcb77c24af6",
+        "pr98": 98,
+        "postmerge_success": 4,
+        "postmerge_total": 6,
+        "pr99": {
+          "head": "a3dc45be1f6de07d625d90bf521e5184048281f6",
+          "success": 8,
+          "total": 12,
+          "failed": 1,
+          "active": 3,
+          "h1d_run": 49587609078,
+          "native_run": 49587608947,
+          "ler_ui_run": 49587608958,
+          "ler_ui_artifact": 16904905489,
+          "ler_ui_review": 30,
+          "s21_failure_run": 49587609012
+        },
+        "s19": {
+          "run": 49460169207,
+          "status": "CANCELLED",
+          "terminal_backend_report": false,
+          "original_observed": 6410,
+          "original_inventory": 6414,
+          "original_terminal": 6387,
+          "quarantine": 23,
+          "missing": [
+            10,
+            15,
+            72,
+            91
+          ]
+        }
+      },
+      "stem08": {
+        "pace_blob": "b1f1ab0c195d565b355eccb407c5b22665915333",
+        "decision": "MEASURE",
+        "windows": 0,
+        "sac": "RECOVER_EXISTING",
+        "continue_independent": true
+      },
+      "manual_dispatches": 0,
+      "deployments": 0
+    },
     "prior_evidence": {
       "cumulative": {
         "gate": "cumulative",
@@ -5428,5 +5505,5 @@
       }
     }
   },
-  "reconciled_head_sha": "9e58a9a8f522c58014d5fc89d19882b7500418f8"
+  "reconciled_head_sha": "1212cd0bf8ad0809f10dfcd5a06aadcb77c24af6"
 }
