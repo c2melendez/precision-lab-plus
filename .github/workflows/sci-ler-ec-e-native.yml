@@ -1,0 +1,82 @@
+name: SCI LER native Plus consolidated regression (recovery diagnostic)
+# Recovered from sci-ler-ec-e-native.yml at e83fa3c49b035e9a19c158ea0063f73d7e07310d.
+# Scope: the four missing suites only; no normative gate, acceptance, deployment or mutation rerun.
+on:
+  push:
+    branches: [sci/dep04-recover-native-ler-diagnostic-20261215]
+    paths:
+      - 'backend/tests/test_ler_derivatives_le.py'
+      - 'backend/tests/test_ler_derivatives_mrt.py'
+      - 'backend/tests/test_ler_ec_l_native.py'
+      - 'backend/tests/test_ler_ec_e_native.py'
+      - '.github/workflows/sci-ler-ec-e-native.yml'
+permissions:
+  contents: read
+jobs:
+  observe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - suite: test_ler_derivatives_le.py
+            blob: 87bf4c09c937068f79449dbff84d811f7416530c
+          - suite: test_ler_derivatives_mrt.py
+            blob: beccf3b27df51cfe7ef271f158960cfa52d4f043
+          - suite: test_ler_ec_l_native.py
+            blob: f1fed14fb53d51d6655a22ef25e6766b82a0c183
+          - suite: test_ler_ec_e_native.py
+            blob: f090b94762d979aec9ebaa1a71e7ada0b977f775
+    env:
+      CORS_ORIGINS: http://localhost:5173
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: backend/requirements.txt
+      - name: Verify exact diagnostic identity
+        env:
+          SUITE: ${{ matrix.suite }}
+          BLOB: ${{ matrix.blob }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD^)" = "222a9888880e8081958f174b4642ee8409549115"
+          test "$(git hash-object "backend/tests/$SUITE")" = "$BLOB"
+          git diff --exit-code "222a9888880e8081958f174b4642ee8409549115" HEAD -- backend/app backend/requirements.txt backend/requirements-qa.txt frontend qa/certification/legacy_sources
+          mkdir -p "$RUNNER_TEMP/ler-native"
+          git rev-parse HEAD > "$RUNNER_TEMP/ler-native/checkout.txt"
+          printf '%s\n' "$BLOB" > "$RUNNER_TEMP/ler-native/test-blob.txt"
+          git rev-parse HEAD:backend/app > "$RUNNER_TEMP/ler-native/backend-tree.txt"
+          python - <<'PY'
+          import gzip, hashlib
+          from pathlib import Path
+          raw=gzip.decompress(Path("qa/certification/legacy_sources/matriz_log_exp_radicales.md.gz").read_bytes())
+          assert hashlib.sha256(raw).hexdigest()=="bb7030e28f11b2bfb61b6c7d64e3d4e1c758702cc15d2d0cffc0304433fd4912"
+          PY
+      - name: Install backend dependencies
+        working-directory: backend
+        run: pip install -r requirements.txt -r requirements-qa.txt
+      - name: Execute only recovered native suite
+        working-directory: backend
+        env:
+          SUITE: ${{ matrix.suite }}
+        shell: bash
+        run: |
+          set +e
+          python -m pytest -q -ra "tests/$SUITE" --junitxml="$RUNNER_TEMP/ler-native/junit.xml"
+          code=$?
+          printf '%s\n' "$code" > "$RUNNER_TEMP/ler-native/exit-code.txt"
+          exit "$code"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ler-recovery-${{ matrix.suite }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/ler-native/
+          if-no-files-found: error
+          retention-days: 14
