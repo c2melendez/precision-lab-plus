@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": 710,
+  "revision": 711,
   "repository": "c2melendez/precision-lab-plus",
   "canonical_branch": "qa/syntax-audit-in625-a1",
   "technical_baseline_sha": "fe90cd2729a09fabfe7a2d5a22223902b20cd496",
@@ -34,7 +34,7 @@
   "next_action": {
     "id": "SCI-AUDIT-MANDATE-V1-3-IMPLEMENTATION",
     "status": "IN_PROGRESS",
-    "action": "Lite: PR178 MERGED 36b15cdca74c626ef42211aa8d1bce47f63798ad, 16/16 workflows PR SUCCESS sobre checkout ca963b19b8cc8bcc48fe5431f246869c94865352. ZIP16832382786 SHA256 7a20f61aa0ff8b98b4037d26dc3205b3f08dd5f75d891460a443e0ed4e992125 verificado, 75/75 recibos REVIEW_ONLY, EV-L-13/EV-R-13/EV-R-14 9/9 con declaración visible y reentrada; 72 roundtrips/144 IDs únicos. Recuperar postmerge 49443600743/49443600531/49443600684/49443600633/49443600717/49443600582/49443600688/49443600673 (runner SUCCESS, otros IN_PROGRESS al corte); no repetir. Adjudicar autoridad estructurada por ID/canal/gate LER/TR324, sin promoción por JUnit. Plus: S19 49391178908/job152015977375 IN_PROGRESS según proveedor; paso mutmut CANCELLED, export/upload SKIPPED, sin informe backend terminal; esperar estado terminal, no cancelar ni mover PR95. Al terminal recuperar informe si existe, distinguir identidad de campaña original; publicar candidato consolidado 75517b6e01eb1b19a791ee0cc11508fcf4e67ec0 en PR95 reconciliando sólo prosa nueva y conservando tres padres, CAS, verificar ambos focales y gates. PR93 abierto hasta ancestría/merge. 108 recibos 36 IDs REVIEW; 10 formas pendientes H-04..09, HI-05/06/08/09; EV-D API directa pendiente. S19 original 6410/6414 observadas, 6387 terminales, faltantes 10/15/72/91, 23 cuarentena; no incorporar oráculo candidato. S25 integral, SG28/DIST, EV-D-01 y global OPEN. Sin despliegue ni nuevos PASS científicos."
+    "action": "Lite PR178 postmerge 8/8 SUCCESS checkout 36b15cdca74c626ef42211aa8d1bce47f63798ad. LER 49443600582/job152198952768/16835221103 540 IDs y TR324 49443600688/job152198952913/16835097216 324 IDs; fuentes, 864 hashes de fila, JUnit y ZIP cotejados. UI 49443600684/job152198952886/16835047395: 75 observaciones, 72 reentradas, 144 resultados simbólicos cotejados independientemente, 102 comparaciones decimales, 9 declaraciones complejas, 3 DOMAIN_ERROR. Todos REVIEW; no repetir. DEP04: cero scientific-acceptance-spec-v1 en los 13 JSON Lite y 12 Plus; reconciliar decisiones históricas LER r229/r230/r231/r234/r235 (67 IDs, priorizar 25 UI) con autoridad estructurada explícita, capas/gates vigentes y criterios conservados, sin inventar autoridad ni transferir PASS. Plus S19 49391178908/job152015977375 IN_PROGRESS attempt1; paso Mutmut CANCELLED, export/upload SKIPPED, logs 404 BlobNotFound, recibo backend 16809381832 no terminal; dos informes Stryker recuperados 16810317072/16808797148. No cancelar ni mover PR95 mientras activo. Al terminal recuperar informe si existe; distinguir campaña original; publicar candidato combinado 75517b6e01eb1b19a791ee0cc11508fcf4e67ec0 en PR95 reconciliando prosa nueva, tres padres y CAS; verificar ambos focales/gates; PR93 abierto hasta ancestría/merge. TR324 Plus 36 IDs REVIEW, 10 formas pendientes H-04..09 HI-05/06/08/09, EV-D API directa pendiente. S19 original 6410/6414 observadas, 6387 terminales, faltantes 10/15/72/91 y 23 cuarentena; no incorporar oráculo candidato. S25 integral, SG28/DIST, EV-D-01 y global OPEN. No despliegue."
   },
   "blockers": [
     {
@@ -77,7 +77,7 @@
     "qa/certification/GLOBAL_CERTIFICATION_DASHBOARD.md",
     "qa/certification/BATCH_80_01.md"
   ],
-  "updated_utc": "2026-12-15T02:04:06Z",
+  "updated_utc": "2026-12-15T02:28:39Z",
   "evidence": {
     "cumulative": {
       "gate": "cumulative",
