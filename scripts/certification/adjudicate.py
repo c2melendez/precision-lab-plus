@@ -170,6 +170,224 @@ def observation_witness(receipt, row, observation):
     return any(witness=={"classname":t["classname"],"name":t["name"]}
                and t["status"]=="TEST_OK_OBSERVED" for t in row["tests"])
 
+# Candidate v2 reader: explicit per-ID/channel/domain obligations.  The existing
+# local authority must supply the specification; this reader never activates one.
+SCOPED_SCHEMA = "scientific-acceptance-spec-v2"
+OBLIGATION_FIELDS = {"kind","key","channel","domain","workflow","job","steps","receipt_type"}
+
+
+def concrete(value):
+    return nonblank_string(value) and not any(c in value for c in "*?\n\r") and value.strip() == value
+
+
+def distinct_strings(values):
+    return (isinstance(values,list) and bool(values) and
+            all(concrete(v) for v in values) and len(values)==len(set(values)))
+
+
+def validate_scoped_contract(root, contract, matrix, product, source_sha256):
+    required={"schema","matrix","product","source_sha256","authority","acceptance_revision","cases"}
+    require(isinstance(contract,dict) and set(contract)==required|{"path","sha256"},
+            "Invalid scoped specification fields")
+    require(contract["schema"]==SCOPED_SCHEMA and contract["matrix"]==matrix
+            and contract["product"]==product and contract["source_sha256"]==source_sha256
+            and isinstance(source_sha256,str) and HEX.fullmatch(source_sha256)
+            and concrete(contract["authority"]) and concrete(contract["acceptance_revision"]),
+            "Scoped authority/source mismatch")
+    path=Path(contract["path"])
+    require(not path.is_absolute() and ".." not in path.parts
+            and path.parts[:2]==("qa","certification") and path.suffix==".json",
+            "Invalid scoped authority path")
+    file=(root/path).resolve()
+    require(file.is_relative_to((root/"qa/certification").resolve()) and file.is_file()
+            and digest(file)==contract["sha256"],"Unverified scoped authority")
+    declared=strict_json(file.read_text(encoding="utf-8"))
+    require(isinstance(declared,dict) and set(declared)==required
+            and all(declared[k]==contract[k] for k in required),
+            "Scoped requirements differ from local specification")
+    cases=declared["cases"]
+    require(isinstance(cases,dict) and bool(cases),"Missing explicit case requirements")
+    for case,scope in cases.items():
+        require(concrete(case) and isinstance(scope,dict)
+                and set(scope)=={"fixture_row_sha256","obligations"}
+                and isinstance(scope["fixture_row_sha256"],str)
+                and HEX.fullmatch(scope["fixture_row_sha256"]),"Invalid case scope")
+        obs=scope["obligations"]
+        require(isinstance(obs,dict) and bool(obs),"Empty case obligations")
+        layers=set()
+        identities=set()
+        for oid,req in obs.items():
+            require(concrete(oid) and isinstance(req,dict) and set(req)==OBLIGATION_FIELDS
+                    and all(concrete(req[k]) for k in OBLIGATION_FIELDS-{"steps"})
+                    and distinct_strings(req["steps"]),"Invalid scoped obligation")
+            require(req["kind"] in ("layer","gate")
+                    and (req["kind"]!="layer" or req["key"] in LAYERS)
+                    and re.fullmatch(r"\.github/workflows/[A-Za-z0-9_.-]+\.ya?ml",req["workflow"])
+                    and req["receipt_type"] in ("artifact","native_job_log")
+                    and (req["receipt_type"]!="native_job_log" or req["kind"]=="gate"),
+                    "Invalid scoped receipt requirements")
+            identity=tuple(req[k] for k in ("kind","key","channel","domain","workflow","job"))
+            require(identity not in identities,"Duplicate scoped obligation")
+            identities.add(identity)
+            if req["kind"]=="layer":
+                layers.add(req["key"])
+        require({"literal","domain","oracle"}<=layers and bool(layers & {"engine","http","ui"}),
+                "Missing mathematical obligations")
+    return cases
+
+
+def scoped_provider(receipt, live, sha, product, revision, req):
+    if not isinstance(receipt,dict) or not all(provider_id(receipt.get(k)) for k in ("run_id","job_id","run_attempt")):
+        return None
+    if not (receipt["run_attempt"]==1 and receipt.get("checkout_sha")==sha
+            and receipt.get("product")==product and receipt.get("acceptance_revision")==revision
+            and receipt.get("logs_reviewed") is True and receipt.get("evidence_executed") is True
+            and nonblank_string(receipt.get("reviewer"))
+            and receipt.get("workflow_path")==req["workflow"] and receipt.get("job_name")==req["job"]
+            and receipt.get("required_steps")==req["steps"]
+            and receipt.get("receipt_type")==req["receipt_type"]):
+        return None
+    runs=[r for r in live if r.get("id")==receipt["run_id"] and r.get("run_attempt")==1]
+    if len(runs)!=1:
+        return None
+    run=runs[0]
+    if not (provider_id(run.get("id")) and provider_id(run.get("run_attempt"))
+            and run.get("checkout_sha")==sha and run.get("product")==product
+            and run.get("workflow_path")==req["workflow"]
+            and run.get("status")=="completed" and run.get("conclusion")=="success"):
+        return None
+    jobs=[j for j in run.get("jobs",[]) if j.get("id")==receipt["job_id"]]
+    if len(jobs)!=1:
+        return None
+    job=jobs[0]
+    if not (provider_id(job.get("id")) and job.get("name")==req["job"]
+            and job.get("status")=="completed" and job.get("conclusion")=="success"):
+        return None
+    for name in req["steps"]:
+        matches=[s for s in job.get("steps",[]) if s.get("name")==name]
+        if len(matches)!=1 or matches[0].get("status")!="completed" or matches[0].get("conclusion")!="success":
+            return None
+    return run,job
+
+
+def native_log_digest(raw, sha, guard_required, cache):
+    # Pure verification is shared across a batch; never cache an acceptance
+    # decision or provider flags. Raw log text is input, not persisted output.
+    key=(raw,sha,guard_required)
+    if key in cache:
+        return cache[key]
+    lines=re.sub(r"\x1b\[[0-9;]*m","",raw).splitlines()
+    checkouts=[lines[i+1].split()[-1] for i,line in enumerate(lines[:-1])
+               if "git log -1 --format=%H" in line and lines[i+1].split()]
+    guards=[]
+    for line in lines:
+        if '"checkout_sha"' not in line or '"skip"' not in line:
+            continue
+        try:
+            record=strict_json(line[line.index("{"):])
+        except (ValueError,TypeError):
+            if sha in line:
+                cache[key]=None
+                return None
+            continue
+        if isinstance(record,dict) and record.get("checkout_sha")==sha:
+            guards.append(record)
+    ok=(checkouts==[sha] and (not guard_required or len(guards)==1)
+        and all(g.get("skip")=="false" and g.get("evidence_run_id")=="" for g in guards)
+        and len(guards)<=1)
+    result=hashlib.sha256(raw.encode("utf-8")).hexdigest() if ok else None
+    cache[key]=result
+    return result
+
+
+def scoped_receipt(receipt, live, sha, product, revision, req, log_cache):
+    provider=scoped_provider(receipt,live,sha,product,revision,req)
+    if provider is None:
+        return False
+    run,job=provider
+    if req["receipt_type"]=="artifact":
+        if not reviewed_receipt(receipt,live,sha,product,revision):
+            return False
+        artifact=next(a for a in run["artifacts"] if a["id"]==receipt["artifact_id"])
+        # Run-level artifacts must be attributed to the reviewed producer job.
+        return (provider_id(artifact.get("source_job_id"))
+                and artifact["source_job_id"]==receipt["job_id"])
+    # A native log is allowed only for a gate explicitly designated as such by
+    # local authority. No fallback when an artifact is required or unavailable.
+    if req["kind"]!="gate" or {"artifact_id","artifact_sha256"} & set(receipt):
+        return False
+    raw=job.get("native_log")
+    digest_=receipt.get("log_sha256")
+    if not (nonblank_string(raw) and isinstance(digest_,str) and HEX.fullmatch(digest_)
+            and job.get("log_bytes_verified") is True and job.get("log_execution_verified") is True
+            and job.get("log_sha256")==digest_):
+        return False
+    return native_log_digest(raw,sha,"Reuse only verified evidence for this checkout" in req["steps"],log_cache)==digest_
+
+
+def scoped_witness(receipt, row, observation, req):
+    if not observation_witness(receipt,row,observation):
+        return False
+    witness=receipt["observed_test"]
+    return any(witness=={"classname":t["classname"],"name":t["name"]}
+               and t.get("status")=="TEST_OK_OBSERVED" and t.get("channel")==req["channel"]
+               and t.get("layer")==req["key"] for t in row["tests"])
+
+
+def scoped_row(root, row, observation, review, live, contract_cache, log_cache):
+    matrix,product,sha=observation["matrix"],observation["product"],observation["sha"]
+    contract=review["contract"]
+    try:
+        require(review.get("source_sha256")==row["source_sha256"]
+                and review.get("fixture_row_sha256")==row["fixture_row_sha256"]
+                and review.get("junit_sha256")==observation["junit_sha256"],"Review/source drift")
+        key=(contract["path"],contract["sha256"])
+        if key not in contract_cache:
+            cases=validate_scoped_contract(root,contract,matrix,product,row["source_sha256"])
+            source_rows={r["id"]:r["fixture_row_sha256"] for r in observation["rows"]}
+            require(all(source_rows.get(case)==scope["fixture_row_sha256"]
+                        for case,scope in cases.items()),"Scoped contract outside frozen observation")
+            contract_cache[key]=(contract,cases)
+        declared,cases=contract_cache[key]
+        require(contract==declared,"Conflicting contract in batch")
+        scope=cases.get(row["id"])
+        require(scope is not None,"Case outside explicit scoped contract")
+        evidence=review.get("scoped_evidence",{})
+        require(isinstance(evidence,dict) and set(evidence)<=set(scope["obligations"]),
+                "Evidence outside declared obligations")
+    except (ValueError,KeyError,TypeError,OSError,UnicodeError) as exc:
+        return {"id":row["id"],"observation":row["observation"],"proposed_status":"REVIEW",
+                "verified_layers":[],"verified_gates":[],"verified_obligations":[],
+                "missing":["scoped authority: "+str(exc)],"certification":"REVIEW"}
+    verified=[]; missing=[]; layers=set(); gates=set(); origin=False
+    for oid,req in sorted(scope["obligations"].items()):
+        receipt=evidence.get(oid)
+        expected={"matrix":matrix,"id":row["id"],"source_sha256":row["source_sha256"],
+                  "fixture_row_sha256":row["fixture_row_sha256"],"contract_sha256":contract["sha256"],
+                  "obligation_id":oid,"kind":req["kind"],"key":req["key"],
+                  "channel":req["channel"],"domain":req["domain"]}
+        ok=(isinstance(receipt,dict) and receipt.get("scope")==expected
+            and scoped_receipt(receipt,live,sha,product,contract["acceptance_revision"],req,log_cache))
+        if ok and req["kind"]=="layer":
+            if req["key"]=="oracle":
+                ok=receipt.get("independent_oracle_reviewed") is True
+            if ok and receipt.get("run_id")==int(observation["run"]):
+                ok=scoped_witness(receipt,row,observation,req)
+                origin=origin or ok
+        if ok:
+            verified.append(oid)
+            (layers if req["kind"]=="layer" else gates).add(req["key"])
+        else:
+            missing.append("obligation:"+oid)
+    if not origin:
+        missing.append("reviewed scoped origin of observation")
+    proposal=("PASS_PROPOSAL" if not missing else "PASS_SCOPED_PROPOSAL") if origin and verified else "REVIEW"
+    return {"id":row["id"],"observation":row["observation"],"proposed_status":proposal,
+            "verified_layers":sorted(layers),"verified_gates":sorted(gates),
+            "verified_obligations":verified,"missing":missing,"certification":"REVIEW"}
+
+
+
 def adjudicate(root, observation, xml, reviews, live):
     require(observation.get("schema")=="certification-observation-v2","Unknown observation schema")
     product,matrix,sha=observation["product"],observation["matrix"],observation["sha"]
@@ -186,6 +404,8 @@ def adjudicate(root, observation, xml, reviews, live):
         by[key]=review
     require(set(by)<= {row["id"] for row in observation["rows"]},"Review outside source")
     results=[]
+    scoped_contract_cache={}
+    scoped_log_cache={}
     for row in observation["rows"]:
         case=row["id"]
         missing=[]
@@ -203,10 +423,13 @@ def adjudicate(root, observation, xml, reviews, live):
         elif review is None:
             missing=["reviewed acceptance contract","literal/domain/oracle/channel evidence","required gate evidence"]
         else:
+            contract=review["contract"]
+            if isinstance(contract,dict) and contract.get("schema")==SCOPED_SCHEMA:
+                results.append(scoped_row(root,row,observation,review,live,scoped_contract_cache,scoped_log_cache))
+                continue
             require(review["source_sha256"]==row["source_sha256"] and
                     review["fixture_row_sha256"]==row["fixture_row_sha256"] and
                     review["junit_sha256"]==observation["junit_sha256"],"Review/source drift")
-            contract=review["contract"]
             layers,required_gates=validate_contract(root,contract,matrix,product,row["source_sha256"])
             require(case in contract["ids"],"Case outside explicit contract scope")
             revision=contract["acceptance_revision"]
