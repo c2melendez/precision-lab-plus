@@ -363,19 +363,20 @@ function rewriteHyperbolicInverses(ascii: string): string {
 
 
 
-export function rewriteLogSubscriptBase(ascii: string): string {
-  function group(text: string, start: number): { value: string; end: number } | undefined {
-    if (text[start] !== "(") return undefined;
-    let depth = 0;
-    for (let i = start; i < text.length; i++) {
-      if (text[i] === "(") depth++;
-      else if (text[i] === ")" && --depth === 0) {
-        const value = text.slice(start + 1, i).trim();
-        return value ? { value, end: i + 1 } : undefined;
-      }
+function readParenthesized(text: string, start: number): { value: string; end: number } | undefined {
+  if (text[start] !== "(") return undefined;
+  let depth = 0;
+  for (let i = start; i < text.length; i++) {
+    if (text[i] === "(") depth++;
+    else if (text[i] === ")" && --depth === 0) {
+      const value = text.slice(start + 1, i).trim();
+      return value ? { value, end: i + 1 } : undefined;
     }
-    return undefined;
   }
+  return undefined;
+}
+
+export function rewriteLogSubscriptBase(ascii: string): string {
   let result = ascii;
   // Work inside-out so nested explicit-base logarithms remain compositional.
   const matches = Array.from(ascii.matchAll(/\blog\s*_\s*/g)).reverse();
@@ -384,12 +385,12 @@ export function rewriteLogSubscriptBase(ascii: string): string {
     const baseStart = start + match[0].length;
     const atom = /^[A-Za-z0-9.+\-*/^]+/.exec(result.slice(baseStart));
     const base = result[baseStart] === "("
-      ? group(result, baseStart)
+      ? readParenthesized(result, baseStart)
       : atom ? { value: atom[0], end: baseStart + atom[0].length } : undefined;
     if (!base) continue;
     let argStart = base.end;
     while (/\s/.test(result[argStart] ?? "")) argStart++;
-    const arg = group(result, argStart);
+    const arg = readParenthesized(result, argStart);
     if (!arg) continue;
     result = result.slice(0, start) + "log(" + arg.value + "," + base.value + ")" + result.slice(arg.end);
   }
@@ -413,13 +414,20 @@ function rewritePositiveFunctionPowers(ascii: string): string {
   // función; se explicita como (sin(x))^2. Se limita a exponentes enteros
   // positivos para no interferir con sin^-1, que rewriteCommonInverses
   // maneja como función inversa.
-  return ascii.replace(
-    /\b(sin|cos|tan|sec|csc|cot|sinh|cosh|tanh)\s*\^\s*(\d+)\s*(\([^()]+\)|[A-Za-z][A-Za-z0-9_]*)/g,
-    (_m, fn, exponent, arg) => {
-      const body = String(arg).startsWith("(") ? String(arg).slice(1, -1) : String(arg);
-      return `(${fn}(${body}))^${exponent}`;
-    },
-  );
+  const powers = /\b(sin|cos|tan|sec|csc|cot|sinh|cosh|tanh)\s*\^\s*(\d+)\s*(\(|[A-Za-z][A-Za-z0-9_]*)/g;
+  let result = ascii;
+  // Desde dentro hacia fuera para preservar los argumentos anidados.
+  for (const match of Array.from(ascii.matchAll(powers)).reverse()) {
+    const start = match.index!;
+    const [, fn, exponent, argPrefix] = match;
+    const end = start + match[0].length;
+    const arg = argPrefix === "("
+      ? readParenthesized(result, end - 1)
+      : { value: argPrefix, end };
+    if (!arg) continue;
+    result = result.slice(0, start) + `(${fn}(${arg.value}))^${exponent}` + result.slice(arg.end);
+  }
+  return result;
 }
 
 
@@ -582,6 +590,59 @@ function normalizeLocalizedLatexAliases(input: string): string {
   return out;
 }
 
+// TR324 EV-H/HI: preserve an explicitly named, complete hyperbolic call
+// before MathLive splits the operator into independent variables. This is
+// source-aware, not a new ASCII-letter collapse; ordinary products retain
+// their existing meaning. Scan balanced arguments instead of greedily
+// swallowing a subsequent expression.
+const EXPLICIT_HYPERBOLIC_NAMES: Readonly<Record<string, string>> = {
+  csch: "csch", sech: "sech", coth: "coth",
+  asinh: "asinh", acosh: "acosh", atanh: "atanh",
+  acsch: "acsch", asech: "asech", acoth: "acoth",
+  arsinh: "asinh", arcosh: "acosh", artanh: "atanh",
+  arcsch: "acsch", arsech: "asech", arcoth: "acoth",
+};
+
+function explicitHyperbolicCall(latex: string): { name: string; argument: string } | null {
+  const input = latex.trim();
+  const prefix = /^\\(?:operatorname|mathrm)\{([a-z]+)\}\s*(\\left\s*)?\(/.exec(input);
+  if (!prefix || !Object.prototype.hasOwnProperty.call(EXPLICIT_HYPERBOLIC_NAMES, prefix[1])) {
+    return null;
+  }
+  const start = prefix[0].length;
+  let depth = 1;
+  for (let pos = start; pos < input.length; pos++) {
+    if (input[pos] === "(") depth++;
+    if (input[pos] === ")" && --depth === 0) {
+      if (input.slice(pos + 1).trim()) return null;
+      let argument = input.slice(start, pos).trim();
+      if (prefix[2]) {
+        if (!/\\right\s*$/.test(argument)) return null;
+        argument = argument.replace(/\\right\s*$/, "").trim();
+      } else if (/\\right\s*$/.test(argument)) {
+        return null;
+      }
+      if (!argument) return null;
+      return { name: EXPLICIT_HYPERBOLIC_NAMES[prefix[1]], argument };
+    }
+  }
+  return null;
+}
+
+// Preserve explicitly separated single-letter factors when their concatenation
+// would be a reserved hyperbolic name. A complete unspaced named call follows
+// the existing function route; do not collapse user-supplied products.
+function separatedHyperbolicProduct(latex: string): { factors: string[]; argument: string } | null {
+  const input = latex.trim();
+  const prefix = /^([a-z](?:\s+[a-z])+)\s*\(/.exec(input);
+  if (!prefix) return null;
+  const factors = prefix[1].trim().split(/\s+/);
+  if (!Object.prototype.hasOwnProperty.call(EXPLICIT_HYPERBOLIC_NAMES, factors.join(""))) return null;
+  const argument = readParenthesized(input, prefix[0].length - 1);
+  if (!argument || argument.end !== input.length) return null;
+  return { factors, argument: argument.value };
+}
+
 export function latexToBackendSyntax(latex: string): string {
   // Reject TeX output commands before the ASCII converter erases the macro
   // and misrepresents its arguments as an ordinary mathematical product.
@@ -631,6 +692,16 @@ export function latexToBackendSyntax(latex: string): string {
   if (arctgScalar) return "atan("+arctgScalar[1]+")";
   validateExponentSource(latex);
   if (latex.trim() === "") return "";
+
+  const separated = separatedHyperbolicProduct(latex);
+  if (separated) {
+    return separated.factors.join("*") + "*(" + latexToBackendSyntax(separated.argument) + ")";
+  }
+
+  const hyperbolic = explicitHyperbolicCall(latex);
+  if (hyperbolic) {
+    return hyperbolic.name + "(" + latexToBackendSyntax(hyperbolic.argument) + ")";
+  }
 
   // Preserve bare numeric P for the backend's explicitly declared permutation alias.
   // Do not reserve P globally or rewrite a complete local function definition.

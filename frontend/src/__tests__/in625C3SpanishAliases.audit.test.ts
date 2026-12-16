@@ -52,3 +52,44 @@ describe("IN625 Parte C / C3 Alias en español y otros nombres — UI → backen
     for(const s of ["pi","PI","Pi","\\pi","π"]) expect(out(s).length).toBeGreaterThan(0);
   });
 });
+
+
+describe("TR324 frozen hyperbolic operator names retain function identity", () => {
+  const aliases = [
+    ["arsinh", "asinh"], ["arcosh", "acosh"], ["artanh", "atanh"],
+    ["arcsch", "acsch"], ["arsech", "asech"], ["arcoth", "acoth"],
+    ["csch", "csch"], ["sech", "sech"], ["coth", "coth"],
+  ] as const;
+
+  for (const [alias, canonical] of aliases) {
+    it("preserves explicit " + alias + " with balanced argument", () => {
+      for (const wrapper of ["operatorname", "mathrm"]) {
+        const head = "\\" + wrapper + "{" + alias + "}";
+        expect(c(head + "(1)")).toBe(canonical + "(1)");
+        expect(c(head + "\\left(\\frac{1}{2}\\right)"))
+          .toBe(canonical + "(" + c("\\frac{1}{2}") + ")");
+      }
+    });
+  }
+
+  it("does not swallow a trailing parenthesized expression as an argument", () => {
+    const separate = c("\\operatorname{arcosh}(2)+(3)");
+    expect(separate).not.toBe("acosh(2)+(3))");
+    expect(separate).not.toBe("acosh(2+3)");
+  });
+
+  it("preserves nested explicitly named calls", () => {
+    expect(c("\\operatorname{arcosh}\\left(\\operatorname{arsech}(1)\\right)"))
+      .toBe("acosh(asech(1))");
+  });
+
+  it("never treats a spelled product or unknown name as a new function", () => {
+    expect(c("a r c o s h (2)")).not.toBe("acosh(2)");
+    expect(c("s e c h (2)")).not.toBe("sech(2)");
+    expect(c("s e c h (2)")).toBe("s*e*c*h*(2)");
+    expect(c("a r c o s h (2)")).toBe("a*r*c*o*s*h*(2)");
+    expect(c("\\operatorname{sech}(2)")).toBe("sech(2)");
+    expect(c("sech(2)")).toBe("sech(2)");
+    expect(c("\\operatorname{arcoshx}(2)")).not.toBe("acosh(2)");
+  });
+});

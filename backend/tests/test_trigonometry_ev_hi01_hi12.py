@@ -126,3 +126,19 @@ def test_inverse_hyperbolic_exact_forms(case_id, expression, expected):
         lambda node: exact_forms[(node.func, node.args)],
     )
     assert sp.simplify(normalized - expected) == 0, (expression, payload)
+    # The prior oracle proves equivalence, not exact displayed form.
+    assert got == expected, (expression, payload)
+    assert payload['result_latex'] == sp.latex(expected).replace(r'\log', r'\ln'), payload
+
+@pytest.mark.parametrize("function,q", [
+    (sp.asinh, -3), (sp.asinh, 0), (sp.asinh, 3), (sp.acosh, 1), (sp.acosh, 3),
+    (sp.atanh, sp.Rational(-1, 3)), (sp.atanh, sp.Rational(1, 3)),
+    (sp.acsch, -3), (sp.acsch, 3), (sp.asech, sp.Rational(1, 3)),
+    (sp.asech, 1), (sp.acoth, -3), (sp.acoth, 3),
+])
+def test_inverse_hyperbolic_display_real_domain_generalizes(function, q):
+    from app.services.hyperbolic_presentation import _exact_real_hyperbolic_display
+    original = function(sp.Rational(q), evaluate=False)
+    got = _exact_real_hyperbolic_display(original)
+    assert not got.has(sp.asinh, sp.acosh, sp.atanh, sp.acsch, sp.asech, sp.acoth)
+    assert abs(complex((original - got).evalf())) < 1e-12
