@@ -42,11 +42,17 @@ const cases = [
 
 // Exact source forms for the existing numeric checks. No approximation-only
 // acceptance for rows whose frozen source specifies an exact result.
-const exactForms: Record<string, string> = {
-  "EV-H-04": "3/4", "EV-H-05": "5/4", "EV-H-06": "3/5",
-  "EV-H-07": "4/3", "EV-H-08": "4/5", "EV-H-09": "5/3",
-  "EV-HI-04": "ln(1+sqrt(2))", "EV-HI-05": "ln(2+sqrt(3))", "EV-HI-06": "ln(3)/2",
-  "EV-HI-07": "ln(1+sqrt(2))", "EV-HI-08": "ln(2+sqrt(3))", "EV-HI-09": "ln(3)/2",
+// The two terms of the exact sum may appear in either commutative order.
+// Do not normalize subtraction, signs, radicands, decimals or functions.
+const exactForms: Readonly<Record<string, readonly string[]>> = {
+  "EV-H-04": ["3/4"], "EV-H-05": ["5/4"], "EV-H-06": ["3/5"],
+  "EV-H-07": ["4/3"], "EV-H-08": ["4/5"], "EV-H-09": ["5/3"],
+  "EV-HI-04": ["ln(1+sqrt(2))", "ln(sqrt(2)+1)"],
+  "EV-HI-05": ["ln(2+sqrt(3))", "ln(sqrt(3)+2)"],
+  "EV-HI-06": ["ln(3)/2"],
+  "EV-HI-07": ["ln(1+sqrt(2))", "ln(sqrt(2)+1)"],
+  "EV-HI-08": ["ln(2+sqrt(3))", "ln(sqrt(3)+2)"],
+  "EV-HI-09": ["ln(3)/2"],
 };
 
 for (const [id, documented, oracle] of cases) {
@@ -89,7 +95,7 @@ for (const [id, documented, oracle] of cases) {
         : typeof result.result_approx === "number" && Math.abs(result.result_approx - oracle.value) <= oracle.tolerance);
     const exactFormMatched = !(id in exactForms) ||
       (typeof result.result_text === "string" &&
-       result.result_text.replace(/\s+/g, "") === exactForms[id]);
+       exactForms[id].includes(result.result_text.replace(/\s+/g, "")));
     const matched = numericMatched && exactFormMatched;
     const receipt = {
       schema: "sci-literal-ui-observation-v1", authority: "REVIEW_ONLY",
