@@ -38,6 +38,7 @@ class LimitResult:
     dne: bool = False
     left_value: sympy.Expr = None
     right_value: sympy.Expr = None
+    oscillatory: bool = False
 
 
 @dataclass
@@ -84,6 +85,19 @@ def compute_limit(expression: str, variable: str, point: str, direction: str) ->
     # SymPy's acot approaches zero from below at negative infinity.
     if point_expr == -sympy.oo and input_expr == sympy.acot(var_symbol):
         return LimitResult(input_expr, sympy.pi)
+
+    # A continuous real rational phase tending to +/- infinity traverses
+    # infinitely many periods of sin/cos. Its image has distinct subsequential
+    # limits; equal accumulation ranges on both sides are not equal limits.
+    # Restrict this proof to direct sin/cos of a rational function of x:
+    # do not infer DNE from arbitrary interval approximations.
+    if input_expr.func in (sympy.sin, sympy.cos):
+        phase = input_expr.args[0]
+        if phase.free_symbols == {var_symbol} and phase.is_rational_function(var_symbol):
+            sides = ("-", "+") if direction == "both" and point_expr not in (sympy.oo, -sympy.oo) else (_DIRECTION_MAP[direction],)
+            phase_limits = [sympy.limit(phase, var_symbol, point_expr, dir=side) for side in sides]
+            if any(v in (sympy.oo, -sympy.oo) for v in phase_limits):
+                return LimitResult(input_expr, sympy.nan, dne=True, oscillatory=True)
 
     try:
         value = sympy.limit(input_expr, var_symbol, point_expr, dir=_DIRECTION_MAP[direction])
