@@ -1,3 +1,13 @@
+## SCI 2026-12-16 UTC - #95: sucesor db4a8b4f publicado; S19 fragmentado interrumpido por apagado de runners; #105 sin recibo terminal
+
+M1-M6/SAC/STEM-08. Rama bilateral qa/syntax-audit-in625-a1; Plus HEAD 3b6aa0d25c4f62ed13dc2ef6840f1f16fda80f04 (tecnico fe90cd2729a09fabfe7a2d5a22223902b20cd496), Lite HEAD 37815b8bcaa749c6d7a11463ed654e8b770b0b90 (tecnico fcbab6e41ce916ab710ab367ff05b7b2c64c0917). SCI v1.3 operativo; SCI v2.2 adjunto leido y NO activado (candidato sujeto a STEM §10 y decision del propietario). Global OPEN; PASS neto 0; sin dispatch manual, Render ni produccion.
+
+**Publicacion del sucesor ya trabajado:** `db4a8b4f` (padre `6a70da86`, dos archivos de prueba) se publico por CAS como `bfd39fdd69ed45e5578fc291d4de0e27a7dfcb1e` en la rama de PR #95 (`sci/tr324-hyperbolic-native-ui-20261212`). Verificacion local del archivo backend modificado: 9 passed. La mitad Playwright no se ejecuto. Campana de PR #95 iniciada sobre `bfd39fdd`; S19 run 49728441088 en curso. No hay PASS ni adjudicacion; no reutilizar checks previos.
+
+**S19 fragmentado - insuficiencia medida:** en run 49700313850 (push `9adbcc7e`) y run 49701029051 (PR #105, head `fddc03cd`, attempt 1), cuatro de diez shards (0,1,2,5) terminaron con `runner has received a shutdown signal` / `operation was canceled` a los ~40-130 min; el job de merge quedo skipped. Los logs muestran apagado del runner, no supervivientes ni umbral. No se bajo umbral, no se reutilizo el recibo focalizado y no se declaro PASS. Repetir la corrida completa tiene baja probabilidad si la eviccion es independiente por shard; una particion mas fina exige experimento y validacion del contrato de merge (10 shards, union exacta, attempt 1).
+
+**Clasificacion y siguiente accion:** WAIT/DIAGNOSE. Adjudicar la campana de #95 al terminar; si S19 es terminal, CAS-integrar #95. Si reaparece la eviccion, validar una particion mas fina en rama workflow-only (scope focused) antes de tocar #95/#101. S25, SG28-DIST-01..08 y EV-D-01 siguen BLOCKED.
+
 ## SCI 2026-12-16 UTC - S19 #95/#101 cancelados en el techo de 340 min; auditoría Plus no bloqueante; correctivo db4a8b4f recuperado; LER/TR324 REVIEW (2026-12-16T01:55Z)
 
 M1-M6/SAC/STEM-08. Rama bilateral qa/syntax-audit-in625-a1; Plus HEAD b6b1fd5de7bf571303114311f40e8abd52aed9a6 (técnico c7ecfdad), Lite HEAD cbaf82e9e6be027f0dbc22a6bb3568f4505aeb1a (técnico b91d7c8f). SCI v1.3 operativo; v2.1/v2.2 candidatos sujetos a §10. Global OPEN; PASS científico neto 0; sin cambios de main/producción, pagos, Render ni dispatch manual.

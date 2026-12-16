@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": 723,
+  "revision": 724,
   "repository": "c2melendez/precision-lab-plus",
   "canonical_branch": "qa/syntax-audit-in625-a1",
   "technical_baseline_sha": "fe90cd2729a09fabfe7a2d5a22223902b20cd496",
@@ -33,8 +33,8 @@
   },
   "next_action": {
     "id": "S19-BACKEND-SHARDED-RECEIPT-INTEGRATION",
-    "status": "IN_PROGRESS",
-    "action": "S19 backend fragmentado verificado en canonica: PR #104 fusionado en 9adbcc7e (workflow sha256 15e341f0...a779f8). Run 49697484689/attempt 1: 10 shards + merge SUCCESS, checkout 6ab5b2c3, inventario 6302 identico en los 10 shards, 1970 mutantes focalizados, 1661 killed, 307 survived, 2 timeout, 4332 fuera de scope; artefacto canonico s19-plus-backend-mutmut verificado de forma independiente (hashes, cobertura, particion, terminalidad). DIAGNOSTIC: no es PASS. Correccion de procedencia: #101 era scope=full y sus 7769 corresponden a 90ef4499, no a la canonica (solve_service.py difiere en 386 lineas). Siguiente: integrar #101 y #95 sobre la canonica con CAS (nuevo head, attempt 1) para que hereden la topologia fragmentada y produzcan recibo S19 full terminal en su propio head; no reutilizar este recibo focalizado como evidencia full. db4a8b4f sigue sin aplicar (padre 6a70da86, dos tests); S25/SG28-DIST/EV-D-01 y global OPEN; net PASS 0; sin dispatch/Render."
+    "status": "WAIT",
+    "action": "PR #95 head bfd39fdd (sucesor db4a8b4f publicado por CAS sobre 6a70da86; backend 9 passed local, Playwright no ejecutado): campana en curso, S19 run 49728441088. S19 fragmentado de #105 (run 49701029051, head fddc03cd) no terminal: 4/10 shards apagados por shutdown del runner; run 49700313850 misma firma. Adjudicar #95 al terminar; no relanzar ni reutilizar el recibo focalizado. Si reaparece la eviccion, validar particion mas fina en rama workflow-only antes de integrar. S25/SG28-DIST/EV-D-01/global OPEN; net PASS 0."
   },
   "blockers": [
     {
@@ -77,7 +77,7 @@
     "qa/certification/GLOBAL_CERTIFICATION_DASHBOARD.md",
     "qa/certification/BATCH_80_01.md"
   ],
-  "updated_utc": "2026-12-16T02:18:51+00:00",
+  "updated_utc": "2026-12-16T05:44:32Z",
   "evidence": {
     "cumulative": {
       "gate": "cumulative",
