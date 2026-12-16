@@ -1,3 +1,23 @@
+## SCI 2026-12-16 UTC - #103 y #183 integrados con evidencia verificada; LER 540/540 observado; remediación semver; S19 en curso (2026-12-16T00:00:23Z)
+
+M1-M6/SAC/STEM-08. Rama bilateral qa/syntax-audit-in625-a1; Plus HEAD c7ecfdadc6b2a7a9bd5089101632f76f7534d812, Lite HEAD b91d7c8f10a4e5e6b69791c5678eaeb3081ebada. SCI v1.3 operativo; v2.1/v2.2 candidatos sujetos a §10. Global OPEN; sin cambios de main/producción, pagos, Render ni dispatch manual; PASS científico neto 0.
+
+**Plus #103 integrado:** PR103 mergeado 2026-12-15T23:31:50Z en c7ecfdad (parents a088f4ef + 9e02bfed). Evidencia re-descargada con credencial de git-credential: artifact 16942122807 SHA-256 2175e70759d29771c7425124056f9bd78b6b63a97a9156ad1781a4bb9f2629ce, run 49674654360 attempt 1, 170 tests, 0 fallos, 0 skip; MV153 153/153 REVIEW_TEST_OK (MV-D-14/15/16/17 y MV-G-03/04 con mapping_basis reviewed_native_group), certification_pass_count 0, 18 tests no mapeados de integridad/negativos. Gates push 7/7 success: CI 49674654363, cumulative 49674654432, MV153 49674654360, TR324 49674654303, H1d 49674654437, syntax 49674654359, runner 49674654439. Integración de mecanismo/oráculo, no PASS.
+
+**Plus TR324 en canónica:** artifact 16941909180 SHA-256 f116992e9d2cbbb83a358e1ecdce10941ee0dee3bf698c6467feac99d773be2e, run 49674654303 attempt 1: 324 REVIEW (241 REVIEW_TEST_OK, 70 contexto, 2 negative-capability, 10 sin mapa, 1 skip EV-D-01). Frente al registro previo 57a2ce92, CL-06/07/08/09 y GR-05/06/07 pasan de FAIL a TEST_OK observado; EV-D-01 sigue skipped y BLOCKED. Sin PASS.
+
+**Plus #95/#101 - WAIT:** S19 49628483695/job152844919054 y 49615411653/job152796433138 siguen in_progress attempt 1 (techo 340 min). No mover PR ni relanzar. Al terminar: verificar recibo; solo si el padre 6a70da86 y el alcance siguen vigentes, reconstruir el correctivo revisado de dos pruebas y CAS.
+
+**Lite #183 integrado y verificado:** PR183 mergeado 2026-12-15T23:31:59Z en 4eaa3ab8 (parents 4b71e790 + 05a087e6). Artifact 16943840509 SHA-256 4fab699e10841590bbe836f93834b90dc3447060d6945f07784949743650842e, run 49674677012 attempt 1: 114 observaciones únicas (38 IDs x 3 perfiles), 39/39 EV-M verificadas con la normalización del spec, 25 IDs legacy, 3 domainError, 0 errores; pins de fuente y rowSha256 válidos; authority REVIEW_ONLY. LER symbolic 49674677012 success; EV-M 49674677100/49674677107 success. Causalidad reproducida en unit: con motor base 4b71e790 la prueba nueva falla en detectRelationIntent; con 05a087e6 pasa 6/6.
+
+**Lite S25/advisory y remediación:** CI en 4eaa3ab8 falló solo en el hard gate npm audit por GHSA-rfgr-cjwv-66j6 (semver 6.3.1, publicado 2026-12-15T21:16:58Z), no por #183. Remediación b91d7c8f: override semver 6.3.2 (único cambio package.json/lock), audit 0, typecheck y build locales verdes; CI 49678452268 success con audit hard gate, typecheck, unitarias y build; dependency-gates 49678452185 success; cumulative 49678452470 success. El blocker S25 (informe histórico de shutdown) sigue BLOCKED; no se declara S25 cerrado.
+
+**Lite LER/TR324:** artifact LER 16943929956 SHA-256 d13ca6c81bad55976dfdbf00a5a466be2b7619fcbf8edca87883dca01b767c7d, run 49678452284 attempt 1: 540/540 REVIEW_TEST_OK, 540 REVIEW, PASS 0; la adjudicación propone REVIEW y declara ausentes contrato de aceptación revisado, evidencia literal/dominio/oráculo/canal y gates. TR324 16944354488 SHA-256 3de33a16b72cf2289610809a6f23945c5a85eecf44cd2930f4124a6e95ae085e, run 49678452298 attempt 1: 324/324 REVIEW_TEST_OK, 0 PASS (ID-I-09/ID-H-10 pasan de negative-capability a observación numérica; preservar REVIEW).
+
+**S19/S25/SG28/EV-D-01:** original 6387/6414 terminal, 23 cuarentena, residual 10/15/72/91; S25 y SG28/DIST OPEN; EV-D-01 BLOCKED. Pace b1f1ab0c MEASURE windows=[], PASS neto 0, revocaciones 0; denominador/ritmo/ahorro UNKNOWN.
+
+**Siguiente acción:** WAIT terminal S19 #95/#101 y verificar recibos; adjudicar TR324 Plus por ID y LER/EV-M solo con contrato de aceptación; verificar el cierre del scientific UI Lite 49678452416 (en curso al corte); no nuevo dispatch, campaña ni Render.
+
 ## SCI 2026-12-15 UTC — checkpoint bilateral: #102 integrado, #103/#183 verdes en revisión, S19 #95/#101 en curso (2026-12-15T22:41:45Z)
 
 M1–M6/SAC/STEM-08. Rama bilateral qa/syntax-audit-in625-a1; Plus HEAD 899a84897ba2275ece3f5e9f4001a4a09e0f9f13, Lite HEAD 8661e3015a3f53cbe703e26e3591586f4839b3a0. SCI v1.3 operativo; v2.1/v2.2 candidatos sujetos a §10. Global OPEN; sin cambios de main/producción, pagos, Render ni dispatch manual.

@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": 720,
+  "revision": 721,
   "repository": "c2melendez/precision-lab-plus",
   "canonical_branch": "qa/syntax-audit-in625-a1",
   "technical_baseline_sha": "fe90cd2729a09fabfe7a2d5a22223902b20cd496",
@@ -34,7 +34,7 @@
   "next_action": {
     "id": "SCI-AUDIT-MANDATE-V1-3-IMPLEMENTATION",
     "status": "IN_PROGRESS",
-    "action": "WAIT/RECOVER/REVIEW parallel: Plus #102 merged 899a8489 at 2026-12-15T21:24:22Z (authority receipt polarity guard), integrated mechanism, no new PASS. #95 6a70da86 S19 49628483695/job152844919054 still in_progress at 22:41Z; do not move PR or rerun; staged db4a8b4f no longer exists locally (bad object); if S19 terminal and correction still valid, recreate from the reviewed two-test diff (parent 6a70da86) and CAS only if parent and scope unchanged. #101 90ef4499 S19 49615411653/job152796433138 still in_progress; recover terminal, review threshold/scope before CAS. Green candidates NOT integrated: Plus #103 9e02bfed base 899a8489, 10/10 workflows success, MV153 5 IDs REVIEW_TEST_OK and 153 REVIEW, artifact 16935058952 not re-downloaded (API 401), REVIEW; Lite #183 05a087e6 base 8661e301, 16/16 success, LER EV-M 18/39 to 39/39 per author, receipts 16929688208/16932005240/16932720703 not re-downloaded (401), REVIEW. Adjudicate both with artifact verification when an API credential is available; do not integrate unverified. #86 CL/GR and raw API EV-D-01 remain independent/BLOCKED. Lite LER 540 REVIEW/25 UI IDs/75 receipts, TR324 324 REVIEW, no broad reruns. S19 original 6387/6414 terminal, 23 quarantine, residual 10/15/72/91; S25/SG28-DIST OPEN. Pace b1f1ab0c MEASURE windows=[], net PASS 0, revocations 0; denominator/rate/savings UNKNOWN. No new dispatch/campaign/Render. Continue independent eligible work."
+    "action": "INTEGRATED+WAIT: #103 merged c7ecfdad and independently verified (MV153 artifact 16942122807, 153/153 REVIEW_TEST_OK, 0 PASS, 18 unmapped; push gates 7/7 success; TR324 artifact 16941909180, 324 REVIEW, 241 TEST_OK, EV-D-01 skipped). #183 merged 4eaa3ab8 and semver remediation b91d7c8f recorded in Lite (39/39 EV-M; LER 540/540 TEST_OK; CI 49678452268 success). WAIT #95 S19 49628483695/job152844919054 and #101 S19 49615411653/job152796433138 (attempt 1, 340-min ceiling); do not move/rerun; on terminal verify receipt and recreate the reviewed two-test correction only if parent 6a70da86 and scope are unchanged, then CAS. S19 original residual 10/15/72/91; S25/SG28 OPEN; EV-D-01 BLOCKED; global OPEN; no new PASS/dispatch/campaign/Render. Pace b1f1ab0c MEASURE windows=[], net PASS 0; denominator/rate/savings UNKNOWN. Continue independent eligible work."
   },
   "blockers": [
     {
@@ -77,7 +77,7 @@
     "qa/certification/GLOBAL_CERTIFICATION_DASHBOARD.md",
     "qa/certification/BATCH_80_01.md"
   ],
-  "updated_utc": "2026-12-15T22:41:45Z",
+  "updated_utc": "2026-12-16T00:00:48Z",
   "evidence": {
     "cumulative": {
       "gate": "cumulative",
@@ -6102,5 +6102,5 @@
       }
     }
   },
-  "reconciled_head_sha": "899a84897ba2275ece3f5e9f4001a4a09e0f9f13"
+  "reconciled_head_sha": "c7ecfdadc6b2a7a9bd5089101632f76f7534d812"
 }
