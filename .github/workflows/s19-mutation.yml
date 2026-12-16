@@ -199,15 +199,22 @@ jobs:
     needs: [validate-request, change-scope]
     if: (needs.change-scope.outputs.scope == 'focused' && github.event_name == 'pull_request') || (needs.change-scope.outputs.scope == 'full' && (github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch' || inputs.run_backend))
     runs-on: ubuntu-latest
-    # The 2026-11-12 run reached the 40-minute hard limit at 2,970/5,049 mutants
-    # without producing reports. Extend only the execution ceiling; keep scope,
-    # tool pin, mutation set and all acceptance thresholds unchanged.
+    # The 2026-12-16 focused run (#101 job 152796433138) reached 4614/7769
+    # mutants in 339 minutes (13.6/min), projecting ~571 minutes for the full
+    # focused scope, beyond the 360-minute platform ceiling. Partition the same
+    # scope by the last digit of the mutant index into ten shards; keep scope,
+    # pins, tests, mutation set and all acceptance thresholds unchanged.
     timeout-minutes: 340
+    strategy:
+      fail-fast: false
+      matrix:
+        digit: ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9']
     defaults:
       run:
         working-directory: backend
     env:
       CORS_ORIGINS: http://localhost:5173
+      SHARD: ${{ matrix.digit }}
       FOCUSED_MUTATION_SELECTORS: |-
         app.services.solve_service.x__absolute_value_cases_result__mutmut_*
         app.services.solve_service.x__radical_cases_result__mutmut_*
@@ -241,6 +248,26 @@ jobs:
         run: pip install -r requirements.txt -r requirements-qa.txt mutmut==3.8.0
       - name: Verify mutation-specific backend tests
         run: pytest -q --disable-warnings tests/test_parsing.py tests/test_evaluate.py tests/test_solve.py tests/test_exhaustive_module13_security.py
+      - name: Compute shard selectors
+        env:
+          SCOPE: ${{ needs.change-scope.outputs.scope }}
+        run: |
+          python - <<'PYCODE'
+          import os
+          from pathlib import Path
+
+          scope = os.environ["SCOPE"]
+          digit = os.environ["SHARD"]
+          key = {"focused": "FOCUSED_MUTATION_SELECTORS", "full": "FULL_MUTATION_SELECTORS"}[scope]
+          base = [line for line in os.environ[key].splitlines() if line]
+          assert base and len(base) == len(set(base))
+          shard = [pattern + digit for pattern in base]
+          assert len(shard) == len(set(shard))
+          with Path(os.environ["GITHUB_ENV"]).open("a", encoding="utf-8") as stream:
+              stream.write("BASE_SELECTORS<<__SCI_EOF__\n" + "\n".join(base) + "\n__SCI_EOF__\n")
+              stream.write("SHARD_SELECTORS<<__SCI_EOF__\n" + "\n".join(shard) + "\n__SCI_EOF__\n")
+          print(f"Shard {digit} scope {scope}: {len(shard)} selectors")
+          PYCODE
       - name: Record diagnostic backend start identity
         continue-on-error: true
         env:
@@ -257,9 +284,10 @@ jobs:
           env = os.environ
           checkout = check_output(["git", "rev-parse", "HEAD"], text=True).strip()
           scope = env["SCOPE"]
-          selector_key = {"focused": "FOCUSED_MUTATION_SELECTORS", "full": "FULL_MUTATION_SELECTORS"}[scope]
-          selectors = env[selector_key].splitlines()
-          assert selectors and len(selectors) == len(set(selectors))
+          base = env["BASE_SELECTORS"].splitlines()
+          selectors = env["SHARD_SELECTORS"].splitlines()
+          assert base and len(base) == len(set(base))
+          assert selectors == [pattern + env["SHARD"] for pattern in base]
           record = {
               "schema": "s19-backend-execution-start-v1",
               "authority": "DIAGNOSTIC_START_ONLY",
@@ -272,6 +300,8 @@ jobs:
               "attempt": int(env["GITHUB_RUN_ATTEMPT"]),
               "job": env["GITHUB_JOB"],
               "scope": scope,
+              "shard": env["SHARD"],
+              "base_selectors": base,
               "mutation_selectors": selectors,
               "tool": {"mutmut": version("mutmut")},
               "inputs_sha256": {
@@ -279,7 +309,7 @@ jobs:
                   for name in ("requirements.txt", "requirements-qa.txt")
               },
           }
-          path = Path(env["RUNNER_TEMP"]) / "s19-backend-start.json"
+          path = Path(env["RUNNER_TEMP"]) / f"s19-backend-start-{env['SHARD']}.json"
           with path.open("w", encoding="utf-8") as stream:
               json.dump(record, stream, sort_keys=True, indent=2)
               print(file=stream)
@@ -289,8 +319,8 @@ jobs:
         continue-on-error: true
         uses: actions/upload-artifact@v4
         with:
-          name: s19-plus-backend-start
-          path: ${{ runner.temp }}/s19-backend-start.json
+          name: s19-plus-backend-start-${{ matrix.digit }}
+          path: ${{ runner.temp }}/s19-backend-start-${{ matrix.digit }}.json
           if-no-files-found: error
       - name: Run mutation baseline on critical backend surfaces
         env:
@@ -298,11 +328,7 @@ jobs:
         run: |
           mkdir -p ../reports/s19
           set +e
-          if [ "$SCOPE" = "focused" ]; then
-            mapfile -t selectors <<< "$FOCUSED_MUTATION_SELECTORS"
-          else
-            mapfile -t selectors <<< "$FULL_MUTATION_SELECTORS"
-          fi
+          mapfile -t selectors <<< "$SHARD_SELECTORS"
           mutmut run "${selectors[@]}"
           rc=$?
           mutmut results > ../reports/s19/mutmut-results.txt 2>&1
@@ -314,7 +340,7 @@ jobs:
             done < <(mutmut results | awk -v wanted="$status" '$2 == wanted { sub(/:$/, "", $1); print $1 }')
           done
           echo "$rc" > ../reports/s19/mutmut-exit-code.txt
-          echo "S19 mutation scope: $SCOPE"
+          echo "S19 mutation scope: $SCOPE shard $SHARD"
           exit "$rc"
       - name: Export complete native mutation observations
         run: |
@@ -329,7 +355,9 @@ jobs:
           import re
 
           reports = Path("../reports/s19")
-          start = json.loads((Path(os.environ["RUNNER_TEMP"]) / "s19-backend-start.json").read_text())
+          start_path = Path(os.environ["RUNNER_TEMP"]) / f"s19-backend-start-{os.environ['SHARD']}.json"
+          start = json.loads(start_path.read_text())
+          assert start["shard"] == os.environ["SHARD"]
           assert (start["run"], start["attempt"], start["job"]) == (
               int(os.environ["GITHUB_RUN_ID"]), int(os.environ["GITHUB_RUN_ATTEMPT"]), os.environ["GITHUB_JOB"]
           )
@@ -371,6 +399,178 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: s19-plus-backend-mutmut
+          name: s19-plus-backend-mutmut-shard-${{ matrix.digit }}
           path: reports/s19
           if-no-files-found: warn
+
+  plus-backend-mutmut-merge:
+    needs: plus-backend-mutmut
+    if: needs.plus-backend-mutmut.result == 'success'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download shard observations
+        uses: actions/download-artifact@v4
+        with:
+          pattern: s19-plus-backend-mutmut-shard-*
+          path: shards
+      - name: Merge shard observations
+        run: |
+          python - <<'PYCODE'
+          import json
+          import re
+          from collections import Counter
+          from fnmatch import fnmatchcase
+          from hashlib import sha256
+          from pathlib import Path
+          SCHEMA = "s19-backend-mutation-observation-v1"
+          STATUS_RE = re.compile(r"\s*(\S+): ([a-z]+(?: [a-z]+)*)\s*")
+          DIGITS = "0123456789"
+          def read_results(path: Path) -> dict[str, str]:
+              rows: dict[str, str] = {}
+              for line in path.read_text(encoding="utf-8").splitlines():
+                  match = STATUS_RE.fullmatch(line)
+                  assert match, f"Invalid mutation result: {line!r}"
+                  name, status = match.groups()
+                  assert name not in rows, f"Duplicate mutation identity: {name}"
+                  rows[name] = status
+              return rows
+          def merge(shards_root: Path, out: Path) -> dict:
+              dirs = sorted(
+                  p for p in shards_root.iterdir()
+                  if p.is_dir() and p.name.startswith("s19-plus-backend-mutmut-shard-")
+              )
+              assert len(dirs) == 10, f"Expected 10 shard directories, found {len(dirs)}: {[d.name for d in dirs]}"
+              shards = []
+              for directory in dirs:
+                  digit = directory.name.rsplit("-", 1)[1]
+                  assert len(digit) == 1 and digit in DIGITS, f"Invalid shard digit: {directory.name}"
+                  observation = json.loads((directory / "mutation-observation.json").read_text(encoding="utf-8"))
+                  assert observation["schema"] == SCHEMA, observation["schema"]
+                  assert observation["authority"] == "DIAGNOSTIC_JOB_RESULT_ONLY", observation["authority"]
+                  start = observation["execution"]
+                  assert str(start["shard"]) == digit, (start["shard"], digit)
+                  base = list(start["base_selectors"])
+                  assert base and len(base) == len(set(base)), base
+                  expected = [pattern + digit for pattern in base]
+                  assert list(start["mutation_selectors"]) == expected, (start["mutation_selectors"], expected)
+                  raw = (directory / "mutmut-results-all.txt").read_bytes()
+                  assert observation["results_sha256"] == sha256(raw).hexdigest(), digit
+                  inventory = read_results(directory / "mutmut-results-all.txt")
+                  assert inventory, f"Empty mutation inventory in shard {digit}"
+                  assert observation["inventory_count"] == len(inventory), digit
+                  assert observation["inventory_sha256"] == sha256(
+                      ("\n".join(sorted(inventory)) + "\n").encode()
+                  ).hexdigest(), digit
+                  compact = read_results(directory / "mutmut-results.txt")
+                  assert compact == {name: status for name, status in inventory.items() if status != "killed"}, digit
+                  assert "killed" not in compact.values(), digit
+                  code = int((directory / "mutmut-exit-code.txt").read_text(encoding="utf-8").strip())
+                  assert observation["mutmut_exit_code"] == code, (digit, observation["mutmut_exit_code"], code)
+                  shards.append({
+                      "digit": digit,
+                      "dir": directory,
+                      "start": start,
+                      "observation": observation,
+                      "inventory": inventory,
+                      "code": code,
+                  })
+              first = shards[0]["start"]
+              identity_keys = (
+                  "repository", "checkout_sha", "run", "attempt", "event", "workflow_sha",
+                  "scope", "tool", "inputs_sha256",
+              )
+              for shard in shards[1:]:
+                  for key in identity_keys:
+                      assert shard["start"][key] == first[key], (key, shard["start"][key], first[key])
+              base = list(first["base_selectors"])
+              for shard in shards:
+                  assert list(shard["start"]["base_selectors"]) == base, shard["digit"]
+              names = set(shards[0]["inventory"])
+              for shard in shards:
+                  assert set(shard["inventory"]) == names, f"Inventory mismatch in shard {shard['digit']}"
+                  assert shard["observation"]["inventory_sha256"] == shards[0]["observation"]["inventory_sha256"]
+              owners: dict[str, str] = {}
+              for shard in shards:
+                  selectors = list(shard["start"]["mutation_selectors"])
+                  selected = {
+                      name: status for name, status in shard["inventory"].items()
+                      if any(fnmatchcase(name, pattern) for pattern in selectors)
+                  }
+                  assert selected, f"Shard {shard['digit']} selected no mutants"
+                  assert Counter(selected.values()) == Counter(shard["observation"]["selected_counts"]), (
+                      shard["digit"], Counter(selected.values()), shard["observation"]["selected_counts"]
+                  )
+                  for name, status in selected.items():
+                      assert name not in owners, f"Mutant selected by more than one shard: {name}"
+                      assert status != "not checked", f"Shard {shard['digit']} did not check selected mutant: {name}"
+                      owners[name] = status
+              for shard in shards:
+                  selectors = list(shard["start"]["mutation_selectors"])
+                  for name, status in shard["inventory"].items():
+                      if not any(fnmatchcase(name, pattern) for pattern in selectors):
+                          assert status == "not checked", f"Non-selected mutant has status in shard {shard['digit']}: {name} {status}"
+              base_selected = {
+                  name for name in names if any(fnmatchcase(name, pattern) for pattern in base)
+              }
+              assert base_selected == set(owners), (
+                  f"Coverage mismatch: {len(base_selected - set(owners))} base-selected mutants unowned, "
+                  f"{len(set(owners) - base_selected)} owned mutants outside the base selection"
+              )
+              assert base_selected, "Base selectors match no mutants"
+              combined = {name: owners.get(name, "not checked") for name in names}
+              selected_counts = Counter(owners.values())
+              codes = {shard["digit"]: shard["code"] for shard in shards}
+              out.mkdir(parents=True, exist_ok=True)
+              all_lines = "\n".join(f"    {name}: {combined[name]}" for name in sorted(combined)) + "\n"
+              (out / "mutmut-results-all.txt").write_text(all_lines, encoding="utf-8", newline="\n")
+              nonkilled_lines = "\n".join(
+                  f"    {name}: {status}" for name, status in sorted(combined.items()) if status != "killed"
+              ) + "\n"
+              (out / "mutmut-results.txt").write_text(nonkilled_lines, encoding="utf-8", newline="\n")
+              for status, filename in (("survived", "mutmut-survived.txt"), ("timeout", "mutmut-timeout.txt")):
+                  parts = []
+                  for shard in shards:
+                      path = shard["dir"] / filename
+                      if path.exists():
+                          parts.append(f"# shard {shard['digit']}\n" + path.read_text(encoding="utf-8"))
+                  (out / filename).write_text("\n".join(parts), encoding="utf-8", newline="\n")
+              (out / "mutmut-exit-code.txt").write_text(str(0 if not any(codes.values()) else 1), encoding="utf-8", newline="\n")
+              execution = dict(first)
+              execution["mutation_selectors"] = base
+              execution.pop("shard", None)
+              execution["shards"] = [
+                  {
+                      "shard": shard["digit"],
+                      "job": shard["start"].get("job"),
+                      "mutation_selectors": shard["start"]["mutation_selectors"],
+                      "selected_counts": shard["observation"]["selected_counts"],
+                      "inventory_sha256": shard["observation"]["inventory_sha256"],
+                      "results_sha256": shard["observation"]["results_sha256"],
+                      "mutmut_exit_code": shard["code"],
+                  }
+                  for shard in shards
+              ]
+              result = {
+                  "schema": SCHEMA,
+                  "authority": "DIAGNOSTIC_JOB_RESULT_ONLY",
+                  "execution": execution,
+                  "inventory_sha256": shards[0]["observation"]["inventory_sha256"],
+                  "results_sha256": sha256(all_lines.encode()).hexdigest(),
+                  "inventory_count": len(names),
+                  "selected_counts": dict(selected_counts),
+                  "mutmut_exit_code": 0 if not any(codes.values()) else 1,
+                  "mutmut_exit_codes": codes,
+              }
+              (out / "mutation-observation.json").write_text(
+                  json.dumps(result, sort_keys=True, indent=2) + "\n", encoding="utf-8", newline="\n"
+              )
+              return result
+          result = merge(Path("shards"), Path("reports/s19"))
+          print(json.dumps(result["selected_counts"], sort_keys=True))
+          PYCODE
+      - name: Upload canonical backend mutation report
+        uses: actions/upload-artifact@v4
+        with:
+          name: s19-plus-backend-mutmut
+          path: reports/s19
+          if-no-files-found: error
