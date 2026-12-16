@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": 722,
+  "revision": 723,
   "repository": "c2melendez/precision-lab-plus",
   "canonical_branch": "qa/syntax-audit-in625-a1",
   "technical_baseline_sha": "fe90cd2729a09fabfe7a2d5a22223902b20cd496",
@@ -32,9 +32,9 @@
     }
   },
   "next_action": {
-    "id": "SCI-AUDIT-MANDATE-V1-3-IMPLEMENTATION",
+    "id": "S19-BACKEND-SHARDED-RECEIPT-INTEGRATION",
     "status": "IN_PROGRESS",
-    "action": "S19 #101 49615411653/job152796433138 and #95 49628483695/job152844919054 both cancelled at the 340-min ceiling (attempt 1; 4614/7769 in 339 min = 13.6/min; full run needs ~571 min > 360-min platform cap; no backend artifact). Correction plan: shard the same 15 focused selectors into 3 parallel jobs (~190 min each) with identical Python/mutmut pins, tests, selector union and thresholds, plus a merge job preserving the canonical s19-plus-backend-mutmut schema/identity; validate with a workflow-only PR (focused scope) before applying to #95/#101; no dispatch, no attempt>1. db4a8b4f recovered from remote (parent 6a70da86, two test files) but not applied. Plus frontend audit is continue-on-error and currently 14 moderate dev-only, so green CI is not audit evidence. #86 CL/GR and raw EV-D-01 remain BLOCKED. S25/SG28-DIST/global OPEN; net PASS 0; no rerun/Render. Continue independent work."
+    "action": "S19 backend fragmentado verificado en canonica: PR #104 fusionado en 9adbcc7e (workflow sha256 15e341f0...a779f8). Run 49697484689/attempt 1: 10 shards + merge SUCCESS, checkout 6ab5b2c3, inventario 6302 identico en los 10 shards, 1970 mutantes focalizados, 1661 killed, 307 survived, 2 timeout, 4332 fuera de scope; artefacto canonico s19-plus-backend-mutmut verificado de forma independiente (hashes, cobertura, particion, terminalidad). DIAGNOSTIC: no es PASS. Correccion de procedencia: #101 era scope=full y sus 7769 corresponden a 90ef4499, no a la canonica (solve_service.py difiere en 386 lineas). Siguiente: integrar #101 y #95 sobre la canonica con CAS (nuevo head, attempt 1) para que hereden la topologia fragmentada y produzcan recibo S19 full terminal en su propio head; no reutilizar este recibo focalizado como evidencia full. db4a8b4f sigue sin aplicar (padre 6a70da86, dos tests); S25/SG28-DIST/EV-D-01 y global OPEN; net PASS 0; sin dispatch/Render."
   },
   "blockers": [
     {
@@ -77,7 +77,7 @@
     "qa/certification/GLOBAL_CERTIFICATION_DASHBOARD.md",
     "qa/certification/BATCH_80_01.md"
   ],
-  "updated_utc": "2026-12-16T01:55:00Z",
+  "updated_utc": "2026-12-16T02:18:51+00:00",
   "evidence": {
     "cumulative": {
       "gate": "cumulative",
@@ -6102,5 +6102,146 @@
       }
     }
   },
-  "reconciled_head_sha": "c7ecfdadc6b2a7a9bd5089101632f76f7534d812"
+  "reconciled_head_sha": "9adbcc7e8bc389893c1df06e7327d5e7747da8fb",
+  "s19_sharded_104": {
+    "authority": "DIAGNOSTIC_JOB_RESULT_ONLY",
+    "status": "REVIEW",
+    "pr": 104,
+    "run_id": 49697484689,
+    "run_attempt": 1,
+    "event": "pull_request",
+    "checkout_sha": "6ab5b2c3944cd54c6bf125f8b44cd535942481a2",
+    "merge_parents": [
+      "f2145c9b52d584d07a5d62e7f40c35ad152fe331",
+      "83044438206e3a9f7c6b17172539558702a5915f"
+    ],
+    "merged_sha": "9adbcc7e8bc389893c1df06e7327d5e7747da8fb",
+    "workflow_sha256": "15e341f0ab2d7503f9c5947f5ca71abc4f49f37d66fba6fb1438d62d62a779f8",
+    "scope": "focused",
+    "inventory_count": 6302,
+    "inventory_sha256": "identical across the ten shard artifacts (verified)",
+    "selected_total": 1970,
+    "selected_counts": {
+      "killed": 1661,
+      "survived": 307,
+      "timeout": 2
+    },
+    "status_totals": {
+      "killed": 1661,
+      "not checked": 4332,
+      "survived": 307,
+      "timeout": 2
+    },
+    "unchecked_total": 4332,
+    "shards": [
+      {
+        "counts": {
+          "killed": 159,
+          "survived": 32
+        },
+        "job": "plus-backend-mutmut",
+        "results_sha256": "9765855904a64202fde8fb1f7f5de5e39ea86a573e31442df0549cc4364ac568",
+        "selected": 191,
+        "shard": "0"
+      },
+      {
+        "counts": {
+          "killed": 176,
+          "survived": 30
+        },
+        "job": "plus-backend-mutmut",
+        "results_sha256": "93a8495a75c3541486c1e6e0228de78ad6a2b86fef0ea60709dc637662827815",
+        "selected": 206,
+        "shard": "1"
+      },
+      {
+        "counts": {
+          "killed": 174,
+          "survived": 31
+        },
+        "job": "plus-backend-mutmut",
+        "results_sha256": "ec83aa76e8410f84547db142b96fe53a4f589ae7e4976a6edbd5a5486a05cd50",
+        "selected": 205,
+        "shard": "2"
+      },
+      {
+        "counts": {
+          "killed": 166,
+          "survived": 34
+        },
+        "job": "plus-backend-mutmut",
+        "results_sha256": "9a2456bfe12a3137206439963a178a3f065f832789384322923bad38600dd9e0",
+        "selected": 200,
+        "shard": "3"
+      },
+      {
+        "counts": {
+          "killed": 167,
+          "survived": 31
+        },
+        "job": "plus-backend-mutmut",
+        "results_sha256": "52034da16a9462e8b257c799cd4d20591ceb83e8e517a37e94b598c0a3b8d7eb",
+        "selected": 198,
+        "shard": "4"
+      },
+      {
+        "counts": {
+          "killed": 173,
+          "survived": 23,
+          "timeout": 1
+        },
+        "job": "plus-backend-mutmut",
+        "results_sha256": "298fd6a1f250db83351381513c2625a0b76fc3e3aa78d0c4c81293a31ee34f81",
+        "selected": 197,
+        "shard": "5"
+      },
+      {
+        "counts": {
+          "killed": 164,
+          "survived": 31
+        },
+        "job": "plus-backend-mutmut",
+        "results_sha256": "07f1869e7b481ed34e872192da324b45da54cf1cdfce09e7a0f38dca2105f46e",
+        "selected": 195,
+        "shard": "6"
+      },
+      {
+        "counts": {
+          "killed": 160,
+          "survived": 33,
+          "timeout": 1
+        },
+        "job": "plus-backend-mutmut",
+        "results_sha256": "4c8140a0d366171e3b1bae841d1d33aca4db8debbb102b52a3fe50a07f05ad20",
+        "selected": 194,
+        "shard": "7"
+      },
+      {
+        "counts": {
+          "killed": 163,
+          "survived": 30
+        },
+        "job": "plus-backend-mutmut",
+        "results_sha256": "e06fca011e1de928858fc23f2d91f498ba5198a0d35f0566d675175db135d1d0",
+        "selected": 193,
+        "shard": "8"
+      },
+      {
+        "counts": {
+          "killed": 159,
+          "survived": 32
+        },
+        "job": "plus-backend-mutmut",
+        "results_sha256": "67062966a7a5a9f5c0b29cf45b3936b2ec4945a9b30a030bdd7e37523adfaa1d",
+        "selected": 191,
+        "shard": "9"
+      }
+    ],
+    "residual": [
+      "DIAGNOSTIC_JOB_RESULT_ONLY: no PASS and no adjudication of survivorship",
+      "307 survivors remain REVIEW material",
+      "denominator is this checkout (6ab5b2c3944cd54c6bf125f8b44cd535942481a2); #101's 7769 was scope=full under a different head"
+    ],
+    "receipt_doc": "qa/certification/S19_BACKEND_SHARDED_RECEIPT_R291.md"
+  }
 }
