@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": 726,
+  "revision": 727,
   "repository": "c2melendez/precision-lab-plus",
   "canonical_branch": "qa/syntax-audit-in625-a1",
   "technical_baseline_sha": "fe90cd2729a09fabfe7a2d5a22223902b20cd496",
@@ -77,7 +77,7 @@
     "qa/certification/GLOBAL_CERTIFICATION_DASHBOARD.md",
     "qa/certification/BATCH_80_01.md"
   ],
-  "updated_utc": "2026-12-18T08:38:15Z",
+  "updated_utc": "2026-12-18T15:43:20Z",
   "evidence": {
     "cumulative": {
       "gate": "cumulative",
@@ -5713,6 +5713,51 @@
           "decision": "WAIT"
         }
       }
+    },
+    "stem05_receipt_persistence_20261218": {
+      "authority": "STEM_EXECUTOR_OBSERVATION_ONLY_NO_PASS_NO_REUSE",
+      "increment": "STEM-05 persistencia de recibo y guardia de intento",
+      "change": "record_runner_execution.py persiste intento, head, evento, artefactos con digest y caducidad, identidad revisada y revision de aceptacion; classify bloquea intento distinto de 1, inventario de artefactos incompleto y artefactos caducados o sin digest. No modifica next_action ni cierra bloqueos.",
+      "files": [
+        "scripts/certification/record_runner_execution.py",
+        "scripts/certification/test_record_runner_execution.py",
+        "scripts/certification/continuity.py",
+        "scripts/certification/test_continuity.py"
+      ],
+      "local_evidence": {
+        "lite": "172 passed, 108 subtests (Git bash en PATH)",
+        "plus": "142 passed, 78 subtests, 1 fallo de entorno en test_browser_tools (bash/POSIX en Windows)"
+      },
+      "provider_runs_previous_push": {
+        "certification_runner": {
+          "id": 50258321294,
+          "outcome": "success"
+        },
+        "h1d": {
+          "id": 50258321257,
+          "outcome": "success"
+        },
+        "ci": {
+          "id": 50258321388,
+          "outcome": "success"
+        },
+        "cumulative": {
+          "id": 50258321264,
+          "outcome": "success"
+        },
+        "in625_native": {
+          "id": 50258321425,
+          "outcome": "success"
+        }
+      },
+      "net_new_scientific_pass": 0,
+      "stem08": {
+        "decision": "MEASURE",
+        "windows": 0,
+        "sac": "MEASURE_AND_CONTINUE",
+        "continue_independent": true
+      },
+      "next_action": "Adjudicar recibos por celda y continuar STEM-04 sobre certification-runner.yml"
     }
   },
   "pending_tr324_v2": {

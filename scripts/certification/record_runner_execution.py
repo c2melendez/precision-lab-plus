@@ -16,6 +16,8 @@ import subprocess
 import sys
 from typing import Any
 
+from continuity import reuse_identity
+
 
 START = "<!-- certification-runner:latest:start -->"
 END = "<!-- certification-runner:latest:end -->"
@@ -53,16 +55,68 @@ def gh_gate_jobs(repo: str, run_id: str) -> tuple[list[dict[str, Any]], str | No
         return [], f"Could not retrieve gate jobs; review required: {detail[:500]}"
 
 
-def classify(record: dict[str, Any], jobs: list[dict[str, Any]]) -> str:
+def gh_run_metadata(repo: str, run_id: str) -> tuple[dict[str, Any], str | None]:
+    if not run_id:
+        return {}, None
+    try:
+        result = subprocess.run(
+            ["gh", "run", "view", run_id, "--repo", repo, "--json", "attempt,headSha,event,workflowName"],
+            check=True, capture_output=True, text=True,
+        )
+        payload = json.loads(result.stdout)
+        attempt = payload.get("attempt")
+        if type(attempt) is not int or attempt < 1:
+            return {}, "Invalid attempt in provider metadata"
+        return {"attempt": attempt, "head_sha": payload.get("headSha", ""),
+                "event": payload.get("event", ""), "workflow": payload.get("workflowName", "")}, None
+    except (subprocess.CalledProcessError, json.JSONDecodeError, OSError) as error:
+        detail = getattr(error, "stderr", None) or str(error)
+        return {}, f"Could not retrieve gate metadata; review required: {detail[:500]}"
+
+
+def gh_gate_artifacts(repo: str, run_id: str) -> tuple[list[dict[str, Any]], bool, str | None]:
+    if not run_id:
+        return [], True, None
+    try:
+        result = subprocess.run(
+            ["gh", "api", f"repos/{repo}/actions/runs/{run_id}/artifacts?per_page=100"],
+            check=True, capture_output=True, text=True,
+        )
+        payload = json.loads(result.stdout)
+        rows = payload.get("artifacts", [])
+        artifacts = [{"id": row.get("id"), "name": row.get("name", ""),
+                      "size_in_bytes": row.get("size_in_bytes", 0),
+                      "digest": row.get("digest", ""), "expired": row.get("expired")}
+                     for row in rows]
+        complete = payload.get("total_count", len(rows)) == len(rows)
+        return artifacts, complete, None
+    except (subprocess.CalledProcessError, json.JSONDecodeError, OSError) as error:
+        detail = getattr(error, "stderr", None) or str(error)
+        return [], False, f"Could not retrieve gate artifacts; review required: {detail[:500]}"
+
+
+def classify(record: dict[str, Any], jobs: list[dict[str, Any]],
+             metadata: dict[str, Any] | None = None,
+             artifacts: list[dict[str, Any]] | None = None,
+             artifacts_complete: bool = True) -> str:
     run_id = str(record.get("dispatched_run_id") or "")
     status = str(record.get("dispatched_status") or "")
     conclusion = str(record.get("dispatched_conclusion") or "")
+    metadata = metadata or {}
+    artifacts = artifacts or []
     if not run_id:
         return "DISPATCH_NOT_CONFIRMED_REVIEW_REQUIRED"
     if status != "completed":
         return "RUN_INCOMPLETE_REVIEW_REQUIRED"
     if conclusion != "success":
         return "GATE_RUN_FAILED_DIAGNOSIS_REQUIRED"
+    # One logical intent per SHA: a repeated attempt is not first-attempt acceptance.
+    if metadata.get("attempt") != 1:
+        return "GATE_RUN_ATTEMPT_UNVERIFIED_OR_REPEATED_REVIEW_REQUIRED"
+    if not artifacts_complete:
+        return "GATE_ARTIFACT_INVENTORY_INCOMPLETE_REVIEW_REQUIRED"
+    if any(a.get("expired") is not False or not a.get("digest") for a in artifacts):
+        return "GATE_ARTIFACT_EVIDENCE_GAP_REVIEW_REQUIRED"
     if not jobs or any(job.get("conclusion") != "success" for job in jobs):
         return "GATE_RUN_SUCCESS_WITH_JOB_EVIDENCE_GAP_REVIEW_REQUIRED"
     return "GATE_WORKFLOW_SUCCESS_LOG_AND_ACCEPTANCE_REVIEW_REQUIRED"
@@ -87,6 +141,7 @@ def render_latest(record: dict[str, Any], classification: str) -> str:
         f"- Runner: [`{runner_id}`](https://github.com/{repo}/actions/runs/{runner_id})",
         f"- Workflow de gate: [`{gate_id}`](https://github.com/{repo}/actions/runs/{gate_id})" if gate_id != "none" else "- Workflow de gate: no confirmado",
         f"- Estado/conclusión observados: `{status}` / `{conclusion}`",
+        f"- Intento del gate: `{record.get('gate_attempt')}`; artefactos: {len(record.get('gate_artifacts') or [])} ({'inventario completo' if record.get('gate_artifacts_complete') else 'inventario incompleto'})",
         f"- Clasificación automática: `{classification}`",
         "- **No equivale a PASS de certificación.** Revisar jobs, pasos, logs, huella, canal, oráculo y revisión de aceptación antes de aceptar o reutilizar evidencia.",
         "- Este registro no modifica `next_action` ni cierra bloqueos; la siguiente tarea canónica sigue siendo la de `continuity.json` hasta una reconciliación explícita.",
@@ -114,19 +169,37 @@ def main() -> int:
     record = json.loads(record_path.read_text(encoding="utf-8"))
     repo = str(record["repo"])
     gate_run_id = str(record.get("dispatched_run_id") or "")
+    state_path = root / "qa/certification/continuity.json"
+    state = json.loads(state_path.read_text(encoding="utf-8"))
+    gate = state.get("gates", {}).get(record.get("gate", ""), {})
     jobs, jobs_error = gh_gate_jobs(repo, gate_run_id)
-    classification = classify(record, jobs)
+    metadata, metadata_error = gh_run_metadata(repo, gate_run_id)
+    artifacts, artifacts_complete, artifacts_error = gh_gate_artifacts(repo, gate_run_id)
+    classification = classify(record, jobs, metadata, artifacts, artifacts_complete)
     record["gate_jobs"] = jobs
     if jobs_error:
         record["gate_jobs_error"] = jobs_error
+    record["gate_attempt"] = metadata.get("attempt")
+    record["gate_head_sha"] = metadata.get("head_sha")
+    record["gate_event"] = metadata.get("event")
+    record["gate_artifacts"] = artifacts
+    record["gate_artifacts_complete"] = artifacts_complete
+    if metadata_error:
+        record["gate_metadata_error"] = metadata_error
+    if artifacts_error:
+        record["gate_artifacts_error"] = artifacts_error
+    try:
+        record["reuse_identity"] = reuse_identity(gate)
+    except ValueError:
+        record["reuse_identity"] = None
+        record["reuse_identity_error"] = "invalid gate identity"
+    record["acceptance_revision"] = gate.get("acceptance_revision")
     record["execution_classification"] = classification
     record["acceptance_reviewed"] = False
     record["certification_pass"] = False
     record["documentation_recorded_at"] = utc_now()
     record_path.write_text(json.dumps(record, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
 
-    state_path = root / "qa/certification/continuity.json"
-    state = json.loads(state_path.read_text(encoding="utf-8"))
     observation = {
         "runner_run_id": record.get("runner_run_id"),
         "runner_run_url": record.get("runner_run_url"),
@@ -137,6 +210,13 @@ def main() -> int:
         "dispatched_run_url": record.get("dispatched_run_url"),
         "dispatched_status": record.get("dispatched_status"),
         "dispatched_conclusion": record.get("dispatched_conclusion"),
+        "gate_attempt": record.get("gate_attempt"),
+        "gate_head_sha": record.get("gate_head_sha"),
+        "gate_artifacts": [{"id": a["id"], "name": a["name"], "digest": a["digest"],
+                            "expired": a["expired"]} for a in artifacts],
+        "gate_artifacts_complete": artifacts_complete,
+        "reuse_identity": record.get("reuse_identity"),
+        "acceptance_revision": record.get("acceptance_revision"),
         "execution_classification": classification,
         "acceptance_reviewed": False,
         "certification_pass": False,
