@@ -38,20 +38,72 @@ def selected(path, gate, prose_paths):
     return any(fnmatch.fnmatchcase(path, pattern) for pattern in gate['inputs'])
 
 
+REUSE_IDENTITY_FIELDS = ('criterion', 'ids', 'source', 'channel', 'domain',
+                         'environment', 'tool', 'fixture', 'oracle')
+
+
+def normalize_identity(identity):
+    """Canonical reviewed identity; incomplete or unknown fields fail closed."""
+    if not isinstance(identity, dict) or set(identity) != set(REUSE_IDENTITY_FIELDS):
+        raise ValueError('reuse identity must declare exactly: ' + ', '.join(REUSE_IDENTITY_FIELDS))
+    result = {}
+    for field in REUSE_IDENTITY_FIELDS:
+        value = identity[field]
+        if field == 'ids':
+            if (not isinstance(value, list) or not value
+                    or not all(isinstance(x, str) and x.strip() for x in value)
+                    or len(set(value)) != len(value)):
+                raise ValueError('invalid reuse identity ids')
+            result[field] = sorted(value)
+        else:
+            if not isinstance(value, str) or not value.strip():
+                raise ValueError('invalid reuse identity ' + field)
+            result[field] = value.strip()
+    return result
+
+
+def reuse_identity(gate):
+    """Reviewed transitive identity of a receipt, never inferred from a label.
+
+    Absent leaves the historical gate contract unchanged. Declared but
+    incomplete is a contract error: fail closed instead of reusing by name.
+    """
+    identity = gate.get('reuse_identity')
+    return None if identity is None else normalize_identity(identity)
+
+
 def fingerprint(entries, gate, prose_paths):
-    payload = {'planner_version': 2, 'gate': gate,
+    active_gate = {k: v for k, v in gate.items() if k not in ('shadow_inputs', 'reuse_identity')}
+    payload = {'planner_version': 2, 'gate': active_gate,
                'inputs': {p: v for p, v in sorted(entries.items())
                           if selected(p, gate, prose_paths)}}
+    identity = reuse_identity(gate)
+    if identity is not None:
+        payload['reuse_identity'] = identity
     return hashlib.sha256(json.dumps(payload, sort_keys=True,
                                     separators=(',', ':')).encode()).hexdigest()
 
 
 def manifest_tree(manifest, sha):
     source = manifest['commits'][sha]
-    if source.get('truncated', True):
+    if source.get('truncated') is not False:
         raise ValueError('recursive Git tree is truncated or completeness not recorded')
-    return {item['path']: [item['mode'], item['type'], item['sha']]
-            for item in source['tree'] if item['type'] != 'tree'}
+    result = {}
+    seen = set()
+    for item in source['tree']:
+        path = item['path']
+        if path in seen:
+            raise ValueError('duplicate path in recursive Git tree')
+        seen.add(path)
+        if item['type'] != 'tree':
+            result[path] = [item['mode'], item['type'], item['sha']]
+    return result
+
+
+def changed_input_paths(before, after, gate, prose_paths):
+    """Exact additions, removals and mode/type/OID changes for observation."""
+    return sorted(p for p in before.keys() | after.keys()
+                  if before.get(p) != after.get(p) and selected(p, gate, prose_paths))
 
 
 def parse_time(value):
@@ -77,7 +129,7 @@ def plan(state, live, tree_at, now=None):
     guard = {'workflow': '__snapshot_guard__', 'inputs': ['*'],
              'acceptance_revision': 'snapshot-v1'}
     try:
-        baseline = tree_at(state['technical_baseline_sha'])
+        baseline = tree_at(state.get('reconciled_head_sha', state['technical_baseline_sha']))
         same_baseline = (fingerprint(current, guard, state['prose_only_paths']) ==
                          fingerprint(baseline, guard, state['prose_only_paths']))
         state_status = 'CURRENT' if same_baseline else 'RECONCILE'
@@ -87,12 +139,21 @@ def plan(state, live, tree_at, now=None):
     for name, gate in state['gates'].items():
         if not gate.get('acceptance_revision'):
             raise ValueError('gate acceptance_revision required')
+        if 'reuse_identity_required' in gate and type(gate['reuse_identity_required']) is not bool:
+            raise ValueError('reuse_identity_required must be boolean')
+        identity = reuse_identity(gate)
         if not gate.get('inputs') or not selected(gate['workflow'], gate, state['prose_only_paths']):
             raise ValueError('gate inputs must include its workflow; empty scope is unsafe')
         inputs = fingerprint(current, gate, state['prose_only_paths'])
         item = {'gate': name, 'input_fingerprint': inputs,
                 'head_sha': live['head_sha'], 'decision': 'RUN',
                 'reason': 'no verified equivalent run in fresh observations'}
+        if gate.get('shadow_inputs'):
+            shadow = dict(gate, inputs=gate['shadow_inputs'])
+            if not selected(gate['workflow'], shadow, state['prose_only_paths']):
+                raise ValueError('shadow scope must include its workflow')
+            item['shadow_input_fingerprint'] = fingerprint(current, shadow, state['prose_only_paths'])
+            item['shadow_scope_active'] = False
         # Missing older observations is safe: it may cost a run, never invent PASS.
         relevant = []
         unavailable = []
@@ -158,7 +219,19 @@ def plan(state, live, tree_at, now=None):
                         and len({j.get('id') for j in jobs}) == len(jobs)
                         and all(type(j.get('id')) is int and j['id'] > 0 and j.get('status') == 'completed'
                                 and j.get('conclusion') == 'success' for j in jobs)):
-                    item.update(decision='REUSE', reason='prior reviewed evidence covers identical gate inputs; not a new execution or global certification')
+                    if gate.get('reuse_identity_required') is True:
+                        try:
+                            receipt_identity = normalize_identity(run.get('reuse_identity'))
+                        except ValueError:
+                            receipt_identity = None
+                        if identity is None:
+                            item.update(decision='REVIEW', reason='reuse requires a complete transitive identity (criterion, IDs, source, channel, domain, environment, tool, fixture, oracle); none declared')
+                        elif receipt_identity != identity:
+                            item.update(decision='REVIEW', reason='receipt identity is missing or differs from the reviewed gate identity; do not transfer evidence')
+                        else:
+                            item.update(decision='REUSE', reason='prior reviewed evidence covers identical gate inputs and receipt identity; not a new execution or global certification')
+                    else:
+                        item.update(decision='REUSE', reason='prior reviewed evidence covers identical gate inputs; not a new execution or global certification')
                 else:
                     item.update(decision='REVIEW', reason='success metadata needs verified equivalent checkout, actual required-step execution/origin evidence, logs, complete distinct jobs and current acceptance_revision review before reuse')
             elif run['conclusion'] in ('failure', 'timed_out', 'action_required'):
@@ -167,10 +240,36 @@ def plan(state, live, tree_at, now=None):
                 item.update(decision='REVIEW', reason='cancelled/skipped/neutral run is not PASS; establish why before rerunning')
         elif unavailable:
             item.update(decision='REFRESH', reason='workflow runs exist but source objects unavailable; fetch evidence commits before scheduling', unavailable_run_ids=[run['id'] for run in unavailable])
+        if gate.get('shadow_inputs'):
+            # Observe the newest run only, never substitute an older green
+            # or event HEAD for an unavailable executed checkout. The shadow
+            # scope is diagnostic and cannot affect the active decision.
+            latest = max((r for r in live['runs'] if r['path'] == gate['workflow']),
+                         key=order, default=None)
+            comparison = {'authority': 'OBSERVATION_ONLY_NO_REUSE',
+                          'status': 'NO_OBSERVED_RUN'}
+            if latest is not None:
+                checkout = latest.get('checkout_sha')
+                comparison.update(run_id=latest['id'], checkout_sha=checkout,
+                                  status='UNVERIFIED_CHECKOUT')
+                if checkout and checkout in cache:
+                    previous = cache[checkout]
+                    active_diff = changed_input_paths(previous, current, gate, state['prose_only_paths'])
+                    shadow_diff = changed_input_paths(previous, current, shadow, state['prose_only_paths'])
+                    comparison.update(
+                        status=('SHADOW_DIFFERS' if shadow_diff else
+                                'SHADOW_MATCH_ONLY' if active_diff else 'IDENTICAL_ACTIVE_INPUTS'),
+                        active_changed_paths=active_diff,
+                        shadow_changed_paths=shadow_diff,
+                        excluded_active_changes=sorted(set(active_diff) - set(shadow_diff)),
+                        run_conclusion=latest.get('conclusion'))
+            item['shadow_comparison'] = comparison
         results.append(item)
     return {'repository': state['repository'], 'branch': state['canonical_branch'],
             'observed_head': live['head_sha'], 'state_revision': state['revision'],
             'state_status': state_status,
+            'accepted_baseline_sha': state['technical_baseline_sha'],
+            'reconciled_head_sha': state.get('reconciled_head_sha', state['technical_baseline_sha']),
             'next_action': state['next_action'] if state_status == 'CURRENT' else None,
             'reconciliation_action': None if state_status == 'CURRENT' else
                 'Refresh baseline objects and reconcile technical HEAD, evidence and ledger before choosing the next objective',

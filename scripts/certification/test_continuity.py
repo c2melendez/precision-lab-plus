@@ -31,6 +31,68 @@ class ContinuityTests(unittest.TestCase):
         self.live = {'repository': 'o/r', 'branch': 'qa/cert', 'head_sha': 'head',
                      'fetched_at': '2026-10-16T21:00:00Z', 'runs': [self.run]}
 
+    IDENTITY = {'criterion': 'SY-P-21', 'ids': ['SY-P-21', 'SY-P-22'],
+                'source': 'syntax309', 'channel': 'latex', 'domain': 'real',
+                'environment': 'ubuntu-24.04', 'tool': 'algebrite-r324',
+                'fixture': 'syntax309_cases.jsonl', 'oracle': 'sympy-1.13'}
+
+    def test_reuse_identity_receipt_must_match_gate_identity(self):
+        gate = self.state['gates']['unit']
+        gate['reuse_identity_required'] = True
+        gate['reuse_identity'] = copy.deepcopy(self.IDENTITY)
+        self.run['reuse_identity'] = copy.deepcopy(self.IDENTITY)
+        self.run['reuse_identity']['ids'].reverse()
+        self.assertEqual(self.decision(), 'REUSE')
+        del self.run['reuse_identity']
+        self.assertEqual(self.decision(), 'REVIEW')
+        self.run['reuse_identity'] = dict(self.IDENTITY, oracle='other-oracle')
+        self.assertEqual(self.decision(), 'REVIEW')
+        self.run['reuse_identity'] = copy.deepcopy(self.IDENTITY)
+        gate['reuse_identity'] = dict(self.IDENTITY, oracle='other-oracle')
+        self.assertEqual(self.decision(), 'REVIEW')
+
+    def test_receipt_identity_is_ignored_when_gate_does_not_require_it(self):
+        gate = self.state['gates']['unit']
+        gate['reuse_identity'] = copy.deepcopy(self.IDENTITY)
+        self.assertEqual(self.decision(), 'REUSE')
+        self.run['reuse_identity'] = dict(self.IDENTITY, oracle='other-oracle')
+        self.assertEqual(self.decision(), 'REUSE')
+
+    def test_identity_order_does_not_invalidate_an_equivalent_receipt(self):
+        gate = self.state['gates']['unit']
+        gate['reuse_identity'] = copy.deepcopy(self.IDENTITY)
+        stable = fingerprint(self.base, gate, self.state['prose_only_paths'])
+        gate['reuse_identity']['ids'].reverse()
+        self.assertEqual(fingerprint(self.base, gate, self.state['prose_only_paths']), stable)
+
+    def test_malformed_reuse_identity_fails_closed(self):
+        gate = self.state['gates']['unit']
+        for identity in (dict(self.IDENTITY, oracle=''),
+                         {k: v for k, v in self.IDENTITY.items() if k != 'oracle'},
+                         dict(self.IDENTITY, product='lite'),
+                         dict(self.IDENTITY, ids=[]),
+                         dict(self.IDENTITY, ids=['SY-P-21', 'SY-P-21']),
+                         dict(self.IDENTITY, tool=None)):
+            with self.subTest(identity=identity):
+                gate['reuse_identity'] = identity
+                with self.assertRaises(ValueError):
+                    self.decision()
+
+    def test_required_identity_blocks_reuse_without_it(self):
+        gate = self.state['gates']['unit']
+        gate['reuse_identity_required'] = True
+        result = plan(self.state, self.live, self.trees.__getitem__, self.now)['gates'][0]
+        self.assertEqual(result['decision'], 'REVIEW')
+        self.assertIn('identity', result['reason'])
+        gate['reuse_identity'] = copy.deepcopy(self.IDENTITY)
+        self.run['reuse_identity'] = copy.deepcopy(self.IDENTITY)
+        self.assertEqual(self.decision(), 'REUSE')
+
+    def test_identity_requirement_must_be_boolean(self):
+        self.state['gates']['unit']['reuse_identity_required'] = 'yes'
+        with self.assertRaises(ValueError):
+            self.decision()
+
     def decision(self):
         return plan(self.state, self.live, self.trees.__getitem__, self.now)['gates'][0]['decision']
 
@@ -52,6 +114,66 @@ class ContinuityTests(unittest.TestCase):
         result = plan(self.state, self.live, self.trees.__getitem__, self.now)
         self.assertEqual(result['state_status'], 'REFRESH')
         self.assertIsNone(result['next_action'])
+
+    def test_reconciled_head_separate_from_accepted_baseline(self):
+        self.trees['head']['src/math.ts'][2] = 'new reviewed work'
+        self.state['reconciled_head_sha'] = 'head'
+        result = plan(self.state, self.live, self.trees.__getitem__, self.now)
+        self.assertEqual(result['state_status'], 'CURRENT')
+        self.assertEqual(result['accepted_baseline_sha'], 'old')
+        self.assertEqual(result['next_action']['id'], 'SY-X-04')
+        self.assertEqual(result['gates'][0]['decision'], 'RUN')
+        self.trees['later'] = copy.deepcopy(self.trees['head'])
+        self.trees['later']['src/math.ts'][2] = 'unreviewed change'
+        self.live['head_sha'] = 'later'
+        self.assertIsNone(plan(self.state, self.live, self.trees.__getitem__, self.now)['next_action'])
+
+    def test_missing_reconciled_head_fails_closed(self):
+        self.state['reconciled_head_sha'] = 'missing'
+        self.assertEqual(plan(self.state, self.live, self.trees.__getitem__, self.now)['state_status'], 'REFRESH')
+
+    def test_shadow_scope_never_changes_active_decision(self):
+        gate = self.state['gates']['unit']
+        old = fingerprint(self.base, gate, self.state['prose_only_paths'])
+        gate['shadow_inputs'] = ['src/*', '.github/workflows/test.yml']
+        self.assertEqual(fingerprint(self.base, gate, self.state['prose_only_paths']), old)
+        self.trees['head']['qa/certification/cases.jsonl'][2] = 'changed'
+        result = plan(self.state, self.live, self.trees.__getitem__, self.now)['gates'][0]
+        self.assertEqual(result['decision'], 'RUN')
+        self.assertFalse(result['shadow_scope_active'])
+        self.assertEqual(result['shadow_input_fingerprint'], fingerprint(self.base, dict(gate, inputs=gate['shadow_inputs']), self.state['prose_only_paths']))
+
+    def test_shadow_compares_actual_checkout_without_promoting_reuse(self):
+        gate = self.state['gates']['unit']
+        gate['shadow_inputs'] = ['src/*', '.github/workflows/test.yml']
+        self.trees['head']['qa/certification/cases.jsonl'][2] = 'changed'
+        result = plan(self.state, self.live, self.trees.__getitem__, self.now)['gates'][0]
+        self.assertEqual(result['decision'], 'RUN')
+        observation = result['shadow_comparison']
+        self.assertEqual(observation['status'], 'SHADOW_MATCH_ONLY')
+        self.assertEqual(observation['authority'], 'OBSERVATION_ONLY_NO_REUSE')
+        self.assertEqual(observation['excluded_active_changes'], ['qa/certification/cases.jsonl'])
+        self.assertEqual(observation['shadow_changed_paths'], [])
+        del self.trees['head']['src/math.ts']
+        result = plan(self.state, self.live, self.trees.__getitem__, self.now)['gates'][0]
+        self.assertEqual(result['decision'], 'RUN')
+        self.assertEqual(result['shadow_comparison']['status'], 'SHADOW_DIFFERS')
+        self.assertEqual(result['shadow_comparison']['shadow_changed_paths'], ['src/math.ts'])
+
+    def test_shadow_does_not_substitute_event_or_older_checkout(self):
+        self.state['gates']['unit']['shadow_inputs'] = ['src/*', '.github/workflows/test.yml']
+        recent = dict(self.run, id=2, created_at='2026-10-16T20:30:00Z',
+                      head_sha='head', checkout_sha=None, status='in_progress', conclusion=None)
+        self.live['runs'] = [self.run, recent]
+        r = plan(self.state, self.live, self.trees.__getitem__, self.now)['gates'][0]
+        self.assertEqual(r['decision'], 'WAIT')
+        self.assertEqual(r['shadow_comparison']['run_id'], 2)
+        self.assertEqual(r['shadow_comparison']['status'], 'UNVERIFIED_CHECKOUT')
+        self.assertNotIn('excluded_active_changes', r['shadow_comparison'])
+        recent.update(checkout_sha='unavailable', status='completed', conclusion='failure')
+        r = plan(self.state, self.live, self.trees.__getitem__, self.now)['gates'][0]
+        self.assertEqual(r['decision'], 'REFRESH')
+        self.assertEqual(r['shadow_comparison']['status'], 'UNVERIFIED_CHECKOUT')
 
     def test_external_security_evidence_not_reused(self):
         self.state['gates']['unit']['allow_reuse'] = False
@@ -178,6 +300,16 @@ class ContinuityTests(unittest.TestCase):
     def test_unavailable_evidence_source_refreshes(self):
         del self.trees['old']
         self.assertEqual(self.decision(), 'REFRESH')
+
+    def test_manifest_rejects_duplicate_paths_and_ambiguous_completeness(self):
+        row = {'path': 'src/math.ts', 'mode': '100644', 'type': 'blob', 'sha': 'a'*40}
+        self.assertEqual(manifest_tree({'commits': {'head': {'truncated': False, 'tree': [row]}}}, 'head'),
+                         {'src/math.ts': ['100644', 'blob', 'a'*40]})
+        for source in ({'truncated': False, 'tree': [row, dict(row, sha='b'*40)]},
+                       {'truncated': 0, 'tree': [row]},
+                       {'tree': [row]}):
+            with self.subTest(source=source), self.assertRaises(ValueError):
+                manifest_tree({'commits': {'head': source}}, 'head')
 
     def test_manifest_rejects_truncated_tree(self):
         with self.assertRaises(ValueError):
