@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": 725,
+  "revision": 726,
   "repository": "c2melendez/precision-lab-plus",
   "canonical_branch": "qa/syntax-audit-in625-a1",
   "technical_baseline_sha": "fe90cd2729a09fabfe7a2d5a22223902b20cd496",
@@ -77,7 +77,7 @@
     "qa/certification/GLOBAL_CERTIFICATION_DASHBOARD.md",
     "qa/certification/BATCH_80_01.md"
   ],
-  "updated_utc": "2026-12-18T08:34:43Z",
+  "updated_utc": "2026-12-18T08:38:15Z",
   "evidence": {
     "cumulative": {
       "gate": "cumulative",
@@ -5677,6 +5677,42 @@
       },
       "manual_dispatches": 0,
       "deployments": 0
+    },
+    "stem_sci_provider_20261218": {
+      "authority": "PROVIDER_OBSERVATION_ONLY_NO_PASS_NO_REUSE",
+      "matrix_record": "stem_sci_cells_20261218",
+      "cut_utc": "2026-12-18T08:38:15Z",
+      "net_new_scientific_pass": 0,
+      "manual_dispatches": 0,
+      "product": "c2melendez/precision-lab-plus",
+      "checkout": "45dc6e8a656e9aba4c16b9908b404c04b4b88e6b",
+      "runs": {
+        "certification_runner": {
+          "id": 50258321294,
+          "status": "completed",
+          "conclusion": "success"
+        },
+        "ci": {
+          "id": 50258321388,
+          "status": "in_progress",
+          "decision": "WAIT"
+        },
+        "cumulative": {
+          "id": 50258321264,
+          "status": "in_progress",
+          "decision": "WAIT"
+        },
+        "h1d": {
+          "id": 50258321257,
+          "status": "in_progress",
+          "decision": "WAIT"
+        },
+        "in625_plus_native": {
+          "id": 50258321425,
+          "status": "in_progress",
+          "decision": "WAIT"
+        }
+      }
     }
   },
   "pending_tr324_v2": {
