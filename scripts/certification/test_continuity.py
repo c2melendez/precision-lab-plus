@@ -2,7 +2,7 @@
 import copy
 from datetime import datetime, timezone
 import unittest
-from continuity import fingerprint, manifest_tree, plan
+from continuity import CONTEXT, DIGESTS, scope_digest, fingerprint, manifest_tree, plan
 
 
 class ContinuityTests(unittest.TestCase):
@@ -30,6 +30,62 @@ class ContinuityTests(unittest.TestCase):
                     'acceptance_revision': 'v1', 'jobs': [{'id': 20, 'status': 'completed', 'conclusion': 'success'}]}
         self.live = {'repository': 'o/r', 'branch': 'qa/cert', 'head_sha': 'head',
                      'fetched_at': '2026-10-16T21:00:00Z', 'runs': [self.run]}
+
+        self.row = dict.fromkeys(DIGESTS, 'a' * 64)
+        self.row.update(matrix='IN625', id='SY-X-04', criterion='parse',
+                        channel='desktop', domain='real', layer='syntax')
+        self.live['criterion_scopes'] = {'unit': [self.row]}
+        self.run['repository'] = self.live['repository']
+        self.bind_scope()
+
+    def bind_scope(self):
+        inputs = fingerprint(self.base, self.state['gates']['unit'], self.state['prose_only_paths'])
+        digest = scope_digest(self.live['criterion_scopes']['unit'], 'o/r', 'qa/cert', 'unit', inputs)
+        self.run['scope_receipt'] = dict(repository='o/r', canonical_branch='qa/cert',
+                                         checkout=self.run['checkout_sha'], run_id=1, attempt=1,
+                                         job_ids=[20], scope_sha256=digest, reviewed=True)
+
+    def test_scope_requires_every_dependency(self):
+        for key in CONTEXT + DIGESTS:
+            with self.subTest(key=key):
+                original = self.row[key]
+                self.row[key] = 'b' * 64
+                self.assertEqual(self.decision(), 'REVIEW')
+                del self.row[key]
+                self.assertEqual(self.decision(), 'REVIEW')
+                self.row[key] = original
+
+    def test_unbound_or_foreign_receipt(self):
+        for key, value in [('repository', 'other/product'), ('run_attempt', 2),
+                           ('scope_receipt', None), ('run_attempt', True)]:
+            before = self.run[key]
+            self.run[key] = value
+            self.assertEqual(self.decision(), 'REVIEW')
+            self.run[key] = before
+        for key in list(self.run['scope_receipt']):
+            before = self.run['scope_receipt'].pop(key)
+            self.assertEqual(self.decision(), 'REVIEW')
+            self.run['scope_receipt'][key] = before
+
+    def test_no_transfer_across_layers_or_dynamic_gates(self):
+        for key, value in [('layer', 'math'), ('criterion', 'S25'), ('criterion', 'S19')]:
+            before = self.row[key]
+            self.row[key] = value
+            self.bind_scope()
+            self.assertEqual(self.decision(), 'REVIEW')
+            self.row[key] = before
+
+    def test_exact_inventory_not_order(self):
+        rows = self.live['criterion_scopes']['unit']
+        rows.append(dict(self.row, id='SY-X-05'))
+        self.assertEqual(self.decision(), 'REVIEW')
+        self.bind_scope()
+        rows.reverse()
+        self.assertEqual(self.decision(), 'REUSE')
+        rows.append(self.row)
+        self.assertEqual(self.decision(), 'REVIEW')
+        del self.live['criterion_scopes']
+        self.assertEqual(self.decision(), 'REVIEW')
 
     def decision(self):
         return plan(self.state, self.live, self.trees.__getitem__, self.now)['gates'][0]['decision']
@@ -130,6 +186,7 @@ class ContinuityTests(unittest.TestCase):
         self.trees['merge'] = copy.deepcopy(self.base)
         self.trees['unrelated_event_head'] = {'unrelated': ['100644', 'blob', 'x']}
         self.run.update(head_sha='unrelated_event_head', checkout_sha='merge')
+        self.bind_scope()
         result = plan(self.state, self.live, self.trees.__getitem__, self.now)['gates'][0]
         self.assertEqual(result['decision'], 'REUSE')
         self.assertEqual(result['evidence_sha'], 'merge')
