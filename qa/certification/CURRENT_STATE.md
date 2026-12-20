@@ -1,3 +1,7 @@
+## STEM SCI 2026-12-20 UTC - integracion de alcance sintactico STEM-05 (sin PASS)
+
+M1-M6/SAC/STEM-08. Rama bilateral qa/syntax-audit-in625-a1; PR #107 integrado en merge commit `dc7a17f558c32056151a34fb55aa88214cc56257` (head probado `f1cbb29925cbcdca76328a3dd9aa67d8f80e8313`). Conflictos con la base resueltos conservando `reuse_identity` y anadiendo `reviewed_scope` como condicion necesaria de REUSE. Pruebas locales en `scripts/certification`: `python -m unittest test_continuity` -> `Ran 42 tests in 0.057s; OK`, exit 0. Checks del PR en verde: CI `50646451838`, cumulative `50646451797`, e2e `50646451852`, a2 `50646451863`, h1a `50646451968`, h1b `50646451824`, h1c `50646451835`, h1d `50646451848`, syntax-native `50646451956`. Push del merge: cumulative `50649245595` queued, Certification Runner `50649245618` queued, IN625 nativo `50649245471` queued, CI `50649245463` queued, h1d `50649245546` in_progress al corte (WAIT). SP-05 conserva NO_VERIFICADO: el mecanismo de alcance sintactico queda integrado, pero ningun gate real ejerce aun `scope_receipt` y no hay PASS de producto ni transferencia entre productos. PASS neto 0; siguiente STEM-04.
+
 ## STEM SCI 2026-12-18 UTC - adjudicacion de recibos STEM-05 (sin PASS)
 
 Checkout publicado `5ca0b9b5`. Cumulative `50329744313` in_progress_at_cut; H1d `50329744337` success; Certification Runner `50329744239` success; CI `50329744244` in_progress_at_cut. Celda -05 conserva NO_VERIFICADO; PASS neto 0; siguiente STEM-04.

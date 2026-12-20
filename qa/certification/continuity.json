@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": 728,
+  "revision": 729,
   "repository": "c2melendez/precision-lab-plus",
   "canonical_branch": "qa/syntax-audit-in625-a1",
   "technical_baseline_sha": "fe90cd2729a09fabfe7a2d5a22223902b20cd496",
@@ -77,7 +77,7 @@
     "qa/certification/GLOBAL_CERTIFICATION_DASHBOARD.md",
     "qa/certification/BATCH_80_01.md"
   ],
-  "updated_utc": "2026-12-18T15:53:14Z",
+  "updated_utc": "2026-12-20T16:22:00Z",
   "evidence": {
     "cumulative": {
       "gate": "cumulative",
@@ -5801,6 +5801,79 @@
         "continue_independent": true
       },
       "next_action": "Continuar STEM-04: particiones por costo y riesgo, preflight y recuperacion granular en certification-runner.yml"
+    },
+    "stem05_scope_receipt_integration_20261220": {
+      "authority": "STEM_EXECUTOR_OBSERVATION_ONLY_NO_PASS_NO_REUSE",
+      "mechanism": "STEM-05",
+      "cell": "SP-05",
+      "increment": "Reutilizacion limitada a sintaxis revisada por criterio y producto: REUSE exige scope_receipt revisado ligado a inventario, intento 1 y checkout",
+      "pr": 107,
+      "head_tested": "f1cbb29925cbcdca76328a3dd9aa67d8f80e8313",
+      "merge_commit": "dc7a17f558c32056151a34fb55aa88214cc56257",
+      "merged_utc": "2026-12-20T16:17:55Z",
+      "files": [
+        "scripts/certification/continuity.py",
+        "scripts/certification/test_continuity.py",
+        "qa/certification/CONTINUITY.md"
+      ],
+      "conflict_resolution": "Conserva reuse_identity de la base y anade reviewed_scope como condicion necesaria de REUSE; las pruebas de identidad re-vinculan el scope tras cambiar el gate",
+      "local_evidence": {
+        "command": "python -m unittest test_continuity",
+        "checkout": "f1cbb29925cbcdca76328a3dd9aa67d8f80e8313",
+        "result": "Ran 42 tests in 0.057s; OK",
+        "exit": 0
+      },
+      "provider_pr_checks": {
+        "ci": 50646451838,
+        "cumulative": 50646451797,
+        "e2e": 50646451852,
+        "a2": 50646451863,
+        "h1a": 50646451968,
+        "h1b": 50646451824,
+        "h1c": 50646451835,
+        "h1d": 50646451848,
+        "syntax_native": 50646451956,
+        "conclusion": "success"
+      },
+      "provider_push_merge_commit": {
+        "queued_or_in_progress_at_cut": [
+          {
+            "id": 50649245595,
+            "name": "cumulative",
+            "status": "queued"
+          },
+          {
+            "id": 50649245618,
+            "name": "certification_runner",
+            "status": "queued"
+          },
+          {
+            "id": 50649245471,
+            "name": "in625_native",
+            "status": "queued"
+          },
+          {
+            "id": 50649245463,
+            "name": "ci",
+            "status": "queued"
+          },
+          {
+            "id": 50649245546,
+            "name": "h1d",
+            "status": "in_progress"
+          }
+        ],
+        "decision": "WAIT"
+      },
+      "cell_state": "NO_VERIFICADO",
+      "cell_reason": "Mecanismo integrado y probado; ningun gate real ejerce aun scope_receipt; sin PASS de producto ni transferencia entre productos",
+      "net_new_scientific_pass": 0,
+      "stem08": {
+        "decision": "MEASURE",
+        "windows": 0,
+        "sac": "MEASURE_AND_CONTINUE"
+      },
+      "next_action": "Continuar STEM-04 sobre certification-runner.yml: particiones por costo y riesgo, preflight y recuperacion granular"
     }
   },
   "pending_tr324_v2": {
