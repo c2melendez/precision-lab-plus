@@ -106,6 +106,57 @@ def changed_input_paths(before, after, gate, prose_paths):
                   if before.get(p) != after.get(p) and selected(p, gate, prose_paths))
 
 
+CONTEXT = ('matrix', 'id', 'criterion', 'channel', 'domain', 'layer')
+DIGESTS = ('source', 'literal', 'parser', 'normalization', 'engine', 'branches',
+           'environment', 'tool', 'fixture', 'oracle', 'dependencies', 'contract')
+
+
+def scope_digest(scope, repository, branch, name, inputs):
+    """Hash the independently reviewed inventory without reducing the Git gate."""
+    if not isinstance(scope, list) or not scope:
+        return None
+    rows = {}
+    for row in scope:
+        if not isinstance(row, dict) or set(row) != set(CONTEXT + DIGESTS):
+            return None
+        if any(not isinstance(row[k], str) or not row[k].strip() for k in CONTEXT):
+            return None
+        if any(not isinstance(row[k], str) or not re.fullmatch('[0-9a-f]{64}', row[k])
+               for k in DIGESTS):
+            return None
+        key = tuple(row[k] for k in CONTEXT)
+        if key in rows:
+            return None
+        rows[key] = row
+    payload = [repository, branch, name, inputs, [rows[k] for k in sorted(rows)]]
+    return hashlib.sha256(json.dumps(payload, sort_keys=True, separators=(',', ':')).encode()).hexdigest()
+
+
+def reviewed_scope(live, name, inputs, run, jobs):
+    """Only a reviewed local syntax receipt can support operational reuse."""
+    scopes = live.get('criterion_scopes')
+    scope = scopes.get(name) if isinstance(scopes, dict) else None
+    digest = scope_digest(scope, live['repository'], live['branch'], name, inputs)
+    receipt = run.get('scope_receipt')
+    if not digest or not isinstance(receipt, dict) or not jobs:
+        return False
+    if name.lower() in ('security', 's25', 's19'):
+        return False
+    if any(row['layer'] != 'syntax' or row['criterion'].strip().upper() in ('S19', 'S25', 'SECURITY')
+           for row in scope):
+        return False
+    if (run.get('repository') != live['repository'] or type(run.get('run_attempt')) is not int
+            or run['run_attempt'] != 1 or type(run['id']) is not int or run['id'] <= 0
+            or type(receipt.get('run_id')) is not int or type(receipt.get('attempt')) is not int
+            or not isinstance(receipt.get('job_ids'), list)
+            or any(type(n) is not int for n in receipt['job_ids'])):
+        return False
+    return receipt == dict(repository=live['repository'], canonical_branch=live['branch'],
+                           checkout=run['checkout_sha'], run_id=run['id'], attempt=1,
+                           job_ids=sorted(j['id'] for j in jobs), scope_sha256=digest,
+                           reviewed=True) and receipt['reviewed'] is True
+
+
 def parse_time(value):
     parsed = datetime.fromisoformat(value.replace('Z', '+00:00'))
     if parsed.tzinfo is None:
@@ -218,7 +269,8 @@ def plan(state, live, tree_at, now=None):
                         and run.get('acceptance_revision') == gate['acceptance_revision']
                         and len({j.get('id') for j in jobs}) == len(jobs)
                         and all(type(j.get('id')) is int and j['id'] > 0 and j.get('status') == 'completed'
-                                and j.get('conclusion') == 'success' for j in jobs)):
+                                and j.get('conclusion') == 'success' for j in jobs)
+                        and reviewed_scope(live, name, inputs, run, jobs)):
                     if gate.get('reuse_identity_required') is True:
                         try:
                             receipt_identity = normalize_identity(run.get('reuse_identity'))
@@ -229,11 +281,13 @@ def plan(state, live, tree_at, now=None):
                         elif receipt_identity != identity:
                             item.update(decision='REVIEW', reason='receipt identity is missing or differs from the reviewed gate identity; do not transfer evidence')
                         else:
-                            item.update(decision='REUSE', reason='prior reviewed evidence covers identical gate inputs and receipt identity; not a new execution or global certification')
+                            item.update(decision='REUSE', scope_sha256=run['scope_receipt']['scope_sha256'],
+                                        reason='reviewed syntax rows only; identical gate identity; no mathematical result or new PASS')
                     else:
-                        item.update(decision='REUSE', reason='prior reviewed evidence covers identical gate inputs; not a new execution or global certification')
+                        item.update(decision='REUSE', scope_sha256=run['scope_receipt']['scope_sha256'],
+                                    reason='reviewed syntax rows only; no mathematical result or new PASS')
                 else:
-                    item.update(decision='REVIEW', reason='success metadata needs verified equivalent checkout, actual required-step execution/origin evidence, logs, complete distinct jobs and current acceptance_revision review before reuse')
+                    item.update(decision='REVIEW', reason='success metadata needs a reviewed local syntax inventory bound to attempt 1, verified equivalent checkout, actual required-step execution/origin evidence, logs, complete distinct jobs and current acceptance_revision review before reuse')
             elif run['conclusion'] in ('failure', 'timed_out', 'action_required'):
                 item.update(decision='DIAGNOSE', reason='same inputs already failed; classify cause and record a change or justified retry before dispatch')
             else:

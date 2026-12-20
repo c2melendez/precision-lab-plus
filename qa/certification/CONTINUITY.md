@@ -28,6 +28,12 @@ No excluir `qa/certification/**`: fixtures JSONL, verificadores, contratos de ac
 
 La selección conservadora puede ejecutar de más cuando cambia un insumo ajeno al gate. Solo reducir `inputs` tras revisar dependencias reales y añadir pruebas de que no excluye regresiones. El planificador no altera checks requeridos ni sustituye los gates de cierre.
 
+## STEM-05 · Reutilización limitada a sintaxis
+
+En la observación fresca, `criterion_scopes[gate]` contiene el inventario completo requerido por el contrato local. Resolverlo desde las fuentes del destino independientemente del recibo. Cada fila incluye los campos de texto de `CONTEXT` y las huellas SHA-256 de `DIGESTS` en `scripts/certification/continuity.py`. Usar `layer=syntax` solo para la obligación sintáctica. Incluir en `dependencies` el cierre transitivo revisado. Si falta información, conservar la validación amplia.
+
+En el origen, comprobar repositorio, rama canónica, checkout real, workflow, intento, jobs, pasos, artefactos y logs. Registrar `repository` y `run_attempt` en la observación del run. Solo tras revisar el inventario ejecutado, asociar al run un `scope_receipt` con `repository`, `canonical_branch`, `checkout`, `run_id`, `attempt=1`, `job_ids` ordenados, `reviewed=true` y `scope_sha256`. Calcular este último con `scope_digest(filas_origen, repository, canonical_branch, gate, input_fingerprint_origen)`. Nunca derivarlo del destino. Las huellas de Git y los controles previos se conservan. Un recibo histórico incompleto queda en REVIEW. REUSE solo cubre las filas sintácticas identificadas y no exime resultados matemáticos, S19 ni S25.
+
 ## STEM-05 — identidad real de checkout
 
 El SHA del evento de Actions (`head_sha`) no necesariamente identifica el árbol ejecutado: un PR puede usar un merge sintético. El planificador exige `checkout_sha` obtenido de los logs de los pasos obligatorios, y compara su huella técnica contra HEAD. Una coincidencia del SHA del evento sin checkout comprobado queda REVIEW (o WAIT si sigue en ejecución); un checkout no recuperable queda REFRESH. La salida conserva `event_head_sha` y `evidence_sha` real por separado. Si los jobs obligatorios usan checkouts distintos, no sintetizar un SHA común: conservar REVIEW. Los jobs deben tener IDs positivos únicos, estado completed y conclusión success; metadatos incompletos no permiten REUSE. Esta mejora no omite gates, no cambia alcance de certificación ni acredita PASS.
