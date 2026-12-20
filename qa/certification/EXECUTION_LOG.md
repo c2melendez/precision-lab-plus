@@ -1,3 +1,11 @@
+## STEM SCI 2026-12-18 UTC - adjudicacion de recibos STEM-05 (sin PASS)
+
+Checkout publicado `5ca0b9b5`. Cumulative `50329744313` in_progress_at_cut; H1d `50329744337` success; Certification Runner `50329744239` success; CI `50329744244` in_progress_at_cut. Celda -05 conserva NO_VERIFICADO; PASS neto 0; siguiente STEM-04.
+
+## STEM SCI 2026-12-18 UTC - matriz 30 celdas registrada; extension de identidad de recibos (no PASS)
+
+M1-M6/SAC/STEM-08. Rama bilateral qa/syntax-audit-in625-a1; c2melendez/precision-lab-plus checkout c2eb3e4abb6d. Mandatos leidos: STEM v2.2 maestro con adenda 2.0 y SCI v2.2 (PROMPT_SCI.md). Extendido continuity.py con identidad transitiva revisada por criterio, ID, fuente, canal, dominio, entorno, herramienta, fixture y oraculo; REUSE exige coincidencia de identidad del recibo cuando el gate la declara obligatoria y falla cerrado ante identidad incompleta. Pruebas locales: 134 passed, 71 subtests passed, 1 failed por bash ausente en el entorno local (test_browser_tools). Matriz de 15 celdas por producto registrada en continuity.json (v2_reconciliation); todas NO_VERIFICADO, 0 PASS. GitHub REST con rate limit en la primera lectura; con token disponible se recuperaron runs del SHA publicado: Lite certification-runner 50258288508 SUCCESS (fingerprint del planificador ejecutado); CI 50258288475 FAILURE en QA dependency audit (advisory de dependencias, reproducido localmente con npm audit, ajeno a este cambio); cumulative 50258288480, h1d 50258288387 y UI cientifica 50258288555 en curso (WAIT). Plus certification-runner 50258321294 SUCCESS; CI 50258321388, cumulative 50258321264, h1d 50258321257 e IN625 nativo 50258321425 en curso (WAIT). Global OPEN; S25, SG28-DIST y EV-D-01 conservados; sin dispatch manual, Render ni produccion.
+
 ## SCI 2026-12-16 UTC - #95: sucesor db4a8b4f publicado; S19 fragmentado interrumpido por apagado de runners; #105 sin recibo terminal
 
 M1-M6/SAC/STEM-08. Rama bilateral qa/syntax-audit-in625-a1; Plus HEAD 3b6aa0d25c4f62ed13dc2ef6840f1f16fda80f04 (tecnico fe90cd2729a09fabfe7a2d5a22223902b20cd496), Lite HEAD 37815b8bcaa749c6d7a11463ed654e8b770b0b90 (tecnico fcbab6e41ce916ab710ab367ff05b7b2c64c0917). SCI v1.3 operativo; SCI v2.2 adjunto leido y NO activado (candidato sujeto a STEM §10 y decision del propietario). Global OPEN; PASS neto 0; sin dispatch manual, Render ni produccion.
