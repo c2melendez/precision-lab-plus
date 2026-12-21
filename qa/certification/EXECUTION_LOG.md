@@ -4348,3 +4348,9 @@ SHA técnico `ac143bfb6d748517ae29160059a42307dd427a1c`; acumulativo [4520164912
 - E1 Lite: runner run 50743003338, job 156582340818, artefacto 17412827528, preflight `PRODUCE run=none correlation=none`, gate security 50743042670 (intento 1, success), registro c904d477.
 - Despachos descartados sin efecto: 50742860091 (sin --ref, ejecuto la copia de la rama por defecto) y 50743409113 (security bloqueado por politica local en Plus).
 - SP-06/SL-06 NO_VERIFICADO: faltan E1 de recuperacion de un intento interrumpido, conflicto real de lease y lectura bilateral del par en CI. Sin PASS; siguiente en orden STEM-02.
+## 2026-12-21T07:09:14Z - STEM-02 checkpoint: referencia de oraculo independiente en adjudicacion
+
+- PR #112 (Plus) merge `1300e6eea4ad56d647bc1d661ed96a0fa09fe773`; PR #187 (Lite) merge `53588b2f0ae9b861fcb19ecfab25eb7d17a0e448`. `adjudicate.oracle_reference()` valida fuente, version, dominio, canal, condiciones, ramas declaradas (cubiertas/ineditas justificadas), completitud, limites, negativos y rechazo de auto-oraculo. Sin ledger, gate ni workflow nuevos.
+- Pruebas locales: test_adjudicate 31 OK (29 previas + 2 nuevas); descubrimiento 207 con solo 19 errores preexistentes de entorno.
+- Push post-merge: SCI adjudication contract regression 50748670703 success (Lite 50748606502); Certification Runner 50748670845 success (Lite 50748606585); CI 50748670664 in_progress al corte (WAIT).
+- SP-02/SL-02 NO_VERIFICADO: falta E1 de consumidor real con lote autentico, mapeo JUnit y separacion parser-normalizacion. Sin PASS; siguiente en orden STEM-03.
