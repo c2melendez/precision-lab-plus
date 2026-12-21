@@ -4354,3 +4354,9 @@ SHA técnico `ac143bfb6d748517ae29160059a42307dd427a1c`; acumulativo [4520164912
 - Pruebas locales: test_adjudicate 31 OK (29 previas + 2 nuevas); descubrimiento 207 con solo 19 errores preexistentes de entorno.
 - Push post-merge: SCI adjudication contract regression 50748670703 success (Lite 50748606502); Certification Runner 50748670845 success (Lite 50748606585); CI 50748670664 in_progress al corte (WAIT).
 - SP-02/SL-02 NO_VERIFICADO: falta E1 de consumidor real con lote autentico, mapeo JUnit y separacion parser-normalizacion. Sin PASS; siguiente en orden STEM-03.
+## 2026-12-21T07:41:18Z - STEM-03 checkpoint: medidor de redundancia de solo lectura
+
+- PR #113 (Plus) merge `309b65893fee41dc1610896c3bec27bcf9ba3a69`; PR #188 (Lite) merge `affc055b3e60900029f6d8f853c59adbc51aef12`. `redundancy.py` mide identidad material frente a resultados/efectos/obligacion y separa duplicados, evidencia compartida, conflictos, solapamiento por dimension y ejecucion estrecha subsumida. Senal no adjudica; sin ledger, gate ni workflow nuevos.
+- Pruebas locales: test_redundancy 10 OK en ambos miembros.
+- Push post-merge Lite: CI 50752201291, Certification Runner 50752201200, gates 50752201295/50752201343 success. Plus en curso al corte (WAIT).
+- SP-03/SL-03 NO_VERIFICADO: falta consumidor real con lote autentico. Sin PASS; siguiente en orden STEM-08.
