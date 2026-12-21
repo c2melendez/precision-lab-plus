@@ -23,6 +23,13 @@ class AdjudicationTests(unittest.TestCase):
                       "reviewer":"local-review","run_id":42,"job_id":5,"artifact_id":9,
                       "artifact_sha256":"b"*64,"required_steps":["Test"],
                       "independent_oracle_reviewed":True,"junit_sha256":self.obs["junit_sha256"],
+                      "oracle_reference":{"reference":"sympy-reference",
+                        "source":"qa/certification/reference/sympy","version":"1.13.3",
+                        "independent_of_engine":True,"domain":"real",
+                        "channel":"native_engine_call","conditions":["a != 1"],
+                        "branches":{"declared":["a == 1","a != 1"],
+                                    "covered":["a == 1","a != 1"],"unseen":[]},
+                        "limits":["no complex roots"],"negatives":["a == 1 has no solution"]},
                       "observed_test":{"classname":"tests.example","name":"test_case[MV-A-01]"}}
         self.live=[{"id":42,"run_attempt":1,"checkout_sha":"a"*40,"product":"plus","status":"completed",
                     "conclusion":"success","jobs":[{"id":5,"status":"completed","conclusion":"success",
@@ -260,6 +267,44 @@ class AdjudicationTests(unittest.TestCase):
                 strict_json(raw)
         self.assertEqual(strict_json('{"a":{"id":1},"b":{"id":2}}'),
                          {"a":{"id":1},"b":{"id":2}})
+
+    def test_oracle_reference_requires_independent_complete_evidence(self):
+        def mutate(change):
+            review=copy.deepcopy(self.review)
+            change(review["layers"]["oracle"])
+            row=self.propose([review])["rows"][0]
+            self.assertIn("layer:oracle",row["missing"])
+            self.assertEqual(row["proposed_status"],"PASS_SCOPED_PROPOSAL")
+        ref=lambda receipt: receipt["oracle_reference"]
+        mutate(lambda r: (r.update(workflow_path=".github/workflows/contract.yml"),
+                          ref(r).update(reference=".github/workflows/contract.yml")))
+        mutate(lambda r: ref(r).update(independent_of_engine=False))
+        mutate(lambda r: r.update(independent_oracle_reviewed=False))
+        mutate(lambda r: ref(r).update(reference=" "))
+        mutate(lambda r: ref(r).pop("source"))
+        mutate(lambda r: ref(r).update(conditions=[]))
+        mutate(lambda r: ref(r).update(limits=[]))
+        mutate(lambda r: ref(r).update(negatives=[]))
+        mutate(lambda r: ref(r)["branches"].update(declared=[]))
+        mutate(lambda r: ref(r)["branches"].update(covered=["a == 1"]))
+        mutate(lambda r: ref(r)["branches"].update(covered=["a == 1","a == 1"]))
+        mutate(lambda r: ref(r)["branches"].update(covered=["foreign"]))
+        mutate(lambda r: ref(r)["branches"].update(unseen=[{"branch":"a != 1"}]))
+        mutate(lambda r: ref(r)["branches"].update(unseen=[{"branch":"a == 1","reason":"x"}]))
+        self.assertEqual(self.propose([self.review])["rows"][0]["proposed_status"],"PASS_PROPOSAL")
+
+    def test_scoped_oracle_reference_binds_channel_and_producer(self):
+        original=self.scoped_review_fixture()
+        for change in (lambda r: r.update(reference=".github/workflows/contract.yml"),
+                       lambda r: r.update(channel="raw_latex_http"),
+                       lambda r: r["branches"].update(covered=[]),
+                       lambda r: r.update(negatives=[])):
+            review=copy.deepcopy(original)
+            change(review["scoped_evidence"]["oracle"]["oracle_reference"])
+            row=self.propose([review])["rows"][0]
+            self.assertIn("obligation:oracle",row["missing"])
+            self.assertEqual(row["proposed_status"],"PASS_SCOPED_PROPOSAL")
+
 
     def scoped_review_fixture(self):
         import hashlib
