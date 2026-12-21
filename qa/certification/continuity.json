@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": 731,
+  "revision": 733,
   "repository": "c2melendez/precision-lab-plus",
   "canonical_branch": "qa/syntax-audit-in625-a1",
   "technical_baseline_sha": "fe90cd2729a09fabfe7a2d5a22223902b20cd496",
@@ -42,7 +42,7 @@
   "next_action": {
     "id": "STEM-06-CONTINUITY-WRITER",
     "status": "IN_PROGRESS",
-    "action": "Continuar orden SCI con STEM-06 (colas separadas, escritor exclusivo/CAS, checkout exacto, recuperacion de recibos y no cierre unilateral). SP-04 alcance control-plane con E1 dry-run 50723690916 (+) y 50723698330 (- esperado); SP-04 y SP-05 siguen NO_VERIFICADO; PR #106 piloto REVIEW sin merge; S25 BLOCKED (50715025790); S19/SG28-DIST/EV-D-01/global OPEN; PASS neto 0."
+    "action": "STEM-06 parte 1 integrada (PR #110, merge defc1bb4): colas separadas y escritor exclusivo CAS en work_queues.py; primer uso real registra el intento propio. Siguiente: conectar reconcile()/recover_receipts() al Certification Runner antes del despacho, E1 de recuperacion de recibo interrumpido y conflicto real de lease; SP-06 NO_VERIFICADO; S25 BLOCKED; S19/SG28-DIST/EV-D-01/global OPEN; PASS neto 0."
   },
   "blockers": [
     {
@@ -85,7 +85,7 @@
     "qa/certification/GLOBAL_CERTIFICATION_DASHBOARD.md",
     "qa/certification/BATCH_80_01.md"
   ],
-  "updated_utc": "2026-12-21T03:55:00Z",
+  "updated_utc": "2026-12-21T04:21:18Z",
   "evidence": {
     "cumulative": {
       "gate": "cumulative",
@@ -6139,6 +6139,47 @@
         "windows": 0,
         "sac": "MEASURE_AND_CONTINUE"
       }
+    },
+    "stem06_queues_writer_20261221": {
+      "cell": "SP-06",
+      "status": "NO_VERIFICADO",
+      "evidence_level": "E1_PARTIAL",
+      "pr": 110,
+      "head_sha": "8cb640bd1a818cdb3a4efde0c70645eb88a17406",
+      "base_sha": "53bb8606ba14ddcf416eaff5142f1eb3ea4092ec",
+      "merge_sha": "defc1bb40b04523f1d412c26b890294f1575b2e0",
+      "tree_sha": "23df17e264efc7eebf705700a9d8be77eaf33be0",
+      "files": [
+        "scripts/certification/work_queues.py",
+        "scripts/certification/test_work_queues.py",
+        "qa/certification/CONTINUITY.md"
+      ],
+      "pr_cumulative": {
+        "run_id": 50725033140,
+        "run_attempt": 1,
+        "job_ids": [
+          156525785009,
+          156525785454
+        ],
+        "checkout_sha": "23bc1533bd5f1ce30a696121f45e10913c99bab4",
+        "tests": 196,
+        "conclusion": "success"
+      },
+      "local_tests": {
+        "command": "python3 -m unittest discover -s scripts/certification -p 'test_*.py'",
+        "ran": 196,
+        "previous": 165,
+        "exit": 0
+      },
+      "first_consumer_use": "stem06_queues records this attempt through cas_write (execution->adjudication->integration->closed BILATERAL_PENDING)",
+      "pending": [
+        "real recovery of an interrupted attempt receipt",
+        "real competing-writer lease conflict",
+        "runner/planner consuming reconcile() before dispatch",
+        "peer bilateral read in CI"
+      ],
+      "grants_pass": false,
+      "recorded_utc": "2026-12-21T04:21:18Z"
     }
   },
   "pending_tr324_v2": {
@@ -6877,5 +6918,68 @@
       "denominator is this checkout (6ab5b2c3944cd54c6bf125f8b44cd535942481a2); #101's 7769 was scope=full under a different head"
     ],
     "receipt_doc": "qa/certification/S19_BACKEND_SHARDED_RECEIPT_R291.md"
+  },
+  "stem06_queues": {
+    "version": "STEM06_QUEUES_1",
+    "member": "plus",
+    "execution": [],
+    "adjudication": [],
+    "integration": [],
+    "closed": [
+      {
+        "attempt_id": "stem06-plus-20261221-01",
+        "queue": "closed",
+        "scope": {
+          "member": "plus",
+          "ids": [],
+          "files": [
+            "qa/certification/CONTINUITY.md",
+            "scripts/certification/test_work_queues.py",
+            "scripts/certification/work_queues.py"
+          ],
+          "contract": "STEM-06"
+        },
+        "checkout_sha": "23bc1533bd5f1ce30a696121f45e10913c99bab4",
+        "created_utc": "2026-12-21T04:21:18Z",
+        "writer": "lovable-agent-c314c921",
+        "correlation": "pr-110-cumulative",
+        "bilateral": {
+          "peer": "lite"
+        },
+        "receipt": {
+          "repository": "c2melendez/precision-lab-plus",
+          "workflow": ".github/workflows/in625-cumulative-certification.yml",
+          "run_id": 50725033140,
+          "run_attempt": 1,
+          "job_ids": [
+            156525785009,
+            156525785454
+          ],
+          "checkout_sha": "23bc1533bd5f1ce30a696121f45e10913c99bab4",
+          "conclusion": "success",
+          "correlation": "pr-110-cumulative"
+        },
+        "receipt_recorded_utc": "2026-12-21T04:21:18Z",
+        "adjudication": {
+          "decision": "ACCEPT_FOR_INTEGRATION",
+          "criterion": "STEM-06",
+          "reason": "logs revisados: 196 tests OK en checkout de merge del PR; sin cambios de gates",
+          "authority": "LOCAL_PLUS",
+          "writer": "lovable-agent-c314c921",
+          "decided_utc": "2026-12-21T04:21:18Z",
+          "grants_pass": false
+        },
+        "integration": {
+          "branch": "qa/syntax-audit-in625-a1",
+          "commit_sha": "defc1bb40b04523f1d412c26b890294f1575b2e0",
+          "tree_sha": "23df17e264efc7eebf705700a9d8be77eaf33be0",
+          "pr": 110,
+          "recorded_utc": "2026-12-21T04:21:18Z"
+        },
+        "outcome": "BILATERAL_PENDING",
+        "closed_utc": "2026-12-21T04:21:18Z"
+      }
+    ],
+    "leases": []
   }
 }
