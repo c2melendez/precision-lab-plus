@@ -4340,3 +4340,11 @@ SHA técnico `ac143bfb6d748517ae29160059a42307dd427a1c`; acumulativo [4520164912
 - Classification: `GATE_WORKFLOW_SUCCESS_LOG_AND_ACCEPTANCE_REVIEW_REQUIRED`. Jobs/steps snapshot stored in `qa/certification/runner/50743517679.json`.
 - This is execution telemetry, not acceptance. Logs, required-step execution, fingerprint, channel, oracle and acceptance revision still require review.
 - No objective/blocker was closed and `continuity.json.next_action` was deliberately left unchanged.
+
+## 2026-12-21T06:35:12Z - STEM-06 checkpoint: preflight consumido por el Certification Runner
+
+- PR #111 (Plus) merge `ca7a93f3da008549be89a588e720eb902b3ea240`; PR #186 (Lite) merge `159b0ed96a35576d8e77e455433aa20795e01b4a`. `work_queues.preflight` combina reconcile() y recover_receipts(); el runner lo consume antes de despachar. Sin ledger, gate, workflow ni cron nuevos.
+- E1 Plus: runner run 50743517679, job 156583970788, artefacto 17413413568, preflight `PRODUCE run=none correlation=none`, gate h1d 50743573024 (intento 1, success), registro ee1cdbb1.
+- E1 Lite: runner run 50743003338, job 156582340818, artefacto 17412827528, preflight `PRODUCE run=none correlation=none`, gate security 50743042670 (intento 1, success), registro c904d477.
+- Despachos descartados sin efecto: 50742860091 (sin --ref, ejecuto la copia de la rama por defecto) y 50743409113 (security bloqueado por politica local en Plus).
+- SP-06/SL-06 NO_VERIFICADO: faltan E1 de recuperacion de un intento interrumpido, conflicto real de lease y lectura bilateral del par en CI. Sin PASS; siguiente en orden STEM-02.
