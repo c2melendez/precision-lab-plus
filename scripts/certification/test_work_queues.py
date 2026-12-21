@@ -213,6 +213,53 @@ class Bilateral(unittest.TestCase):
             wq.bilateral_status(plus, plus, 'p-1', 'p-1')
 
 
+class Preflight(unittest.TestCase):
+    def test_no_queues_allows_production(self):
+        self.assertEqual(wq.preflight(base(), scope())['decision'], 'PRODUCE')
+
+    def test_open_attempt_with_active_run_waits(self):
+        s = queued()
+        runs = wq.provider_runs([{'databaseId': 7, 'status': 'in_progress', 'displayTitle': 'att-001'}])
+        plan = wq.preflight(s, scope(), (), runs)
+        self.assertEqual((plan['decision'], plan['run_id'], plan['attempt_id']), ('WAIT', 7, 'att-001'))
+
+    def test_completed_run_is_recovered_not_restarted(self):
+        s = queued()
+        runs = wq.provider_runs([{'databaseId': 8, 'status': 'completed', 'displayTitle': 'att-001'}])
+        plan = wq.preflight(s, scope(), (), runs)
+        self.assertEqual((plan['decision'], plan['run_id'], plan['attempt_id']), ('RECOVER', 8, 'att-001'))
+
+    def test_attempt_without_run_dispatches_under_same_identity(self):
+        s = queued()
+        plan = wq.preflight(s, scope())
+        self.assertEqual((plan['decision'], plan['attempt_id'], plan['correlation']),
+                         ('DISPATCH_ALLOWED', 'att-001', 'att-001'))
+
+    def test_candidate_must_be_reconciled_before_producing(self):
+        plan = wq.preflight(base(), scope(), [{'ref': 'PR#190', 'scope': scope()}])
+        self.assertEqual((plan['decision'], plan['candidate']), ('RECONCILE_CANDIDATE', 'PR#190'))
+
+    def test_other_scope_does_not_block(self):
+        self.assertEqual(wq.preflight(queued(), scope(ids=('S19-P02',)))['decision'], 'PRODUCE')
+
+    def test_preflight_never_mutates_state(self):
+        s = queued()
+        before = copy.deepcopy(s)
+        runs = wq.provider_runs([{'databaseId': 8, 'status': 'completed', 'displayTitle': 'att-001'}])
+        wq.preflight(s, scope(), (), runs)
+        self.assertEqual(s, before)
+
+    def test_run_observations_are_normalized_and_validated(self):
+        rows = wq.provider_runs([{'databaseId': 7, 'status': 'completed', 'displayTitle': 't'}])
+        self.assertEqual(rows, [{'id': 7, 'status': 'completed', 'run_attempt': 1, 'correlation': 't'}])
+        for bad in ([{'databaseId': 0, 'status': 'queued'}],
+                    [{'databaseId': 7}],
+                    [{'databaseId': 7, 'status': 'queued', 'run_attempt': 0}],
+                    'not-a-list'):
+            with self.assertRaises(wq.QueueError):
+                wq.provider_runs(bad)
+
+
 class CompareAndSwap(unittest.TestCase):
     def setUp(self):
         self.dir = tempfile.TemporaryDirectory()

@@ -86,6 +86,22 @@ class RunnerBridgeContractTests(unittest.TestCase):
             self.assertIn("options: [cumulative, h1d, security, s25]", self.workflow)
 
 
+    def test_stem06_preflight_is_consumed_before_dispatch(self):
+        self.assertIn("work_queues.py preflight", self.workflow)
+        self.assertLess(self.workflow.index("work_queues.py preflight"),
+                        self.workflow.index("gh workflow run"))
+        step = self.workflow.split("- name: STEM-06 preflight before dispatch", 1)[1]
+        section = step.split("- name:", 1)[0]
+        guard = section.splitlines()[1]
+        self.assertIn("inputs.dry_run != true", guard)
+        self.assertIn("env.DECISION == 'RUN'", guard)
+        self.assertNotIn("gh workflow run", section)
+        for token in ("WAIT|RECOVER", "DISPATCH_ALLOWED", "RECONCILE_CANDIDATE"):
+            self.assertIn(token, section)
+        # Recovery reuses the attempt's correlation instead of minting a new one.
+        self.assertIn('TOKEN="${CORRELATION_TOKEN:-', self.workflow)
+
+
 if __name__ == "__main__":
     unittest.main()
 

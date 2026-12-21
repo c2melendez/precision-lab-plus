@@ -303,6 +303,54 @@ def recover_receipts(state, runs):
     return plans
 
 
+def provider_runs(rows):
+    """Normalize ``gh run list`` observations for receipt recovery matching."""
+    if not isinstance(rows, list):
+        raise QueueError('run observations must be a list')
+    result = []
+    for row in rows:
+        if not isinstance(row, dict):
+            raise QueueError('invalid run observation')
+        run_id = row.get('databaseId', row.get('id'))
+        if type(run_id) is not int or run_id <= 0:
+            raise QueueError('run observation needs a positive id')
+        status = row.get('status')
+        if not isinstance(status, str) or not status:
+            raise QueueError('run observation needs a status')
+        attempt = row.get('run_attempt', 1)
+        if type(attempt) is not int or attempt < 1:
+            raise QueueError('invalid run attempt')
+        result.append({'id': run_id, 'status': status, 'run_attempt': attempt,
+                       'correlation': row.get('displayTitle')})
+    return result
+
+
+def preflight(state, scope, candidates=(), runs=()):
+    """Reconcile and recover one scope before the runner produces a new run.
+
+    Read-only. Returns PRODUCE, RECONCILE_CANDIDATE, WAIT, RECOVER or
+    DISPATCH_ALLOWED (dispatch under the existing attempt and correlation).
+    Never creates, restarts or closes an attempt.
+    """
+    queues = validate(state)
+    scope = normalize_scope(scope, member_of(state))
+    decision = reconcile(state, scope, candidates)
+    if decision['decision'] == 'RECONCILE_CANDIDATE':
+        return decision
+    if decision['decision'] == 'PRODUCE':
+        return {'decision': 'PRODUCE',
+                'reason': 'no stem06_queues yet' if queues is None else decision['reason']}
+    attempt_id = decision['attempt_id']
+    plan = next((p for p in recover_receipts(state, runs) if p['attempt_id'] == attempt_id), None)
+    if plan is None or plan['decision'] == 'DISPATCH_ALLOWED':
+        entry = find(queues, attempt_id)[2]
+        return {'decision': 'DISPATCH_ALLOWED', 'attempt_id': attempt_id,
+                'correlation': entry['correlation'],
+                'reason': 'open attempt without a matching run; dispatch under the same attempt and correlation'}
+    return {'decision': plan['decision'], 'attempt_id': attempt_id,
+            'run_id': plan.get('run_id'), 'reason': plan['reason']}
+
+
 def record_receipt(state, holder, attempt_id, receipt, now):
     new = copy.deepcopy(state)
     queues = validate(new)
@@ -472,8 +520,14 @@ def summary(state, now=None):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument('command', choices=('validate', 'status', 'blob'))
+    parser.add_argument('command', choices=('validate', 'status', 'blob', 'preflight'))
     parser.add_argument('--state', default='qa/certification/continuity.json')
+    parser.add_argument('--gate')
+    parser.add_argument('--ids', nargs='*', default=[])
+    parser.add_argument('--files', nargs='*', default=[])
+    parser.add_argument('--contract')
+    parser.add_argument('--candidates', help='JSON list of fresh candidate observations')
+    parser.add_argument('--runs', help='JSON list from gh run list')
     args = parser.parse_args()
     try:
         path = Path(args.state)
@@ -483,6 +537,14 @@ def main():
         elif args.command == 'validate':
             validate(state)
             print('OK')
+        elif args.command == 'preflight':
+            if not args.gate and not args.ids:
+                raise QueueError('preflight requires --gate or --ids')
+            scope = {'member': member_of(state), 'ids': args.ids or [args.gate],
+                     'files': args.files, 'contract': args.contract}
+            candidates = json.loads(Path(args.candidates).read_text()) if args.candidates else []
+            runs = provider_runs(json.loads(Path(args.runs).read_text())) if args.runs else []
+            print(json.dumps(preflight(state, scope, candidates, runs), indent=2, ensure_ascii=False))
         else:
             print(json.dumps(summary(state), indent=2, ensure_ascii=False))
     except (QueueError, ValueError, KeyError, OSError) as error:

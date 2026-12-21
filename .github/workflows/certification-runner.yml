@@ -125,6 +125,44 @@ jobs:
           fi
           echo "Decision $DECISION; origin ${ORIGIN:-none}; no acceptance implied."
 
+      - name: STEM-06 preflight before dispatch
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run != true && env.DECISION == 'RUN' && env.RUN_ID == '' }}
+        run: |
+          set -euo pipefail
+          WF_FILE="$(basename "$GATE_WORKFLOW")"
+          gh run list --repo "$REPO" --workflow "$WF_FILE" --branch "$CANONICAL_BRANCH" --limit 100 \
+            --json databaseId,headSha,status,conclusion,createdAt,event,displayTitle > "$RUNNER_TEMP/stem06-runs.json"
+          python3 scripts/certification/work_queues.py preflight --gate "$GATE" \
+            --runs "$RUNNER_TEMP/stem06-runs.json" > "$RUNNER_TEMP/stem06-preflight.json"
+          read -r STEM06_DECISION STEM06_RUN_ID STEM06_CORRELATION <<< "$(python3 - "$RUNNER_TEMP/stem06-preflight.json" <<'PY'
+          import json, sys
+          plan = json.load(open(sys.argv[1]))
+          print(plan['decision'], plan.get('run_id') or '', plan.get('correlation') or '')
+          PY
+          )"
+          echo "STEM-06 preflight: $STEM06_DECISION run=${STEM06_RUN_ID:-none} correlation=${STEM06_CORRELATION:-none}"
+          case "$STEM06_DECISION" in
+            PRODUCE) ;;
+            WAIT|RECOVER)
+              echo "DECISION=WAIT_EXISTING" >> "$GITHUB_ENV"
+              echo "RUN_ID=$STEM06_RUN_ID" >> "$GITHUB_ENV"
+              echo "DISPATCHED_URL=$(gh run view "$STEM06_RUN_ID" --repo "$REPO" --json url --jq .url)" >> "$GITHUB_ENV"
+              echo "DISPATCHED_STATUS=$(gh run view "$STEM06_RUN_ID" --repo "$REPO" --json status --jq .status)" >> "$GITHUB_ENV"
+              echo "DISPATCHED_CONCLUSION=$(gh run view "$STEM06_RUN_ID" --repo "$REPO" --json conclusion --jq '.conclusion // ""')" >> "$GITHUB_ENV"
+              ;;
+            DISPATCH_ALLOWED)
+              echo "CORRELATION_TOKEN=$STEM06_CORRELATION" >> "$GITHUB_ENV"
+              ;;
+            RECONCILE_CANDIDATE)
+              echo "DECISION=RECONCILE_CANDIDATE" >> "$GITHUB_ENV"
+              echo "::warning::Fresh candidate covers this scope; reconcile it before producing. No new run."
+              ;;
+            *)
+              echo "::error::Unknown STEM-06 preflight decision: $STEM06_DECISION"
+              exit 1
+              ;;
+          esac
+
       - name: Wait for the equivalent active gate run
         if: ${{ always() && github.event_name == 'workflow_dispatch' && inputs.dry_run != true && env.DECISION == 'WAIT_EXISTING' }}
         run: |
@@ -155,7 +193,7 @@ jobs:
             echo "::error::Canonical HEAD changed before dispatch; refresh plan."
             exit 1
           fi
-          TOKEN="SCI-runner-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}-${GATE}"
+          TOKEN="${CORRELATION_TOKEN:-SCI-runner-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}-${GATE}}"
           REASON="certification-runner run=${GITHUB_RUN_ID} gate=${GATE} sha=${BASE_SHA} reason=${REVALIDATION_REASON}"
           echo "DECISION=DISPATCH_REQUEST_UNCONFIRMED" >> "$GITHUB_ENV"
           echo "CORRELATION_TOKEN=$TOKEN" >> "$GITHUB_ENV"
