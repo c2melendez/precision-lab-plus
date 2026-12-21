@@ -16,6 +16,24 @@
 
 La operación documental del runner debe rechazar commits de paquete con marcadores de omisión de Actions (`[skip ci]`, `[ci skip]`, `[no ci]`, `[skip actions]`, `[actions skip]` o `skip-checks: true`). De lo contrario, una modificación de contrato puede publicarse sin activar su gate. Ningún commit publicado por el runner —incluido el que registra su resultado— debe usar marcadores de omisión. `paths-ignore` es el mecanismo autorizado: cuando el push solo modifica `runner/**`, no se ejecutan gates; si el mismo push también contiene cambios de contratos, sus gates sí pueden dispararse.
 
+## STEM-06 · Colas separadas y escritor exclusivo
+
+`scripts/certification/work_queues.py` añade a este mismo índice la propiedad opcional `stem06_queues` (versión `STEM06_QUEUES_1`). No es un ledger paralelo: vive dentro de `continuity.json`, queda fuera de la huella como el resto del índice y su ausencia conserva el comportamiento histórico. No despacha, no publica y no concede PASS, REUSE ni vigencia.
+
+- **Tres colas por miembro y alcance.** `execution` (intento con checkout exacto de 40 hex), `adjudication` (recibo nativo recuperado: repositorio, workflow, run, intento, jobs completos, checkout de logs y conclusión) e `integration` (aceptado localmente, a la espera de rama canónica, commit y árbol exactos). No se salta ninguna cola. `closed` conserva la historia; un alcance (IDs, archivos o contrato) no puede estar en dos intentos abiertos.
+- **Reconciliar antes de producir.** Un intento nuevo solo procede si ningún intento abierto ni candidato fresco (PR o run en cola) solapa su alcance; si no, `WAIT_EXISTING` o `RECONCILE_CANDIDATE`. No se cancela ni sustituye trabajo ajeno.
+- **Recuperar sin reiniciar.** `recover_receipts` empareja intentos abiertos con runs por `correlation` y devuelve `RECOVER`, `WAIT` o `DISPATCH_ALLOWED`, siempre con el mismo `attempt_id`. Un `attempt_id` usado no se reutiliza. El mismo recibo es idempotente; otro recibo distinto, otro checkout u otro repositorio se rechaza.
+- **Escritor exclusivo.** Cada mutación exige un lease vigente del titular que cubra todo el alcance. Leases de otros titulares con alcance solapado se rechazan; alcances disjuntos pueden escribirse en paralelo. El lease dura como máximo 4 horas y caduca solo, por lo que la regla de arriba se mantiene: no hay lock permanente, una sesión interrumpida no bloquea a la siguiente y el lease no reserva ninguna ejecución en GitHub.
+- **CAS.** `cas_write` exige la `revision` y el blob Git esperados del índice, solo permite cambiar `stem06_queues` y `updated_utc`, e incrementa la revisión. `verify_checkout` exige HEAD exacto y árbol limpio. La publicación sigue siendo la del paso 5: releer HEAD y actualizar la referencia sin force con `expected_sha`.
+- **Adjudicación local, no PASS.** `ACCEPT_FOR_INTEGRATION`, `REJECT` o `REVIEW`, con criterio, motivo y autoridad `LOCAL_LITE`/`LOCAL_PLUS`; `grants_pass` es siempre `false` y un recibo no exitoso no puede aceptarse.
+- **Bilateral.** Un intento bilateral integrado en un miembro cierra como `BILATERAL_PENDING`. `bilateral_status` solo devuelve `BOTH_INTEGRATED_NO_PASS` leyendo los dos índices con ambas aceptaciones; ningún miembro escribe el cierre bilateral por su cuenta.
+
+```sh
+python scripts/certification/work_queues.py validate
+python scripts/certification/work_queues.py status
+python scripts/certification/work_queues.py blob
+```
+
 ## Huella y alcance
 
 `scripts/certification/continuity.py` usa SHA-256 sobre ruta, modo, tipo y OID Git de todos los insumos seleccionados, configuración del gate y versión del planificador. Incluye adiciones, cambios y eliminaciones. Por defecto los gates usan `inputs: ["*"]`, cobertura conservadora de todo el árbol. Las únicas exclusiones son las rutas **exactas** declaradas como prosa y el índice `continuity.json` para evitar autorreferencia. Los objetos `tree` intermedios no son insumos; blobs, symlinks y submodules sí.
