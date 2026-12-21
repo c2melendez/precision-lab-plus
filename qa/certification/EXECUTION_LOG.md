@@ -4322,3 +4322,12 @@ PASS_SCOPED de DV-I-04..06 para las pruebas ejecutadas; SHA técnico `b0a809798b
 
 SHA técnico `ac143bfb6d748517ae29160059a42307dd427a1c`; acumulativo [45201649129](https://github.com/c2melendez/precision-lab-plus/actions/runs/45201649129) en curso. Plus: publicados 22 casos DV-H-01..12 y DV-HI-01..10, servicio y HTTP 44/44 locales; falta CI y paridad Lite. No declarar PASS hasta revisar CI y canales aplicables. Conservar bloqueos globales.
 
+
+## 2026-12-21T06:30:23+00:00 — certification-runner observation
+
+- Runner run: https://github.com/c2melendez/precision-lab-plus/actions/runs/50743409113
+- Gate: `security`; base SHA: `ca7a93f3da008549be89a588e720eb902b3ea240`.
+- Gate run: not confirmed; status: `unknown`; conclusion: `unknown`.
+- Classification: `DISPATCH_NOT_CONFIRMED_REVIEW_REQUIRED`. Jobs/steps snapshot stored in `qa/certification/runner/50743409113.json`.
+- This is execution telemetry, not acceptance. Logs, required-step execution, fingerprint, channel, oracle and acceptance revision still require review.
+- No objective/blocker was closed and `continuity.json.next_action` was deliberately left unchanged.

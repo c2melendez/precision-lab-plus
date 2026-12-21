@@ -1153,18 +1153,17 @@ SHA técnico `92cf43c87fa1a8f28ecab115eeb04bc25aabec17`; cumulative: run 4510786
 
 SHA técnico `4b3ab36ce306b31d0dc43a61ed8baef25703ea99`; acumulativo [45090525097](https://github.com/c2melendez/precision-lab-plus/actions/runs/45090525097), jobs 137418797415 y 137418797652; H1d [45090525161](https://github.com/c2melendez/precision-lab-plus/actions/runs/45090525161), job 137418797115. Registros ejecutados y revisados: 3303 backend, 1055 frontend y 38 H1d aprobados; 1 omitido y 11 xfail en backend. Próximo: LM-HI-05. Certificación global OPEN; bloqueos conservados.
 
-
-
 <!-- certification-runner:latest:start -->
 ## Última observación de certification-runner (registro automático)
 
-- Registrado UTC: 2026-11-23T01:00:39+00:00
-- Repositorio / gate: `c2melendez/precision-lab-plus` / `h1d`
-- SHA base del checkout probado: `df946963283f80ed78f88b154fce7d9e8f4b88f0`
-- Runner: [`45090826406`](https://github.com/c2melendez/precision-lab-plus/actions/runs/45090826406)
-- Workflow de gate: [`45091830115`](https://github.com/c2melendez/precision-lab-plus/actions/runs/45091830115)
-- Estado/conclusión observados: `completed` / `success`
-- Clasificación automática: `GATE_WORKFLOW_SUCCESS_LOG_AND_ACCEPTANCE_REVIEW_REQUIRED`
+- Registrado UTC: 2026-12-21T06:30:22+00:00
+- Repositorio / gate: `c2melendez/precision-lab-plus` / `security`
+- SHA base del checkout probado: `ca7a93f3da008549be89a588e720eb902b3ea240`
+- Runner: [`50743409113`](https://github.com/c2melendez/precision-lab-plus/actions/runs/50743409113)
+- Workflow de gate: no confirmado
+- Estado/conclusión observados: `unknown` / `unknown`
+- Intento del gate: `None`; artefactos: 0 (inventario completo)
+- Clasificación automática: `DISPATCH_NOT_CONFIRMED_REVIEW_REQUIRED`
 - **No equivale a PASS de certificación.** Revisar jobs, pasos, logs, huella, canal, oráculo y revisión de aceptación antes de aceptar o reutilizar evidencia.
 - Este registro no modifica `next_action` ni cierra bloqueos; la siguiente tarea canónica sigue siendo la de `continuity.json` hasta una reconciliación explícita.
 <!-- certification-runner:latest:end -->
