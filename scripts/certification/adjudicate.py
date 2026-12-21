@@ -97,6 +97,61 @@ def nonblank_string(value):
     return isinstance(value, str) and bool(value.strip())
 
 
+ORACLE_REFERENCE_FIELDS = {"reference","source","version","independent_of_engine",
+                           "domain","channel","conditions","branches","limits","negatives"}
+ORACLE_BRANCH_FIELDS = {"declared","covered","unseen"}
+ORACLE_UNSEEN_FIELDS = {"branch","reason"}
+
+
+def oracle_reference(receipt, channel, producer=()):
+    """Validate an independent symbolic reference, never the engine as its oracle.
+
+    Covers source, domain, channel, conditions, declared branches with covered
+    and explicitly unseen variants, limits and negatives. ``channel`` None
+    means the contract does not declare one (legacy v1); the reference still
+    must name its channel. ``producer`` lists generator identities (workflow,
+    job, engine keys) that cannot serve as their own oracle.
+    """
+    if not isinstance(receipt, dict) or receipt.get("independent_oracle_reviewed") is not True:
+        return False
+    ref = receipt.get("oracle_reference")
+    if not isinstance(ref, dict) or set(ref) != ORACLE_REFERENCE_FIELDS:
+        return False
+    if ref["independent_of_engine"] is not True:
+        return False
+    for field in ("reference","source","version","domain","channel"):
+        if not concrete(ref[field]):
+            return False
+    if channel is not None and ref["channel"] != channel:
+        return False
+    identity = ref["reference"].strip().lower()
+    if any(concrete(item) and identity == item.strip().lower() for item in producer):
+        return False
+    for field in ("conditions","limits","negatives"):
+        if not distinct_strings(ref[field]):
+            return False
+    branches = ref["branches"]
+    if not isinstance(branches, dict) or set(branches) != ORACLE_BRANCH_FIELDS:
+        return False
+    declared, covered, unseen = branches["declared"], branches["covered"], branches["unseen"]
+    if not distinct_strings(declared):
+        return False
+    if (not isinstance(covered, list) or not isinstance(unseen, list)
+            or any(not concrete(branch) for branch in covered)
+            or len(covered) != len(set(covered))
+            or not set(covered) <= set(declared)):
+        return False
+    accounted = set(covered)
+    for item in unseen:
+        if (not isinstance(item, dict) or set(item) != ORACLE_UNSEEN_FIELDS
+                or not concrete(item["branch"]) or not concrete(item["reason"])
+                or item["branch"] not in declared or item["branch"] in accounted):
+            return False
+        accounted.add(item["branch"])
+    # Completeness: every declared branch is exercised or explicitly justified.
+    return accounted == set(declared)
+
+
 def reviewed_receipt(receipt, live, expected_sha, product, revision):
     # Strict v1: no REUSE, retry, skipped or inferred evidence. The external
     # reviewer must establish logs, independent oracle, and execution.
@@ -370,7 +425,7 @@ def scoped_row(root, row, observation, review, live, contract_cache, log_cache):
             and scoped_receipt(receipt,live,sha,product,contract["acceptance_revision"],req,log_cache))
         if ok and req["kind"]=="layer":
             if req["key"]=="oracle":
-                ok=receipt.get("independent_oracle_reviewed") is True
+                ok=oracle_reference(receipt,req["channel"],(req["workflow"],req["job"]))
             if ok and receipt.get("run_id")==int(observation["run"]):
                 ok=scoped_witness(receipt,row,observation,req)
                 origin=origin or ok
@@ -438,7 +493,7 @@ def adjudicate(root, observation, xml, reviews, live):
                 ok=(reviewed_receipt(evidence,live,sha,product,revision) and
                     scope_matches(evidence,matrix,row,contract,"layer",layer))
                 if ok and layer=="oracle":
-                    ok=evidence.get("independent_oracle_reviewed") is True
+                    ok=oracle_reference(evidence,None,(evidence.get("workflow_path"),evidence.get("job_name")))
                 if ok:
                     # Bind at least one reviewed layer to the actual observation run.
                     if evidence.get("run_id")==int(observation["run"]):
