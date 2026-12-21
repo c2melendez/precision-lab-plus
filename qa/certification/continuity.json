@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": 729,
+  "revision": 730,
   "repository": "c2melendez/precision-lab-plus",
   "canonical_branch": "qa/syntax-audit-in625-a1",
   "technical_baseline_sha": "fe90cd2729a09fabfe7a2d5a22223902b20cd496",
@@ -40,9 +40,9 @@
     }
   },
   "next_action": {
-    "id": "S19-BACKEND-SHARDED-RECEIPT-INTEGRATION",
-    "status": "WAIT",
-    "action": "PR #95 head bfd39fdd (sucesor db4a8b4f publicado por CAS sobre 6a70da86; backend 9 passed local, Playwright no ejecutado): campana en curso, S19 run 49728441088. S19 fragmentado de #105 (run 49701029051, head fddc03cd) no terminal: 4/10 shards apagados por shutdown del runner; run 49700313850 misma firma. Adjudicar #95 al terminar; no relanzar ni reutilizar el recibo focalizado. Si reaparece la eviccion, validar particion mas fina en rama workflow-only antes de integrar. S25/SG28-DIST/EV-D-01/global OPEN; net PASS 0."
+    "id": "STEM-06-CONTINUITY-WRITER",
+    "status": "IN_PROGRESS",
+    "action": "Continuar orden SCI con STEM-06 (colas separadas, escritor exclusivo/CAS, checkout exacto, recuperacion de recibos y no cierre unilateral). SP-04 y SP-05 permanecen NO_VERIFICADO sin E1 de aceptacion; PR #106 sigue piloto abierto REVIEW sin merge; S25 BLOCKED por auditoria fresca (50715025790); S19/SG28-DIST/EV-D-01/global OPEN; PASS neto 0."
   },
   "blockers": [
     {
@@ -85,7 +85,7 @@
     "qa/certification/GLOBAL_CERTIFICATION_DASHBOARD.md",
     "qa/certification/BATCH_80_01.md"
   ],
-  "updated_utc": "2026-12-20T16:22:00Z",
+  "updated_utc": "2026-12-21T03:17:35Z",
   "evidence": {
     "cumulative": {
       "gate": "cumulative",
@@ -5882,6 +5882,206 @@
         "sac": "MEASURE_AND_CONTINUE"
       },
       "next_action": "Continuar STEM-04 sobre certification-runner.yml: particiones por costo y riesgo, preflight y recuperacion granular"
+    },
+    "stem04_runner_control_plane_20261221": {
+      "authority": "STEM_EXECUTOR_OBSERVATION_ONLY_NO_PASS_NO_REUSE",
+      "mechanism": "STEM-04",
+      "cell": "SP-04",
+      "increment": "Paridad de control-plane del runner en Plus: politica de runner, preflight y correlacion de dispatch, sin alterar gates ni umbrales",
+      "pr": 109,
+      "head_tested": "2e7a53a44b1a6c6e5b49a37edc987cd7b7e4cdef",
+      "base": "aa164c5cf7acedd69e56db727ae8ab7c561f842b",
+      "merge_commit": "110d229a812109202e40b114205c2ce05874cc37",
+      "merged_utc": "2026-12-21T02:58:31Z",
+      "files": [
+        ".github/workflows/certification-dependency-gates.yml",
+        ".github/workflows/certification-runner.yml",
+        ".github/workflows/in625-cumulative-certification.yml",
+        ".github/workflows/in625-h1d-reentry.yml",
+        ".github/workflows/s25-security.yml",
+        "qa/certification/continuity.json",
+        "scripts/certification/runner_policy.py",
+        "scripts/certification/test_runner_contract.py",
+        "scripts/certification/test_runner_correlation.py",
+        "scripts/certification/test_runner_decisions.py",
+        "scripts/certification/test_runner_policy.py"
+      ],
+      "diff_stat": "+316/-37 en 11 archivos",
+      "local_evidence": {
+        "command": "PYTHONDONTWRITEBYTECODE=1 python -B -m unittest test_runner_policy test_runner_decisions test_runner_correlation test_runner_contract test_ci_guard test_continuity test_record_runner_execution",
+        "checkout": "2e7a53a44b1a6c6e5b49a37edc987cd7b7e4cdef",
+        "result": "Ran 90 tests in 0.218s; OK",
+        "exit": 0,
+        "subtotals": {
+          "runner_tests": 24,
+          "test_ci_guard": 16,
+          "test_continuity": 42,
+          "test_record_runner_execution": 8
+        },
+        "workflow_yaml_valid": 34,
+        "diff_check": "git diff --check aa164c5c 2e7a53a4; exit 0"
+      },
+      "provider_pr_checks": {
+        "ci": 50715025648,
+        "cumulative": 50715025871,
+        "e2e": 50715025775,
+        "h1a": 50715025714,
+        "h1b": 50715025649,
+        "h1c": 50715025735,
+        "h1d": 50715025724,
+        "a2": 50715025680,
+        "syntax_native": 50715025702,
+        "conclusion": "success",
+        "s25": {
+          "run": 50715025790,
+          "conclusion": "failure",
+          "validate_request": {
+            "job": 156494085630,
+            "conclusion": "success"
+          },
+          "backend_security": {
+            "job": 156494143569,
+            "conclusion": "success"
+          },
+          "frontend_audit": {
+            "job": 156494143416,
+            "conclusion": "failure",
+            "cause": "npm audit --audit-level=high sobre dependencias sin cambios: 15 vulnerabilidades (14 moderate, 1 critical Vite GHSA-p4f5-76q4-ffq7); no se altera gate, dependencias ni umbrales"
+          }
+        }
+      },
+      "provider_push_merge_commit": {
+        "head": "110d229a812109202e40b114205c2ce05874cc37",
+        "completed_success": [
+          {
+            "id": 50717886521,
+            "name": "ci",
+            "jobs": {
+              "backend": 156503142096,
+              "frontend": 156503142381
+            }
+          },
+          {
+            "id": 50717886534,
+            "name": "certification_runner"
+          },
+          {
+            "id": 50717886528,
+            "name": "h1d"
+          },
+          {
+            "id": 50717886530,
+            "name": "in625_plus_native"
+          },
+          {
+            "id": 50717886514,
+            "name": "certification_dependency_gates",
+            "detail": "audit-request success; security y mutation skipped"
+          }
+        ],
+        "in_progress_at_cut": [
+          {
+            "id": 50717886538,
+            "name": "cumulative",
+            "status": "in_progress",
+            "detail": "frontend 156503143232 success; backend 156503142898 in_progress"
+          }
+        ],
+        "decision": "WAIT_CUMULATIVE"
+      },
+      "cell_state": "NO_VERIFICADO",
+      "cell_reason": "Mecanismo integrado y probado; ningun consumidor real ejerce aun E1 de la politica/preflight/correlacion; sin costo/beneficio medido ni ventanas comparables",
+      "net_new_scientific_pass": 0,
+      "stem08": {
+        "decision": "MEASURE",
+        "windows": 0,
+        "sac": "MEASURE_AND_CONTINUE"
+      },
+      "residuals": [
+        "SP-04/SL-04 sin PASS: falta recibo E1 de consumidor real, medicion de costo/beneficio y >=5 ventanas comparables",
+        "S25 bloqueada por auditoria fresca (run 50715025790): causa externa en dependencias; no modificar gates para obtener verde",
+        "S19/SG28-DIST/EV-D-01/global OPEN"
+      ],
+      "next_action": "STEM-06: continuar con colas separadas por miembro/alcance, escritor exclusivo/CAS/lease, checkout exacto, reconciliacion de candidatos y recuperacion de recibos sin reiniciar; preservar NO_VERIFICADO y PASS 0"
+    },
+    "sci_pr106_s19_pilot_disposition_20261221": {
+      "authority": "PROVIDER_OBSERVATION_ONLY_NO_PASS_NO_REUSE",
+      "product": "c2melendez/precision-lab-plus",
+      "pr": 106,
+      "title": "SCI STEM-04 · Piloto S19 de 25 particiones con el mismo universo y diez jobs concurrentes",
+      "candidate_branch": "stem/s19-25-particiones-piloto",
+      "state": "OPEN",
+      "draft": true,
+      "head": "52b2bb70695048fe5ecc5ed8bd2d6222e953b87d",
+      "base": "c2eb3e4abb6dc89063255a7851d0958434c0e68a",
+      "files": [
+        ".github/workflows/s19-mutation.yml"
+      ],
+      "diff_stat": "+27/-8 en 1 archivo",
+      "provider_mergeability": {
+        "mergeable": true,
+        "mergeable_state": "clean",
+        "tentative_merge_commit_sha": "a41b2acda39cfc493ba253332aa473698e736558",
+        "note": "SHA de merge tentativo de GitHub; no integrado"
+      },
+      "updated_utc": "2026-12-17T02:28:26Z",
+      "pilot_evidence": {
+        "run": 49957033387,
+        "attempt": 1,
+        "checkout": "4134747f7673603c12756393d9b0d738320ac5e7",
+        "scope": "focused",
+        "inventory": 6302,
+        "selected": 1970,
+        "killed": 1661,
+        "survived": 307,
+        "timeout": 2,
+        "shards": 25,
+        "shard_tests_min": 72,
+        "shard_tests_max": 87,
+        "shard_tests_avg": 78.8,
+        "duplicate_owners": 0,
+        "missing": 0,
+        "unchecked_selected": 0,
+        "verifier_verdict": "PASS_SCOPED_DIAGNOSTIC_ONLY",
+        "artifacts": {
+          "count": 51,
+          "unique_names": true,
+          "main": {
+            "id": 17072757815,
+            "size": 65078,
+            "sha256_prefix": "4a0a58db"
+          },
+          "baselines": [
+            {
+              "id": 16971725141,
+              "run": 49728441088,
+              "head": "bfd39fdd",
+              "size": 66065,
+              "sha256_prefix": "c90ae57d"
+            },
+            {
+              "id": 16964131442,
+              "run": 49701029051,
+              "head": "fddc03cd",
+              "size": 87257,
+              "sha256_prefix": "9d98d639"
+            }
+          ]
+        }
+      },
+      "checks": {
+        "runs": "success donde ejecutado",
+        "stryker": "skipped"
+      },
+      "disposition": "REVIEW",
+      "decision": "Piloto solo diagnostico; no merge, rebase, cierre ni duplicado hasta alinear con la canonica, demostrar equivalencia y >=5 ventanas comparables",
+      "net_new_scientific_pass": 0,
+      "stem08": {
+        "decision": "MEASURE",
+        "windows": 0,
+        "sac": "MEASURE_AND_CONTINUE"
+      },
+      "next_action": "Preservar PR #106 abierto en REVIEW como evidencia de piloto; no integrar sin equivalencia demostrada y ventanas comparables"
     }
   },
   "pending_tr324_v2": {
