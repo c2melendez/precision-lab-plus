@@ -1,4 +1,5 @@
 name: IN625 H1d Reentry Diagnostic
+run-name: ${{ inputs.correlation || github.event.head_commit.message || github.event.pull_request.title || github.workflow }}
 
 on:
   push:
@@ -27,6 +28,10 @@ on:
       - 'qa/certification/SG28_INTEGRATION_EXIT_CRITERIA.md'
   workflow_dispatch:
     inputs:
+      correlation:
+        description: Optional unique certification-runner request token
+        required: false
+        type: string
       reason:
         description: 'Reason for revalidating this SHA (recorded in the guard log)'
         required: true

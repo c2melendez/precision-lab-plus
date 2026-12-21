@@ -29,6 +29,14 @@
       ],
       "acceptance_revision": "2026-10-16-continuity-v1",
       "allow_reuse": false
+    },
+    "s25": {
+      "workflow": ".github/workflows/s25-security.yml",
+      "inputs": [
+        "*"
+      ],
+      "acceptance_revision": "SCI-S25-native-fresh-v1",
+      "allow_reuse": false
     }
   },
   "next_action": {

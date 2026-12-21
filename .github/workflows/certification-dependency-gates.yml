@@ -1,4 +1,5 @@
 name: Certification dependency and security gates
+run-name: ${{ inputs.correlation || github.event.head_commit.message || github.event.pull_request.title || github.workflow }}
 
 # Security advisories can change without a new SHA: these gates are never reused
 # by ci_guard.py. Preserve all existing PR/main triggers in the called workflows.
@@ -38,6 +39,10 @@ on:
       - '.github/workflows/certification-dependency-gates.yml'
   workflow_dispatch:
     inputs:
+      correlation:
+        description: Optional unique certification-runner request token
+        required: false
+        type: string
       reason:
         description: 'Reason for fresh security/mutation revalidation'
         required: true
