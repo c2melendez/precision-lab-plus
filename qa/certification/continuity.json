@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": 730,
+  "revision": 731,
   "repository": "c2melendez/precision-lab-plus",
   "canonical_branch": "qa/syntax-audit-in625-a1",
   "technical_baseline_sha": "fe90cd2729a09fabfe7a2d5a22223902b20cd496",
@@ -42,7 +42,7 @@
   "next_action": {
     "id": "STEM-06-CONTINUITY-WRITER",
     "status": "IN_PROGRESS",
-    "action": "Continuar orden SCI con STEM-06 (colas separadas, escritor exclusivo/CAS, checkout exacto, recuperacion de recibos y no cierre unilateral). SP-04 y SP-05 permanecen NO_VERIFICADO sin E1 de aceptacion; PR #106 sigue piloto abierto REVIEW sin merge; S25 BLOCKED por auditoria fresca (50715025790); S19/SG28-DIST/EV-D-01/global OPEN; PASS neto 0."
+    "action": "Continuar orden SCI con STEM-06 (colas separadas, escritor exclusivo/CAS, checkout exacto, recuperacion de recibos y no cierre unilateral). SP-04 alcance control-plane con E1 dry-run 50723690916 (+) y 50723698330 (- esperado); SP-04 y SP-05 siguen NO_VERIFICADO; PR #106 piloto REVIEW sin merge; S25 BLOCKED (50715025790); S19/SG28-DIST/EV-D-01/global OPEN; PASS neto 0."
   },
   "blockers": [
     {
@@ -85,7 +85,7 @@
     "qa/certification/GLOBAL_CERTIFICATION_DASHBOARD.md",
     "qa/certification/BATCH_80_01.md"
   ],
-  "updated_utc": "2026-12-21T03:17:35Z",
+  "updated_utc": "2026-12-21T03:55:00Z",
   "evidence": {
     "cumulative": {
       "gate": "cumulative",
@@ -6082,6 +6082,63 @@
         "sac": "MEASURE_AND_CONTINUE"
       },
       "next_action": "Preservar PR #106 abierto en REVIEW como evidencia de piloto; no integrar sin equivalencia demostrada y ventanas comparables"
+    },
+    "stem04_runner_dryrun_e1_20261221": {
+      "authority": "STEM_EXECUTOR_OBSERVATION_ONLY_NO_PASS_NO_REUSE",
+      "mechanism": "STEM-04",
+      "cell": "SP-04",
+      "cut_utc": "2026-12-21T03:55:00Z",
+      "mandates_read": "Directriz de continuidad 2026-12-20 del propietario; PROMPT MAESTRO EJECUTOR TRANSVERSAL STEM-01-15 v2.2 + adenda 2.0 (adjunto, §1-14); SCI v2.2 (adjunto y Academia_Play sistema-maestro/stem/v2.2/PROMPT_SCI.md blob fc73b73119 en main d89702df)",
+      "increment": "Primer E1 de consumidor real del control-plane del runner integrado: certification-runner.yml workflow_dispatch dry_run=true ejerce resolucion de rama canonica, huella del planificador y runner_policy resolve sin despacho ni publicacion",
+      "checkout": "b578af342772468489ae93c9394b45e75bf02fa1",
+      "provider_evidence": {
+        "positive": {
+          "run": 50723690916,
+          "job": 156521531528,
+          "attempt": 1,
+          "gate": "cumulative",
+          "dry_run": true,
+          "conclusion": "success",
+          "fingerprint": "e1377b3bbed282d26e31838c66b5a9f466251779a36e010fd14ab1e7ca467e78",
+          "resolved_workflow": ".github/workflows/in625-cumulative-certification.yml",
+          "steps_executed": [
+            "Resolve canonical branch from default-branch README",
+            "Read-only planner fingerprint for selected gate",
+            "Gate policy and workflow resolution",
+            "Dry-run summary"
+          ],
+          "dispatch_or_publication": "none (steps 8-15 skipped)"
+        },
+        "negative": {
+          "run": 50723698330,
+          "job": 156521619014,
+          "attempt": 1,
+          "gate": "security",
+          "dry_run": true,
+          "conclusion": "failure",
+          "expected": true,
+          "failed_step": "Gate policy and workflow resolution",
+          "message": "ValueError: Combined security dispatch requires explicit local authority",
+          "fingerprint": "61d3658e23b5cdc20cbd575c6211ae30c2ef1b1cbf587c5c0c33ed701b35456e",
+          "note": "Fallo intencional de prueba negativa; no es regresion ni insumo SAC"
+        }
+      },
+      "local_tests": "python3 -m unittest discover -s scripts/certification -p 'test_*.py' en arbol de b578af34 -> Ran 165 tests; OK; exit 0",
+      "cell_state": "NO_VERIFICADO",
+      "cell_reason": "Alcance control-plane (politica/resolucion/huella) con E1 real; el mecanismo STEM-04 completo sigue sin E1: particiones por costo/riesgo, objetivo 20 runners (12/16), recuperacion granular y decide/correlate en despacho real no ejercidos; sin medicion de coste/beneficio ni ventanas comparables",
+      "residual": [
+        "decide_exact_runs y correlate_dispatch solo con pruebas locales",
+        "particionado S19 (#106 Plus) en REVIEW piloto",
+        "sin linea base de coste por gate"
+      ],
+      "manual_dispatches": 2,
+      "deployments": 0,
+      "net_new_scientific_pass": 0,
+      "stem08": {
+        "decision": "MEASURE",
+        "windows": 0,
+        "sac": "MEASURE_AND_CONTINUE"
+      }
     }
   },
   "pending_tr324_v2": {
