@@ -1156,14 +1156,14 @@ SHA técnico `4b3ab36ce306b31d0dc43a61ed8baef25703ea99`; acumulativo [4509052509
 <!-- certification-runner:latest:start -->
 ## Última observación de certification-runner (registro automático)
 
-- Registrado UTC: 2026-12-21T06:30:22+00:00
-- Repositorio / gate: `c2melendez/precision-lab-plus` / `security`
-- SHA base del checkout probado: `ca7a93f3da008549be89a588e720eb902b3ea240`
-- Runner: [`50743409113`](https://github.com/c2melendez/precision-lab-plus/actions/runs/50743409113)
-- Workflow de gate: no confirmado
-- Estado/conclusión observados: `unknown` / `unknown`
-- Intento del gate: `None`; artefactos: 0 (inventario completo)
-- Clasificación automática: `DISPATCH_NOT_CONFIRMED_REVIEW_REQUIRED`
+- Registrado UTC: 2026-12-21T06:33:19+00:00
+- Repositorio / gate: `c2melendez/precision-lab-plus` / `h1d`
+- SHA base del checkout probado: `21cdee5593345513e6242f54b64a2a97322570b3`
+- Runner: [`50743517679`](https://github.com/c2melendez/precision-lab-plus/actions/runs/50743517679)
+- Workflow de gate: [`50743573024`](https://github.com/c2melendez/precision-lab-plus/actions/runs/50743573024)
+- Estado/conclusión observados: `completed` / `success`
+- Intento del gate: `1`; artefactos: 0 (inventario completo)
+- Clasificación automática: `GATE_WORKFLOW_SUCCESS_LOG_AND_ACCEPTANCE_REVIEW_REQUIRED`
 - **No equivale a PASS de certificación.** Revisar jobs, pasos, logs, huella, canal, oráculo y revisión de aceptación antes de aceptar o reutilizar evidencia.
 - Este registro no modifica `next_action` ni cierra bloqueos; la siguiente tarea canónica sigue siendo la de `continuity.json` hasta una reconciliación explícita.
 <!-- certification-runner:latest:end -->

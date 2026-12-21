@@ -1,0 +1,107 @@
+{
+  "schema_version": 1,
+  "repo": "c2melendez/precision-lab-plus",
+  "canonical_branch": "qa/syntax-audit-in625-a1",
+  "base_sha": "21cdee5593345513e6242f54b64a2a97322570b3",
+  "gate": "h1d",
+  "gate_workflow": ".github/workflows/in625-h1d-reentry.yml",
+  "decision": "DISPATCHED",
+  "runner_run_id": "50743517679",
+  "runner_run_url": "https://github.com/c2melendez/precision-lab-plus/actions/runs/50743517679",
+  "correlation_token": "SCI-runner-50743517679-1-h1d",
+  "dispatched_run_id": "50743573024",
+  "dispatched_run_url": "https://github.com/c2melendez/precision-lab-plus/actions/runs/50743573024",
+  "dispatched_status": "completed",
+  "dispatched_conclusion": "success",
+  "recorded_at": "2026-12-21T06:33:19+00:00",
+  "gate_jobs": [
+    {
+      "name": "h1d",
+      "status": "completed",
+      "conclusion": "success",
+      "steps": [
+        {
+          "name": "Set up job",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Run actions/checkout@v7",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Reuse only verified evidence for this checkout",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Run actions/setup-python@v5",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Install backend dependencies",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Run actions/setup-node@v7",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Install frontend dependencies",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Install Playwright test runner",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Install Chromium",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Run IN625 H1d reentry",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Post Run actions/setup-node@v7",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Post Run actions/setup-python@v5",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Post Run actions/checkout@v7",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Complete job",
+          "status": "completed",
+          "conclusion": "success"
+        }
+      ]
+    }
+  ],
+  "gate_attempt": 1,
+  "gate_head_sha": "21cdee5593345513e6242f54b64a2a97322570b3",
+  "gate_event": "workflow_dispatch",
+  "gate_artifacts": [],
+  "gate_artifacts_complete": true,
+  "reuse_identity": null,
+  "acceptance_revision": "2026-10-16-continuity-v1",
+  "execution_classification": "GATE_WORKFLOW_SUCCESS_LOG_AND_ACCEPTANCE_REVIEW_REQUIRED",
+  "acceptance_reviewed": false,
+  "certification_pass": false,
+  "documentation_recorded_at": "2026-12-21T06:33:21+00:00"
+}
