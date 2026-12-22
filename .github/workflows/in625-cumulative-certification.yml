@@ -14,6 +14,7 @@ on:
       - 'qa/certification/SY_X_04_LENGTH_CONTRACT.md'
       - 'qa/certification/SY_X_04_LENGTH_DECISION.md'
       - 'qa/certification/SG28_INTEGRATION_EXIT_CRITERIA.md'
+      - 'qa/certification/IN625_H2_SOURCE_EXTRACT.md'
   pull_request:
     paths:
       - '**'
@@ -25,6 +26,7 @@ on:
       - 'qa/certification/SY_X_04_LENGTH_CONTRACT.md'
       - 'qa/certification/SY_X_04_LENGTH_DECISION.md'
       - 'qa/certification/SG28_INTEGRATION_EXIT_CRITERIA.md'
+      - 'qa/certification/IN625_H2_SOURCE_EXTRACT.md'
   workflow_dispatch:
     inputs:
       correlation:
