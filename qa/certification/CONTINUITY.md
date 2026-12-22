@@ -35,6 +35,23 @@ python scripts/certification/work_queues.py status
 python scripts/certification/work_queues.py blob
 ```
 
+## STEM-08 - Ritmo verificable y consumo SAC
+
+`scripts/certification/pace.py` es el instrumento revisado del coordinador (blob `b1f1ab0c195d565b355eccb407c5b22665915333`), copiado sin cambios: diagnostica avance neto por conjuntos de unidades aceptadas y cohorte fija, tiempo activo/calendario, revocaciones, linea base de tres ventanas positivas comparables, desfase bilateral con mapa y fin comunes, y proyecta acciones SAC (`INVESTIGATE`, `INTERVENE`, `RECOVER_EXISTING`, `VERIFY_*`, `MEASURE_AND_CONTINUE`, `CONTINUE`, etc.) con autoridad `DIAGNOSTIC_ONLY_NO_PASS_NO_REUSE_NO_DISPATCH`. Valida forma y coherencia; no autentica logs, no concede PASS ni despacha.
+
+- **Ventanas verificables.** Cada ventana exige `line`, `repository`, `scope`, `criterion`, `cohort_sha256`, `denominator` positivo, SHAs de 40 hex, `source_kind=REVIEWED_LOCAL_LEDGER`, IDs unicos `accepted_before`/`accepted_after` dentro de la cohorte, intervalo con zona y `evidence_ref`. `active_hours` es opcional y nunca se trata como cero: si falta, la tasa usa tiempo calendario (`rate_active` es `null`). Duplicados, solapamientos, cortes discontinuos, cohortes/denominadores contradictorios, IDs sobrantes y proyecciones obsoletas o duplicadas se rechazan.
+- **Consumo en el preflight.** `work_queues.py preflight --gate <alcance> --runs <observaciones> --pace <ventanas.json> [--pace-scope <scope>]` consume el resumen de `pace.py` y lo expone como bloque `pacing` (`action`, `signals`, `rows` locales, `baseline_only`, `grants_pass=false`, `grants_dispatch=false`). Solo selecciona filas del repositorio actual y rechaza ventanas identicas atribuidas a ambos productos: Lite y Plus no suman cobertura. Una ventana del producto par no altera la accion local. Sin `--pace-scope`, aplican las ventanas cuyo `scope` coincide con el alcance del preflight; con el, solo las de ese `scope` revisado.
+- **La senal modifica la accion.** Sin ventanas aplicables, `MEASURE_AND_CONTINUE` conserva el dispatch y declara `baseline_only`. Si una senal medida o una proyeccion causal revisada produce una accion distinta de `CONTINUE`/`MEASURE_AND_CONTINUE`, `preflight` devuelve `SAC_HOLD` con `base_decision`, `sac_action` y `signals`, y el runner no despacha. Un alcance independiente con otra `scope` no queda bloqueado. `continue_independent` solo es verdadero si todas las filas aplicables lo permiten. Sin observaciones revisadas para un estado distinto de linea base `MEASURE`/`windows=0`, el runner falla cerrado antes de despachar.
+- **Precedencia.** `WAIT`, `RECOVER` y `RECONCILE_CANDIDATE` de STEM-06 conservan su decision ante una senal SAC: una campana equivalente activa sigue produciendo `WAIT` y un candidato fresco exige reconciliacion, sin duplicar ejecucion. Sobre `PRODUCE` o `DISPATCH_ALLOWED`, una accion SAC distinta de `CONTINUE`/`MEASURE_AND_CONTINUE` (incluida `RECOVER_EXISTING`) devuelve `SAC_HOLD` y no despacha.
+- **Limites.** Los registros de continuidad y los recibos del runner observan la accion y la aplicabilidad (`stem08_pacing_action`, `stem08_pacing_applicable`); no convierten una ventana en PASS, no crean ledger paralelo y no cambian umbrales. Cambios definitivos de filtros o concurrencia SCI siguen exigiendo cinco ventanas comparables; con solo linea base inicial la eficacia comparada queda pendiente.
+
+```sh
+python scripts/certification/pace.py <ventanas.json>
+python scripts/certification/pace.py --sac <causa.json>
+python scripts/certification/work_queues.py preflight --gate cumulative --runs runs.json --pace ventanas.json
+python scripts/certification/work_queues.py preflight --gate cumulative --runs runs.json --pace ventanas.json --pace-scope SL-08
+```
+
 ## Huella y alcance
 
 `scripts/certification/continuity.py` usa SHA-256 sobre ruta, modo, tipo y OID Git de todos los insumos seleccionados, configuración del gate y versión del planificador. Incluye adiciones, cambios y eliminaciones. Por defecto los gates usan `inputs: ["*"]`, cobertura conservadora de todo el árbol. Las únicas exclusiones son las rutas **exactas** declaradas como prosa y el índice `continuity.json` para evitar autorreferencia. Los objetos `tree` intermedios no son insumos; blobs, symlinks y submodules sí.

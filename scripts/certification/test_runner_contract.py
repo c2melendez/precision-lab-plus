@@ -101,6 +101,23 @@ class RunnerBridgeContractTests(unittest.TestCase):
         # Recovery reuses the attempt's correlation instead of minting a new one.
         self.assertIn('TOKEN="${CORRELATION_TOKEN:-', self.workflow)
 
+    def test_stem08_pacing_is_consumed_before_dispatch(self):
+        self.assertTrue((ROOT / "scripts" / "certification" / "pace.py").exists())
+        self.assertIn('--pace "$RUNNER_TEMP/stem08-observations.json"', self.workflow)
+        step = self.workflow.split("- name: STEM-06 preflight before dispatch", 1)[1]
+        section = step.split("- name:", 1)[0]
+        self.assertLess(section.index("stem08-observations.json"),
+                        section.index("work_queues.py preflight"))
+        self.assertIn("stem08_sci_observations", section)
+        self.assertIn("stem08_latest", section)
+        self.assertIn('latest.get("windows") == 0', section)
+        self.assertIn("SAC_HOLD)", section)
+        self.assertIn("DECISION=SAC_HOLD", section)
+        self.assertNotIn("gh workflow run", section)
+        self.assertLess(self.workflow.index("work_queues.py preflight"),
+                        self.workflow.index("gh workflow run"))
+        self.assertIn('"stem08_pacing_action"', self.workflow)
+
 
 if __name__ == "__main__":
     unittest.main()

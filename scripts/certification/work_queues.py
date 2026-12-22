@@ -34,6 +34,8 @@ from pathlib import Path
 import re
 import subprocess
 
+import pace
+
 VERSION = 'STEM06_QUEUES_1'
 QUEUES = ('execution', 'adjudication', 'integration')
 MEMBERS = {'c2melendez/precision-lab-lite': 'lite',
@@ -45,6 +47,14 @@ ATTEMPT = re.compile(r'[A-Za-z0-9][A-Za-z0-9._:-]{2,127}')
 MAX_LEASE = timedelta(hours=4)
 ADJUDICATIONS = ('ACCEPT_FOR_INTEGRATION', 'REJECT', 'REVIEW')
 TERMINAL = ('INTEGRATED', 'REJECTED', 'SUPERSEDED')
+PACING_CONTINUE = ('CONTINUE', 'MEASURE_AND_CONTINUE')
+PACING_HOLD_ORDER = (
+    'REVERT_AND_DIAGNOSE', 'REOPEN_AND_INVESTIGATE', 'INVESTIGATE',
+    'RECOVER_EXISTING', 'ESCALATE_EXHAUSTED', 'ESCALATE_RESERVED_DECISION',
+    'REVIEW_AUTHORITY', 'INVESTIGATE_ALTERNATIVES', 'INTERVENE',
+    'CHANGE_METHOD', 'VERIFY_CANDIDATE', 'VERIFY_CONSUMPTION',
+    'VERIFY_OUTCOME', 'APPLY_FEEDBACK',
+)
 
 
 class QueueError(ValueError):
@@ -325,30 +335,126 @@ def provider_runs(rows):
     return result
 
 
-def preflight(state, scope, candidates=(), runs=()):
+def _pacing_identity(window):
+    fields = ('scope', 'criterion', 'cohort_sha256', 'before_sha', 'after_sha',
+              'start', 'end', 'evidence_ref')
+    if not isinstance(window, dict) or any(not isinstance(window.get(f), str) for f in fields):
+        return None
+    return tuple(window[f] for f in fields)
+
+
+def pacing_preflight(state, scope, observations, pace_scope=None):
+    """Consume reviewed SCI pace projections as a read-only dispatch signal.
+
+    Uses the reviewed STEM-08 instrument without granting PASS, REUSE or
+    dispatch authority. Only rows for this repository are selected, so Lite and
+    Plus coverage are never added together. Identical windows attributed to
+    both products are rejected as double counting.
+    """
+    if not isinstance(observations, dict) or not isinstance(observations.get('windows'), list):
+        raise QueueError('STEM-08 pacing observations need a windows list')
+    if pace_scope is not None and (not isinstance(pace_scope, str) or not pace_scope.strip()):
+        raise QueueError('invalid STEM-08 pace scope')
+    seen = {}
+    for window in observations['windows']:
+        if not isinstance(window, dict):
+            raise QueueError('invalid STEM-08 pacing window')
+        if window.get('line') != 'SCI':
+            raise QueueError('STEM-08 pacing consumes only SCI line observations')
+        identity = _pacing_identity(window)
+        if identity is not None:
+            repository = window.get('repository')
+            if identity in seen and seen[identity] != repository:
+                raise QueueError('double counting between products: identical pace window in both repositories')
+            seen[identity] = repository
+    payload = {'windows': observations['windows']}
+    if 'causal_projections' in observations:
+        payload['causal_projections'] = observations['causal_projections']
+    try:
+        summary = pace.summarize(payload)
+    except (ValueError, KeyError, TypeError, AttributeError) as error:
+        raise QueueError('STEM-08 pacing rejected: %s' % error) from error
+    repository = state['repository']
+    members = [row for row in summary['members'] if row['repository'] == repository]
+    rows = [row for row in summary['sac'] if row['repository'] == repository]
+    if not members and not rows:
+        return {'authority': 'DIAGNOSTIC_ONLY_NO_PASS_NO_REUSE_NO_DISPATCH',
+                'instrument': 'pace.py', 'decision': 'MEASURE',
+                'baseline_only': True, 'applicable': True,
+                'action': 'MEASURE_AND_CONTINUE', 'actions': [], 'signals': [],
+                'continue_independent': True, 'rows': [], 'pairs': [],
+                'grants_pass': False, 'grants_dispatch': False}
+    if len(rows) != len(members):
+        raise QueueError('STEM-08 pacing member/SAC projection mismatch')
+    target = {pace_scope} if pace_scope is not None else set(scope['ids'])
+    matched = [row for row in rows if row['scope'] in target]
+    pairs = [p for p in summary['pairs'] if p.get('line') == 'SCI' and p.get('scope') in target]
+    result = {'authority': 'DIAGNOSTIC_ONLY_NO_PASS_NO_REUSE_NO_DISPATCH',
+              'instrument': 'pace.py', 'decision': summary['decision'],
+              'baseline_only': False,
+              'local_scopes': sorted({row['scope'] for row in rows}),
+              'applicable': bool(matched), 'rows': matched, 'pairs': pairs,
+              'grants_pass': False, 'grants_dispatch': False}
+    if not matched:
+        result.update(action=None, actions=[], signals=[], continue_independent=None)
+        return result
+    actions = sorted({row['action'] for row in matched})
+    def rank(action):
+        if action in PACING_HOLD_ORDER:
+            return (0, PACING_HOLD_ORDER.index(action), action)
+        if action in PACING_CONTINUE:
+            return (2, 0, action)
+        return (1, 0, action)  # unknown SAC action fails closed as a hold
+    independent = {row.get('continue_independent') for row in matched}
+    result.update(action=min(actions, key=rank), actions=actions,
+                  signals=sorted({signal for row in matched for signal in row['signals']}),
+                  continue_independent=(True if independent == {True} else
+                                        False if False in independent else None))
+    return result
+
+
+def preflight(state, scope, candidates=(), runs=(), pace_observations=None, pace_scope=None):
     """Reconcile and recover one scope before the runner produces a new run.
 
-    Read-only. Returns PRODUCE, RECONCILE_CANDIDATE, WAIT, RECOVER or
-    DISPATCH_ALLOWED (dispatch under the existing attempt and correlation).
-    Never creates, restarts or closes an attempt.
+    Read-only. Returns PRODUCE, RECONCILE_CANDIDATE, WAIT, RECOVER,
+    DISPATCH_ALLOWED (dispatch under the existing attempt and correlation) or
+    SAC_HOLD when an applicable reviewed STEM-08 signal requires investigation
+    or verification first. Never creates, restarts or closes an attempt.
     """
     queues = validate(state)
     scope = normalize_scope(scope, member_of(state))
+    pacing = None
+    if pace_observations is not None:
+        pacing = pacing_preflight(state, scope, pace_observations, pace_scope)
     decision = reconcile(state, scope, candidates)
     if decision['decision'] == 'RECONCILE_CANDIDATE':
-        return decision
-    if decision['decision'] == 'PRODUCE':
-        return {'decision': 'PRODUCE',
+        base = decision
+    elif decision['decision'] == 'PRODUCE':
+        base = {'decision': 'PRODUCE',
                 'reason': 'no stem06_queues yet' if queues is None else decision['reason']}
-    attempt_id = decision['attempt_id']
-    plan = next((p for p in recover_receipts(state, runs) if p['attempt_id'] == attempt_id), None)
-    if plan is None or plan['decision'] == 'DISPATCH_ALLOWED':
-        entry = find(queues, attempt_id)[2]
-        return {'decision': 'DISPATCH_ALLOWED', 'attempt_id': attempt_id,
-                'correlation': entry['correlation'],
-                'reason': 'open attempt without a matching run; dispatch under the same attempt and correlation'}
-    return {'decision': plan['decision'], 'attempt_id': attempt_id,
-            'run_id': plan.get('run_id'), 'reason': plan['reason']}
+    else:
+        attempt_id = decision['attempt_id']
+        plan = next((p for p in recover_receipts(state, runs) if p['attempt_id'] == attempt_id), None)
+        if plan is None or plan['decision'] == 'DISPATCH_ALLOWED':
+            entry = find(queues, attempt_id)[2]
+            base = {'decision': 'DISPATCH_ALLOWED', 'attempt_id': attempt_id,
+                    'correlation': entry['correlation'],
+                    'reason': 'open attempt without a matching run; dispatch under the same attempt and correlation'}
+        else:
+            base = {'decision': plan['decision'], 'attempt_id': attempt_id,
+                    'run_id': plan.get('run_id'), 'reason': plan['reason']}
+    if pacing is not None:
+        base = dict(base)
+        base['pacing'] = pacing
+        # An active campaign/attempt (WAIT/RECOVER/RECONCILE_CANDIDATE) keeps
+        # precedence; a measured SAC signal only holds otherwise-dispatchable work.
+        if (pacing['applicable'] and pacing['action'] not in PACING_CONTINUE
+                and base['decision'] in ('PRODUCE', 'DISPATCH_ALLOWED')):
+            return {'decision': 'SAC_HOLD', 'base_decision': base['decision'],
+                    'sac_action': pacing['action'], 'signals': pacing['signals'],
+                    'pacing': pacing,
+                    'reason': 'STEM-08 SAC action %s requires investigation or verification before dispatch; no new run' % pacing['action']}
+    return base
 
 
 def record_receipt(state, holder, attempt_id, receipt, now):
@@ -528,6 +634,8 @@ def main():
     parser.add_argument('--contract')
     parser.add_argument('--candidates', help='JSON list of fresh candidate observations')
     parser.add_argument('--runs', help='JSON list from gh run list')
+    parser.add_argument('--pace', help='JSON reviewed STEM-08 pace observations')
+    parser.add_argument('--pace-scope', help='pacing scope to bind (default: preflight ids)')
     args = parser.parse_args()
     try:
         path = Path(args.state)
@@ -544,7 +652,9 @@ def main():
                      'files': args.files, 'contract': args.contract}
             candidates = json.loads(Path(args.candidates).read_text()) if args.candidates else []
             runs = provider_runs(json.loads(Path(args.runs).read_text())) if args.runs else []
-            print(json.dumps(preflight(state, scope, candidates, runs), indent=2, ensure_ascii=False))
+            pace_observations = json.loads(Path(args.pace).read_text()) if args.pace else None
+            print(json.dumps(preflight(state, scope, candidates, runs, pace_observations,
+                                       args.pace_scope), indent=2, ensure_ascii=False))
         else:
             print(json.dumps(summary(state), indent=2, ensure_ascii=False))
     except (QueueError, ValueError, KeyError, OSError) as error:

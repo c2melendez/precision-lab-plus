@@ -132,15 +132,36 @@ jobs:
           WF_FILE="$(basename "$GATE_WORKFLOW")"
           gh run list --repo "$REPO" --workflow "$WF_FILE" --branch "$CANONICAL_BRANCH" --limit 100 \
             --json databaseId,headSha,status,conclusion,createdAt,event,displayTitle > "$RUNNER_TEMP/stem06-runs.json"
+          python3 - "$RUNNER_TEMP/stem08-observations.json" <<'PY'
+          import json, sys
+          state = json.load(open("qa/certification/continuity.json", encoding="utf-8"))
+          reviewed = state.get("v2_reconciliation", {}).get("stem08_sci_observations")
+          latest = state.get("v2_reconciliation", {}).get("stem08_latest")
+          if reviewed is None:
+              if not (isinstance(latest, dict) and latest.get("decision") == "MEASURE"
+                      and latest.get("windows") == 0):
+                  raise SystemExit("STEM-08: no reviewed SCI observations for current pace state; REVIEW before dispatch")
+              reviewed = {"windows": []}
+          if not isinstance(reviewed, dict) or not isinstance(reviewed.get("windows"), list):
+              raise SystemExit("STEM-08: reviewed SCI observations need a windows list")
+          with open(sys.argv[1], "w", encoding="utf-8") as stream:
+              json.dump(reviewed, stream)
+          PY
           python3 scripts/certification/work_queues.py preflight --gate "$GATE" \
-            --runs "$RUNNER_TEMP/stem06-runs.json" > "$RUNNER_TEMP/stem06-preflight.json"
-          read -r STEM06_DECISION STEM06_RUN_ID STEM06_CORRELATION <<< "$(python3 - "$RUNNER_TEMP/stem06-preflight.json" <<'PY'
+            --runs "$RUNNER_TEMP/stem06-runs.json" \
+            --pace "$RUNNER_TEMP/stem08-observations.json" \
+            > "$RUNNER_TEMP/stem06-preflight.json"
+          read -r STEM06_DECISION STEM06_RUN_ID STEM06_CORRELATION STEM08_ACTION STEM08_APPLICABLE <<< "$(python3 - "$RUNNER_TEMP/stem06-preflight.json" <<'PY'
           import json, sys
           plan = json.load(open(sys.argv[1]))
-          print(plan['decision'], plan.get('run_id') or '', plan.get('correlation') or '')
+          pacing = plan.get("pacing") or {}
+          print(plan['decision'], plan.get('run_id') or '', plan.get('correlation') or '',
+                pacing.get('action') or '', 'yes' if pacing.get('applicable') else 'no')
           PY
           )"
-          echo "STEM-06 preflight: $STEM06_DECISION run=${STEM06_RUN_ID:-none} correlation=${STEM06_CORRELATION:-none}"
+          echo "STEM-06 preflight: $STEM06_DECISION run=${STEM06_RUN_ID:-none} correlation=${STEM06_CORRELATION:-none} STEM-08 action=${STEM08_ACTION:-none} applicable=$STEM08_APPLICABLE"
+          echo "STEM08_ACTION=$STEM08_ACTION" >> "$GITHUB_ENV"
+          echo "STEM08_APPLICABLE=$STEM08_APPLICABLE" >> "$GITHUB_ENV"
           case "$STEM06_DECISION" in
             PRODUCE) ;;
             WAIT|RECOVER)
@@ -156,6 +177,11 @@ jobs:
             RECONCILE_CANDIDATE)
               echo "DECISION=RECONCILE_CANDIDATE" >> "$GITHUB_ENV"
               echo "::warning::Fresh candidate covers this scope; reconcile it before producing. No new run."
+              ;;
+            SAC_HOLD)
+              echo "DECISION=SAC_HOLD" >> "$GITHUB_ENV"
+              echo "SAC_ACTION=$STEM08_ACTION" >> "$GITHUB_ENV"
+              echo "::warning::STEM-08 SAC action $STEM08_ACTION holds this scope; investigate or verify before dispatch. No new run."
               ;;
             *)
               echo "::error::Unknown STEM-06 preflight decision: $STEM06_DECISION"
@@ -246,6 +272,8 @@ jobs:
               "dispatched_run_url": os.environ.get("DISPATCHED_URL", ""),
               "dispatched_status": os.environ.get("DISPATCHED_STATUS", ""),
               "dispatched_conclusion": os.environ.get("DISPATCHED_CONCLUSION", ""),
+              "stem08_pacing_action": os.environ.get("STEM08_ACTION", ""),
+              "stem08_pacing_applicable": os.environ.get("STEM08_APPLICABLE", ""),
               "recorded_at": datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds"),
           }
           path = f"qa/certification/runner/{run_id}.json"
