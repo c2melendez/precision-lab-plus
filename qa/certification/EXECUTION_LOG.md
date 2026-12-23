@@ -4360,3 +4360,12 @@ SHA técnico `ac143bfb6d748517ae29160059a42307dd427a1c`; acumulativo [4520164912
 - Pruebas locales: test_redundancy 10 OK en ambos miembros.
 - Push post-merge Lite: CI 50752201291, Certification Runner 50752201200, gates 50752201295/50752201343 success. Plus en curso al corte (WAIT).
 - SP-03/SL-03 NO_VERIFICADO: falta consumidor real con lote autentico. Sin PASS; siguiente en orden STEM-08.
+## 2026-12-23T01:15:11+00:00 — certification-runner observation
+
+- Runner run: https://github.com/c2melendez/precision-lab-plus/actions/runs/51216101647
+- Gate: `s25`; base SHA: `7fd75f59ee8459cc1163a0f8170c2ee4a13e900d`.
+- Gate run: https://github.com/c2melendez/precision-lab-plus/actions/runs/51216184324; status: `completed`; conclusion: `failure`.
+- Classification: `GATE_RUN_FAILED_DIAGNOSIS_REQUIRED`. Jobs/steps snapshot stored in `qa/certification/runner/51216101647.json`.
+- STEM-08 pacing: action `none`; applicable: `unknown`.
+- This is execution telemetry, not acceptance. Logs, required-step execution, fingerprint, channel, oracle and acceptance revision still require review.
+- No objective/blocker was closed and `continuity.json.next_action` was deliberately left unchanged.
