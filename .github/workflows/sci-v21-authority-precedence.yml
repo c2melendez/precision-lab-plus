@@ -29,7 +29,7 @@ jobs:
         shell: python
         run: |
           from pathlib import Path
-          from hashlib import sha1
+          import subprocess
           import re
           from urllib.parse import urlsplit
           
@@ -42,7 +42,7 @@ jobs:
           LOCAL_BLOB = "59088661e3fed8548190590f30b01c30b0730f79"
           continuation = Path("qa/certification/CONTINUATION_PROMPT.md").read_text()
           local = Path("qa/certification/PROMPT_SCI_v2.2.md").read_text()
-          local_bytes = Path("qa/certification/PROMPT_SCI_v2.2.md").read_bytes()
+          local_blob_sha = subprocess.check_output(["git", "rev-parse", "HEAD:qa/certification/PROMPT_SCI_v2.2.md"], text=True).strip()
           
           def references(source):
               found = []
@@ -68,7 +68,7 @@ jobs:
                           for path, expected in PATHS.items())
               )
           
-          def state(cont, mandate, mandate_bytes):
+          def state(cont, mandate, mandate_blob_sha):
               definitive_entry = cont.startswith(
                   "**MANDATO RECTOR DEFINITIVO — STEM v2.2 / SCI v2.2"
               )
@@ -79,9 +79,7 @@ jobs:
                   "no existe una condición pendiente de activación normativa" in cont
                   and "no condiciona su vigencia" in mandate
               )
-              local_blob = sha1(
-                  b"blob " + str(len(mandate_bytes)).encode() + b"\0" + mandate_bytes
-              ).hexdigest() == LOCAL_BLOB
+              local_blob = mandate_blob_sha == LOCAL_BLOB
               exact_links = exact_authority_links(cont) and exact_authority_links(mandate)
               no_candidate_header = (
                   not cont.startswith("**CANDIDATO DE MIGRACIÓN")
@@ -101,7 +99,7 @@ jobs:
                   "active": active,
               }
           
-          result = state(continuation, local, local_bytes)
+          result = state(continuation, local, local_blob_sha)
           assert result == {
               "definitive_entry": True,
               "definitive_local": True,
@@ -116,19 +114,19 @@ jobs:
           assert state(
               "**CANDIDATO DE MIGRACIÓN — SCI v1.3\n",
               "# SCI — Mandato rector de ejecución y certificación v1.3\n",
-              b"legacy",
+              "0" * 40,
           )["active"] is False
           
           # Fail closed on a downgraded entry, wrong owner, stale pin, malformed URL,
           # duplicated conflicting reference, or reintroduced activation prerequisite.
           negatives = [
-              (continuation.replace("MANDATO RECTOR DEFINITIVO", "CANDIDATO DE MIGRACIÓN", 1), local, local_bytes),
-              (continuation.replace(MASTER, MASTER.replace("/main/", "/ba4666a5089d04dafd6d1309e2ecab790452e775/"), 1), local, local_bytes),
-              (continuation.replace(MASTER, MASTER.replace("c2melendez", "evilAcademia_Play"), 1), local, local_bytes),
-              (continuation + "\n[conflicting](https://github.com/c2melendez/Academia_Play/blob/" + "0"*40 + "/sistema-maestro/stem/v2.2/PROMPT_MAESTRO.md)\n", local, local_bytes),
-              (continuation.replace("no existe una condición pendiente de activación normativa", "requiere activación conforme §10", 1), local, local_bytes),
-              (continuation, local.replace("definitivo y vigente", "candidato de migración", 1), local_bytes),
-              (continuation, local, local_bytes + b"\n"),
+              (continuation.replace("MANDATO RECTOR DEFINITIVO", "CANDIDATO DE MIGRACIÓN", 1), local, local_blob_sha),
+              (continuation.replace(MASTER, MASTER.replace("/main/", "/ba4666a5089d04dafd6d1309e2ecab790452e775/"), 1), local, local_blob_sha),
+              (continuation.replace(MASTER, MASTER.replace("c2melendez", "evilAcademia_Play"), 1), local, local_blob_sha),
+              (continuation + "\n[conflicting](https://github.com/c2melendez/Academia_Play/blob/" + "0"*40 + "/sistema-maestro/stem/v2.2/PROMPT_MAESTRO.md)\n", local, local_blob_sha),
+              (continuation.replace("no existe una condición pendiente de activación normativa", "requiere activación conforme §10", 1), local, local_blob_sha),
+              (continuation, local.replace("definitivo y vigente", "candidato de migración", 1), local_blob_sha),
+              (continuation, local, local_blob_sha + b"\n"),
           ]
           for cont, mandate, raw in negatives:
               assert state(cont, mandate, raw)["active"] is False
