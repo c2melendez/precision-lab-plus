@@ -39,7 +39,7 @@ jobs:
               "sistema-maestro/stem/v2.2/PROMPT_MAESTRO.md": MASTER,
               "sistema-maestro/stem/v2.2/PROMPT_SCI.md": SCI,
           }
-          LOCAL_BLOB = "59088661e3fed8548190590f30b01c30b0730f79"
+          LOCAL_BLOB = "7a0ff02d29014e598019f6728aca5c9e3d664529"
           continuation = Path("qa/certification/CONTINUATION_PROMPT.md").read_text()
           local = Path("qa/certification/PROMPT_SCI_v2.2.md").read_text()
           legacy = Path("qa/certification/PROMPT_SCI.md").read_text()
