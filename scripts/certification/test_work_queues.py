@@ -323,5 +323,241 @@ class Checkout(unittest.TestCase):
                 wq.verify_checkout(d, head)
 
 
+LITE_REPO = 'c2melendez/precision-lab-lite'
+PLUS_REPO = 'c2melendez/precision-lab-plus'
+
+
+def pace_window(day, before, after, repo=PLUS_REPO, scope_id='S19-P01', **extra):
+    row = dict(line='SCI', scope=scope_id, repository=repo, criterion='PASS_SCOPED',
+               cohort_sha256='a' * 64, mapping_sha256='b' * 64, denominator=10,
+               before_sha=f'{day:040x}', after_sha=f'{day + 1:040x}',
+               source_kind='REVIEWED_LOCAL_LEDGER', evidence_ref='synthetic:fixture',
+               start=f'2026-12-01T{day - 1:02d}:00:00Z',
+               end=f'2026-12-01T{day:02d}:00:00Z',
+               accepted_before=before, accepted_after=after)
+    row.update(extra)
+    return row
+
+
+def pace_projection(window, **extra):
+    fields = ('line', 'repository', 'scope', 'criterion', 'cohort_sha256',
+              'before_sha', 'after_sha', 'start', 'end', 'evidence_ref')
+    row = {field: window[field] for field in fields}
+    row.update(source_kind='REVIEWED_CAUSAL_PROJECTION',
+               material_insufficiency=True, independent_work=True,
+               authorized=True, cause_state='NEW',
+               reviewed_cause_evidence=True,
+               cause_evidence_ref='synthetic:cause',
+               active_equivalent_intervention=False, outcome='NOT_EXECUTED',
+               alternatives_exhausted=False)
+    row.update(extra)
+    return row
+
+
+class PacingPreflight(unittest.TestCase):
+    def test_baseline_observations_keep_dispatch_and_report_measure(self):
+        plan = wq.preflight(base(), scope(), (), (), {'windows': []})
+        self.assertEqual(plan['decision'], 'PRODUCE')
+        pacing = plan['pacing']
+        self.assertEqual(pacing['action'], 'MEASURE_AND_CONTINUE')
+        self.assertTrue(pacing['baseline_only'])
+        self.assertTrue(pacing['applicable'])
+        self.assertFalse(pacing['grants_pass'])
+        self.assertFalse(pacing['grants_dispatch'])
+        self.assertEqual(pacing['authority'],
+                         'DIAGNOSTIC_ONLY_NO_PASS_NO_REUSE_NO_DISPATCH')
+
+    def test_measured_signal_changes_dispatch_to_sac_hold(self):
+        rows = [pace_window(1, [], []), pace_window(2, [], [])]
+        plan = wq.preflight(base(), scope(), (), (), {'windows': rows})
+        self.assertEqual(plan['decision'], 'SAC_HOLD')
+        self.assertEqual(plan['base_decision'], 'PRODUCE')
+        self.assertEqual(plan['sac_action'], 'INVESTIGATE')
+        self.assertEqual(plan['signals'], ['STALLED'])
+        self.assertEqual(plan['pacing']['rows'][0]['repository'], PLUS_REPO)
+        self.assertFalse(plan['pacing']['grants_pass'])
+        self.assertIn('INVESTIGATE', plan['reason'])
+
+    def test_measured_signal_holds_recoverable_attempt_without_dispatch(self):
+        rows = [pace_window(1, [], []), pace_window(2, [], [])]
+        plan = wq.preflight(queued(), scope(), (), (), {'windows': rows})
+        self.assertEqual(plan['decision'], 'SAC_HOLD')
+        self.assertEqual(plan['base_decision'], 'DISPATCH_ALLOWED')
+        self.assertNotIn('correlation', plan)
+
+    def test_continuing_signal_preserves_dispatch(self):
+        rows = [pace_window(1, [], ['a']), pace_window(2, ['a'], ['a', 'b']),
+                pace_window(3, ['a', 'b'], ['a', 'b', 'c']),
+                pace_window(4, ['a', 'b', 'c'], ['a', 'b', 'c', 'd'])]
+        plan = wq.preflight(base(), scope(), (), (), {'windows': rows})
+        self.assertEqual(plan['decision'], 'PRODUCE')
+        self.assertEqual(plan['pacing']['action'], 'CONTINUE')
+        self.assertEqual(plan['pacing']['signals'], [])
+
+    def test_active_campaign_wait_has_precedence_over_pacing_signal(self):
+        rows = [pace_window(1, [], []), pace_window(2, [], [])]
+        runs = wq.provider_runs([{'databaseId': 7, 'status': 'in_progress',
+                                  'displayTitle': 'att-001'}])
+        plan = wq.preflight(queued(), scope(), (), runs, {'windows': rows})
+        self.assertEqual((plan['decision'], plan['run_id'], plan['attempt_id']),
+                         ('WAIT', 7, 'att-001'))
+        self.assertNotIn('sac_action', plan)
+        self.assertEqual(plan['pacing']['action'], 'INVESTIGATE')
+
+    def test_candidate_reconciliation_has_precedence_over_pacing_signal(self):
+        rows = [pace_window(1, [], []), pace_window(2, [], [])]
+        plan = wq.preflight(base(), scope(),
+                            [{'ref': 'PR#190', 'scope': scope()}], (),
+                            {'windows': rows})
+        self.assertEqual((plan['decision'], plan['candidate']),
+                         ('RECONCILE_CANDIDATE', 'PR#190'))
+        self.assertEqual(plan['pacing']['action'], 'INVESTIGATE')
+
+    def test_unrelated_scope_signal_does_not_block_independent_work(self):
+        rows = [pace_window(1, [], [], scope_id='OTHER'),
+                pace_window(2, [], [], scope_id='OTHER')]
+        plan = wq.preflight(base(), scope(), (), (), {'windows': rows})
+        self.assertEqual(plan['decision'], 'PRODUCE')
+        self.assertFalse(plan['pacing']['applicable'])
+        self.assertIsNone(plan['pacing']['action'])
+        self.assertEqual(plan['pacing']['local_scopes'], ['OTHER'])
+
+    def test_pace_scope_binding_can_select_reviewed_scope(self):
+        rows = [pace_window(1, [], [], scope_id='SL-08'),
+                pace_window(2, [], [], scope_id='SL-08')]
+        plan = wq.preflight(base(), scope(), (), (), {'windows': rows},
+                            pace_scope='SL-08')
+        self.assertEqual(plan['decision'], 'SAC_HOLD')
+        self.assertEqual(plan['sac_action'], 'INVESTIGATE')
+
+    def test_reviewed_causal_projection_changes_dispatch_action(self):
+        row = pace_window(1, [], ['a'])
+        baseline = wq.preflight(base(), scope(), (), (), {'windows': [row]})
+        self.assertEqual(baseline['decision'], 'PRODUCE')
+        self.assertEqual(baseline['pacing']['action'], 'MEASURE_AND_CONTINUE')
+        observed = {'windows': [row], 'causal_projections': [pace_projection(row)]}
+        held = wq.preflight(base(), scope(), (), (), observed)
+        self.assertEqual(held['decision'], 'SAC_HOLD')
+        self.assertEqual(held['base_decision'], 'PRODUCE')
+        self.assertEqual(held['sac_action'], 'INTERVENE')
+        self.assertTrue(held['pacing']['continue_independent'])
+        self.assertNotIn('correlation', held)
+
+    def test_equivalent_active_intervention_holds_or_waits_without_dispatch(self):
+        row = pace_window(1, [], [])
+        projection = pace_projection(row, active_equivalent_intervention=True)
+        observed = {'windows': [row], 'causal_projections': [projection]}
+        held = wq.preflight(base(), scope(), (), (), observed)
+        self.assertEqual(held['decision'], 'SAC_HOLD')
+        self.assertEqual(held['sac_action'], 'RECOVER_EXISTING')
+        self.assertNotIn('correlation', held)
+        runs = wq.provider_runs([{'databaseId': 8, 'status': 'in_progress',
+                                  'displayTitle': 'att-001'}])
+        waiting = wq.preflight(queued(), scope(), (), runs, observed)
+        self.assertEqual((waiting['decision'], waiting['run_id'], waiting['attempt_id']),
+                         ('WAIT', 8, 'att-001'))
+        self.assertEqual(waiting['pacing']['action'], 'RECOVER_EXISTING')
+        self.assertNotIn('sac_action', waiting)
+
+    def test_continue_independent_requires_all_reviewed_rows_to_allow_it(self):
+        first = pace_window(1, [], ['a'], scope_id='S19-P01')
+        second = pace_window(1, [], ['b'], scope_id='S19-P02')
+        observed = {'windows': [first, second],
+                    'causal_projections': [
+                        pace_projection(first, independent_work=True),
+                        pace_projection(second, independent_work=False)]}
+        plan = wq.preflight(base(), scope(ids=('S19-P01', 'S19-P02')), (), (), observed)
+        self.assertEqual(plan['decision'], 'SAC_HOLD')
+        self.assertEqual(plan['pacing']['actions'], ['INTERVENE'])
+        self.assertFalse(plan['pacing']['continue_independent'])
+
+    def test_peer_only_observations_do_not_block_local_dispatch(self):
+        rows = [pace_window(1, [], [], repo=LITE_REPO, scope_id='S19-P01'),
+                pace_window(2, [], [], repo=LITE_REPO, scope_id='S19-P01')]
+        plan = wq.preflight(base(), scope(), (), (), {'windows': rows})
+        self.assertEqual(plan['decision'], 'PRODUCE')
+        self.assertTrue(plan['pacing']['baseline_only'])
+        self.assertEqual(plan['pacing']['decision'], 'MEASURE')
+        self.assertEqual(plan['pacing']['action'], 'MEASURE_AND_CONTINUE')
+        self.assertEqual(plan['pacing']['rows'], [])
+
+    def test_products_are_isolated_and_not_double_counted(self):
+        lite = [pace_window(1, [], ['a'], repo=LITE_REPO, scope_id='X'),
+                pace_window(2, ['a'], ['a', 'b'], repo=LITE_REPO, scope_id='X'),
+                pace_window(3, ['a', 'b'], ['a', 'b', 'c'], repo=LITE_REPO, scope_id='X'),
+                pace_window(4, ['a', 'b', 'c'], ['a', 'b', 'c', 'd'],
+                            repo=LITE_REPO, scope_id='X')]
+        plus = [pace_window(1, [], [], scope_id='X', mapping_sha256='c' * 64,
+                            before_sha='1' * 40, after_sha='2' * 40),
+                pace_window(2, [], [], scope_id='X', mapping_sha256='c' * 64,
+                            before_sha='2' * 40, after_sha='3' * 40)]
+        observed = {'windows': lite + plus}
+        lite_plan = wq.preflight(base(LITE_REPO), scope('lite', ('X',)), (), (), observed)
+        self.assertEqual(lite_plan['decision'], 'PRODUCE')
+        self.assertEqual(lite_plan['pacing']['action'], 'CONTINUE')
+        self.assertEqual([row['repository'] for row in lite_plan['pacing']['rows']],
+                         [LITE_REPO])
+        plus_plan = wq.preflight(base(PLUS_REPO), scope('plus', ('X',)), (), (), observed)
+        self.assertEqual(plus_plan['decision'], 'SAC_HOLD')
+        self.assertEqual(plus_plan['pacing']['action'], 'INVESTIGATE')
+        self.assertEqual([row['repository'] for row in plus_plan['pacing']['rows']],
+                         [PLUS_REPO])
+
+    def test_identical_window_in_both_products_is_rejected_as_double_counting(self):
+        rows = [pace_window(1, [], ['a'], repo=LITE_REPO),
+                pace_window(1, [], ['a'], repo=PLUS_REPO)]
+        with self.assertRaisesRegex(wq.QueueError, 'double counting between products'):
+            wq.preflight(base(), scope(), (), (), {'windows': rows})
+
+    def test_invalid_pacing_fails_closed(self):
+        item = pace_window(1, [], [])
+        projection = dict(line='SCI', repository=PLUS_REPO, scope='S19-P01',
+                          criterion='PASS_SCOPED', cohort_sha256='a' * 64,
+                          before_sha=item['before_sha'], after_sha=item['after_sha'],
+                          start=item['start'], end=item['end'],
+                          evidence_ref='synthetic:fixture', source_kind='REVIEWED_CAUSAL_PROJECTION',
+                          material_insufficiency=True, independent_work=True,
+                          authorized=True, cause_state='NEW',
+                          reviewed_cause_evidence=True, cause_evidence_ref='synthetic:cause',
+                          active_equivalent_intervention=False, outcome='NOT_EXECUTED',
+                          alternatives_exhausted=False)
+        stale = dict(projection, after_sha='f' * 40)
+        missing = pace_window(1, [], [])
+        del missing['start']
+        bad_observations = [
+            {'windows': 'not-a-list'},
+            {'windows': [dict(item, line='ADM')]},
+            {'windows': [item, item]},
+            {'windows': [item, pace_window(2, ['x'], ['x'])]},
+            {'windows': [item, pace_window(1, ['a'], ['b'])]},
+            {'windows': [item, pace_window(2, [], [], before_sha='9' * 40,
+                                           after_sha='a' * 40)]},
+            {'windows': [missing]},
+            {'windows': [item], 'causal_projections': [stale]},
+            {'windows': [item], 'causal_projections': [projection, projection]},
+        ]
+        for observations in bad_observations:
+            with self.subTest(observations=observations), self.assertRaises(wq.QueueError):
+                wq.preflight(base(), scope(), (), (), observations)
+
+    def test_cli_consumes_pace_file(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            state = root / 'continuity.json'
+            state.write_text(json.dumps(base()), encoding='utf-8')
+            pace_file = root / 'pace.json'
+            pace_file.write_text(json.dumps({'windows': [pace_window(1, [], []),
+                                                         pace_window(2, [], [])]}),
+                                 encoding='utf-8')
+            result = subprocess.run(
+                [sys.executable, str(Path(wq.__file__)), 'preflight', '--state', str(state),
+                 '--gate', 'S19-P01', '--pace', str(pace_file)],
+                capture_output=True, text=True, encoding='utf-8')
+            self.assertEqual(result.returncode, 0, result.stderr)
+            plan = json.loads(result.stdout)
+            self.assertEqual(plan['decision'], 'SAC_HOLD')
+            self.assertEqual(plan['sac_action'], 'INVESTIGATE')
+
+
 if __name__ == '__main__':
     unittest.main()

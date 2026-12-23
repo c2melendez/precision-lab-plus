@@ -3,7 +3,7 @@ import json
 import unittest
 from unittest import mock
 
-from record_runner_execution import classify, gh_gate_artifacts, gh_run_metadata
+from record_runner_execution import classify, gh_gate_artifacts, gh_run_metadata, render_latest
 
 GREEN = {"dispatched_run_id": "42", "dispatched_status": "completed",
          "dispatched_conclusion": "success"}
@@ -46,6 +46,15 @@ class ClassifyTests(unittest.TestCase):
                          "GATE_WORKFLOW_SUCCESS_LOG_AND_ACCEPTANCE_REVIEW_REQUIRED")
         self.assertEqual(classify(GREEN, [{"conclusion": "skipped"}], {"attempt": 1}),
                          "GATE_RUN_SUCCESS_WITH_JOB_EVIDENCE_GAP_REVIEW_REQUIRED")
+
+
+class RenderLatestTests(unittest.TestCase):
+    def test_stem08_pacing_is_visible_in_the_observation_summary(self):
+        text = render_latest({"repo": "o/r", "gate": "cumulative",
+                              "stem08_pacing_action": "MEASURE_AND_CONTINUE",
+                              "stem08_pacing_applicable": "yes"}, "X")
+        self.assertIn("MEASURE_AND_CONTINUE", text)
+        self.assertIn("aplicable: `yes`", text)
 
 
 class ProviderReadTests(unittest.TestCase):
