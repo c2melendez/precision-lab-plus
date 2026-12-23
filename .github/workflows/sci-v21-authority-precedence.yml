@@ -42,6 +42,7 @@ jobs:
           LOCAL_BLOB = "59088661e3fed8548190590f30b01c30b0730f79"
           continuation = Path("qa/certification/CONTINUATION_PROMPT.md").read_text()
           local = Path("qa/certification/PROMPT_SCI_v2.2.md").read_text()
+          legacy = Path("qa/certification/PROMPT_SCI.md").read_text()
           local_blob_sha = subprocess.check_output(["git", "rev-parse", "HEAD:qa/certification/PROMPT_SCI_v2.2.md"], text=True).strip()
           
           def references(source):
@@ -100,6 +101,10 @@ jobs:
               }
           
           result = state(continuation, local, local_blob_sha)
+          assert legacy.startswith("# SCI — Mandato rector v2.1 (histórico; sustituido por SCI v2.2)\\n")
+          assert "NO ES AUTORIDAD ACTIVA NI PUNTO DE ARRANQUE" in legacy[:500]
+          assert not legacy.startswith("# SCI — Mandato rector v2.2")
+          
           assert result == {
               "definitive_entry": True,
               "definitive_local": True,
