@@ -155,10 +155,15 @@ jobs:
           import json, sys
           plan = json.load(open(sys.argv[1]))
           pacing = plan.get("pacing") or {}
-          print(plan['decision'], plan.get('run_id') or '', plan.get('correlation') or '',
-                pacing.get('action') or '', 'yes' if pacing.get('applicable') else 'no')
+          # Keep every field non-empty on the wire: bash `read` collapses runs of
+          # whitespace, so empty placeholders would shift later columns.
+          print(plan['decision'], plan.get('run_id') or '-', plan.get('correlation') or '-',
+                pacing.get('action') or '-', 'yes' if pacing.get('applicable') else 'no')
           PY
           )"
+          if [ "$STEM06_RUN_ID" = "-" ]; then STEM06_RUN_ID=""; fi
+          if [ "$STEM06_CORRELATION" = "-" ]; then STEM06_CORRELATION=""; fi
+          if [ "$STEM08_ACTION" = "-" ]; then STEM08_ACTION=""; fi
           echo "STEM-06 preflight: $STEM06_DECISION run=${STEM06_RUN_ID:-none} correlation=${STEM06_CORRELATION:-none} STEM-08 action=${STEM08_ACTION:-none} applicable=$STEM08_APPLICABLE"
           echo "STEM08_ACTION=$STEM08_ACTION" >> "$GITHUB_ENV"
           echo "STEM08_APPLICABLE=$STEM08_APPLICABLE" >> "$GITHUB_ENV"
