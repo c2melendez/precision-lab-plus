@@ -853,27 +853,57 @@
       "acceptance_reviewed": false,
       "certification_pass": false,
       "recorded_at": "2026-12-23T01:15:11+00:00"
+    },
+    {
+      "runner_run_id": "51220634679",
+      "runner_run_url": "https://github.com/c2melendez/precision-lab-plus/actions/runs/51220634679",
+      "base_sha": "68d9421a9752784384632f38336b72c75ba1513a",
+      "gate": "s25",
+      "gate_workflow": ".github/workflows/s25-security.yml",
+      "dispatched_run_id": "51220688873",
+      "dispatched_run_url": "https://github.com/c2melendez/precision-lab-plus/actions/runs/51220688873",
+      "dispatched_status": "completed",
+      "dispatched_conclusion": "failure",
+      "stem08_pacing_action": "MEASURE_AND_CONTINUE",
+      "stem08_pacing_applicable": "yes",
+      "gate_attempt": 1,
+      "gate_head_sha": "68d9421a9752784384632f38336b72c75ba1513a",
+      "gate_artifacts": [
+        {
+          "id": 17615881234,
+          "name": "s25-plus-npm-audit",
+          "digest": "sha256:f827ae7ad3bcbf7355789cdc291b6e63d886f858944a7974d4ed61ca908148ca",
+          "expired": false
+        }
+      ],
+      "gate_artifacts_complete": true,
+      "reuse_identity": null,
+      "acceptance_revision": "SCI-S25-native-fresh-v1",
+      "execution_classification": "GATE_RUN_FAILED_DIAGNOSIS_REQUIRED",
+      "acceptance_reviewed": false,
+      "certification_pass": false,
+      "recorded_at": "2026-12-23T01:42:05+00:00"
     }
   ],
   "last_runner_execution": {
-    "runner_run_id": "51216101647",
-    "runner_run_url": "https://github.com/c2melendez/precision-lab-plus/actions/runs/51216101647",
-    "base_sha": "7fd75f59ee8459cc1163a0f8170c2ee4a13e900d",
+    "runner_run_id": "51220634679",
+    "runner_run_url": "https://github.com/c2melendez/precision-lab-plus/actions/runs/51220634679",
+    "base_sha": "68d9421a9752784384632f38336b72c75ba1513a",
     "gate": "s25",
     "gate_workflow": ".github/workflows/s25-security.yml",
-    "dispatched_run_id": "51216184324",
-    "dispatched_run_url": "https://github.com/c2melendez/precision-lab-plus/actions/runs/51216184324",
+    "dispatched_run_id": "51220688873",
+    "dispatched_run_url": "https://github.com/c2melendez/precision-lab-plus/actions/runs/51220688873",
     "dispatched_status": "completed",
     "dispatched_conclusion": "failure",
-    "stem08_pacing_action": "",
-    "stem08_pacing_applicable": "",
+    "stem08_pacing_action": "MEASURE_AND_CONTINUE",
+    "stem08_pacing_applicable": "yes",
     "gate_attempt": 1,
-    "gate_head_sha": "7fd75f59ee8459cc1163a0f8170c2ee4a13e900d",
+    "gate_head_sha": "68d9421a9752784384632f38336b72c75ba1513a",
     "gate_artifacts": [
       {
-        "id": 17614730093,
+        "id": 17615881234,
         "name": "s25-plus-npm-audit",
-        "digest": "sha256:7c00b50a52ffb9ff1725d5c3dd0ed7822bd33c3998b7c255dc00238c5857c996",
+        "digest": "sha256:f827ae7ad3bcbf7355789cdc291b6e63d886f858944a7974d4ed61ca908148ca",
         "expired": false
       }
     ],
@@ -883,7 +913,7 @@
     "execution_classification": "GATE_RUN_FAILED_DIAGNOSIS_REQUIRED",
     "acceptance_reviewed": false,
     "certification_pass": false,
-    "recorded_at": "2026-12-23T01:15:11+00:00"
+    "recorded_at": "2026-12-23T01:42:05+00:00"
   },
   "pending_batch_80": {
     "head_sha": "ac143bfb6d748517ae29160059a42307dd427a1c",

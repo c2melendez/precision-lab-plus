@@ -4369,3 +4369,13 @@ SHA técnico `ac143bfb6d748517ae29160059a42307dd427a1c`; acumulativo [4520164912
 - STEM-08 pacing: action `none`; applicable: `unknown`.
 - This is execution telemetry, not acceptance. Logs, required-step execution, fingerprint, channel, oracle and acceptance revision still require review.
 - No objective/blocker was closed and `continuity.json.next_action` was deliberately left unchanged.
+
+## 2026-12-23T01:42:05+00:00 — certification-runner observation
+
+- Runner run: https://github.com/c2melendez/precision-lab-plus/actions/runs/51220634679
+- Gate: `s25`; base SHA: `68d9421a9752784384632f38336b72c75ba1513a`.
+- Gate run: https://github.com/c2melendez/precision-lab-plus/actions/runs/51220688873; status: `completed`; conclusion: `failure`.
+- Classification: `GATE_RUN_FAILED_DIAGNOSIS_REQUIRED`. Jobs/steps snapshot stored in `qa/certification/runner/51220634679.json`.
+- STEM-08 pacing: action `MEASURE_AND_CONTINUE`; applicable: `yes`.
+- This is execution telemetry, not acceptance. Logs, required-step execution, fingerprint, channel, oracle and acceptance revision still require review.
+- No objective/blocker was closed and `continuity.json.next_action` was deliberately left unchanged.

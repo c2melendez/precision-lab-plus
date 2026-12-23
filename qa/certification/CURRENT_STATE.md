@@ -1168,14 +1168,14 @@ SHA técnico `4b3ab36ce306b31d0dc43a61ed8baef25703ea99`; acumulativo [4509052509
 <!-- certification-runner:latest:start -->
 ## Última observación de certification-runner (registro automático)
 
-- Registrado UTC: 2026-12-23T01:15:07+00:00
+- Registrado UTC: 2026-12-23T01:42:02+00:00
 - Repositorio / gate: `c2melendez/precision-lab-plus` / `s25`
-- SHA base del checkout probado: `7fd75f59ee8459cc1163a0f8170c2ee4a13e900d`
-- Runner: [`51216101647`](https://github.com/c2melendez/precision-lab-plus/actions/runs/51216101647)
-- Workflow de gate: [`51216184324`](https://github.com/c2melendez/precision-lab-plus/actions/runs/51216184324)
+- SHA base del checkout probado: `68d9421a9752784384632f38336b72c75ba1513a`
+- Runner: [`51220634679`](https://github.com/c2melendez/precision-lab-plus/actions/runs/51220634679)
+- Workflow de gate: [`51220688873`](https://github.com/c2melendez/precision-lab-plus/actions/runs/51220688873)
 - Estado/conclusión observados: `completed` / `failure`
 - Intento del gate: `1`; artefactos: 1 (inventario completo)
-- STEM-08 pacing: accion `none`; aplicable: `unknown`
+- STEM-08 pacing: accion `MEASURE_AND_CONTINUE`; aplicable: `yes`
 - Clasificación automática: `GATE_RUN_FAILED_DIAGNOSIS_REQUIRED`
 - **No equivale a PASS de certificación.** Revisar jobs, pasos, logs, huella, canal, oráculo y revisión de aceptación antes de aceptar o reutilizar evidencia.
 - Este registro no modifica `next_action` ni cierra bloqueos; la siguiente tarea canónica sigue siendo la de `continuity.json` hasta una reconciliación explícita.
