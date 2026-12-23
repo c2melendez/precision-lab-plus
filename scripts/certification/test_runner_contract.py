@@ -4,8 +4,13 @@ These tests do not dispatch workflows or contact GitHub. They verify that the
 canonical workflow accepts the exact inputs sent by Bridge and that dry-run
 and push events cannot dispatch a mathematical gate.
 """
+import json
 from pathlib import Path
 import re
+import subprocess
+import sys
+import tempfile
+import textwrap
 import unittest
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -117,6 +122,36 @@ class RunnerBridgeContractTests(unittest.TestCase):
         self.assertLess(self.workflow.index("work_queues.py preflight"),
                         self.workflow.index("gh workflow run"))
         self.assertIn('"stem08_pacing_action"', self.workflow)
+
+    def test_stem06_preflight_fields_survive_bash_read_when_optional_values_are_absent(self):
+        step = self.workflow.split("- name: STEM-06 preflight before dispatch", 1)[1]
+        section = step.split("- name:", 1)[0]
+        match = re.search(
+            r"(?ms)^          import json, sys\n          plan = json\.load\(open\(sys\.argv\[1\]\)\)\n.*?^          PY$",
+            section)
+        self.assertIsNotNone(match, "preflight extractor must stay inspectable")
+        snippet = textwrap.dedent(match.group(0).rsplit("\n", 1)[0])
+        self.assertNotIn("or ''", snippet)
+        cases = [
+            ({"decision": "PRODUCE", "pacing": {"action": "MEASURE_AND_CONTINUE", "applicable": True}},
+             ["PRODUCE", "-", "-", "MEASURE_AND_CONTINUE", "yes"]),
+            ({"decision": "WAIT", "run_id": "123", "pacing": {"action": "HOLD", "applicable": True}},
+             ["WAIT", "123", "-", "HOLD", "yes"]),
+            ({"decision": "DISPATCH_ALLOWED", "correlation": "SCI-runner-1-1-security",
+              "pacing": {"applicable": False}},
+             ["DISPATCH_ALLOWED", "-", "SCI-runner-1-1-security", "-", "no"]),
+        ]
+        with tempfile.TemporaryDirectory() as tmp:
+            for index, (payload, expected) in enumerate(cases):
+                path = Path(tmp) / ("preflight-%d.json" % index)
+                path.write_text(json.dumps(payload), encoding="utf-8")
+                raw = subprocess.check_output(
+                    [sys.executable, "-c", snippet, str(path)], text=True)
+                fields = raw.split()
+                self.assertEqual(fields, expected)
+                self.assertTrue(all(fields), "bash read would collapse an empty field")
+        for name in ("STEM06_RUN_ID", "STEM06_CORRELATION", "STEM08_ACTION"):
+            self.assertIn('if [ "$%s" = "-" ]; then %s=""; fi' % (name, name), section)
 
 
 if __name__ == "__main__":
