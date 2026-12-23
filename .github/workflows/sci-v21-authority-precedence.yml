@@ -101,7 +101,7 @@ jobs:
               }
           
           result = state(continuation, local, local_blob_sha)
-          assert legacy.startswith("# SCI — Mandato rector v2.1 (histórico; sustituido por SCI v2.2)\\n")
+          assert legacy.splitlines()[0] == "# SCI — Mandato rector v2.1 (histórico; sustituido por SCI v2.2)"
           assert "NO ES AUTORIDAD ACTIVA NI PUNTO DE ARRANQUE" in legacy[:500]
           assert not legacy.startswith("# SCI — Mandato rector v2.2")
           
@@ -131,7 +131,7 @@ jobs:
               (continuation + "\n[conflicting](https://github.com/c2melendez/Academia_Play/blob/" + "0"*40 + "/sistema-maestro/stem/v2.2/PROMPT_MAESTRO.md)\n", local, local_blob_sha),
               (continuation.replace("no existe una condición pendiente de activación normativa", "requiere activación conforme §10", 1), local, local_blob_sha),
               (continuation, local.replace("definitivo y vigente", "candidato de migración", 1), local_blob_sha),
-              (continuation, local, local_blob_sha + b"\n"),
+              (continuation, local, "0" * 40),
           ]
           for cont, mandate, raw in negatives:
               assert state(cont, mandate, raw)["active"] is False
