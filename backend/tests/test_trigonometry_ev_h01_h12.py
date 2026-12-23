@@ -1,9 +1,8 @@
 """Trigonometry EV-H-01..12: hyperbolic values at the origin, at ln 2 and at 1.
 
-Neither engine simplifies exact rationals symbolically (result_text stays
-"sinh(ln(2))"), so EV-H-04..09 are certified on the numeric channel
-(result_approx) against the documented rational. Exact rational display is a
-documented capability gap, not a silent wrong value.
+EV-H-04..09 require the exact rational presentation as well as the numeric
+channel against the documented rational. Historical numeric-only evidence
+remains scoped; this regression does not grant certification.
 """
 from pathlib import Path
 import gzip
@@ -68,6 +67,8 @@ def test_hyperbolic_ln_two(case_id, expression, num, den):
     assert abs(Fraction(approx).limit_denominator(10**6) - Fraction(num, den)) == 0 or abs(
         approx - float(Fraction(num, den))
     ) < 1e-12, (expression, approx)
+    assert payload['result_text'].replace(' ', '') == f'{num}/{den}', payload
+    assert payload['result_latex'] == sp.latex(sp.Rational(num, den)), payload
 
 
 @pytest.mark.parametrize("case_id,expression,expected", [
@@ -88,3 +89,29 @@ def test_ev_h_12_identity():
         identity = _evaluate(client, "cosh(1)^2-sinh(1)^2")
     assert identity["success"] is True, identity
     assert sp.simplify(sp.sympify(identity["result_text"].replace("^", "**")) - 1) == 0, identity
+
+@pytest.mark.parametrize("function,q", [
+    (f, q) for f in (sp.sinh, sp.cosh, sp.tanh, sp.csch, sp.sech, sp.coth)
+    for q in (sp.Rational(1, 3), sp.Rational(5, 2), sp.Integer(3))
+])
+def test_hyperbolic_display_exact_rationals_generalize(function, q):
+    from app.services.hyperbolic_presentation import _exact_real_hyperbolic_display
+    original = function(sp.log(q), evaluate=False)
+    got = _exact_real_hyperbolic_display(original)
+    assert got.is_Rational
+    assert abs(complex((original - got).evalf())) < 1e-12
+
+
+@pytest.mark.parametrize("original", [
+    sp.acosh(-1, evaluate=False), sp.acosh(0, evaluate=False),
+    sp.acosh(sp.Rational(1, 2), evaluate=False), sp.atanh(1, evaluate=False),
+    sp.acsch(0, evaluate=False), sp.asech(2, evaluate=False),
+    sp.acoth(sp.Rational(1, 2), evaluate=False),
+    sp.sinh(sp.I*sp.pi, evaluate=False), sp.sinh(sp.log(sp.Symbol("x")), evaluate=False),
+    sp.asinh(sp.Float(.5), evaluate=False), sp.asinh(2**17, evaluate=False),
+    sp.sinh(sp.log(sp.Integer(2)**65), evaluate=False),
+    sp.coth(sp.log(1, evaluate=False), evaluate=False),
+])
+def test_hyperbolic_display_preserves_noneligible_inputs(original):
+    from app.services.hyperbolic_presentation import _exact_real_hyperbolic_display
+    assert _exact_real_hyperbolic_display(original) == original

@@ -14,6 +14,7 @@ from app.core.logging import log_request_event
 from app.schemas.requests import EvaluateRequest
 from app.schemas.responses import ErrorCode, MathResponse, OperationType, ResultType
 from app.services import evaluate_service, parsing
+from app.services.hyperbolic_presentation import _exact_real_hyperbolic_display
 from app.services.domain_analysis import extract_domain_conditions
 from app.services.ast_validator import ComplexityLimitError
 from app.services.interruptible import ComputationCancelled, ComputationFailed, ComputationTimedOut
@@ -117,6 +118,7 @@ def _render_evaluate_presentation(result, source_expression=None):
         # to expressions containing reciprocal trigonometric functions.
         if display_expr.has(sympy.csc, sympy.sec, sympy.cot):
             display_expr = sympy.trigsimp(display_expr)
+        display_expr = _exact_real_hyperbolic_display(display_expr)
         result_latex = sympy.latex(display_expr)
         # H1 round-trip: SymPy representa el logaritmo natural con \\log,
         # pero Precision Lab reserva \\log para base 10 y usa \\ln para
