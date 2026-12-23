@@ -1,0 +1,48 @@
+name: SCI TR324 direct degree missing native witnesses
+on:
+  push:
+    branches: [sci/dep09-tr324-direct-degree-20261205]
+    paths: ['.github/workflows/sci-tr324-direct-degree.yml']
+permissions:
+  contents: read
+jobs:
+  observe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 555d591a6d0f7f68ee80eed7e8399f59d08967e4
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Verify frozen source and mapping
+        run: python3 -m unittest discover -s scripts/certification -p test_batch_v2.py
+      - name: Install native test dependencies
+        working-directory: backend
+        run: pip install -r requirements.txt -r requirements-qa.txt pytest-timeout
+      - name: Execute four source-backed native witnesses
+        working-directory: backend
+        env:
+          CORS_ORIGINS: https://security-test.example
+        run: |
+          mkdir -p ../degree-evidence
+          python -m pytest -q --timeout=60 --timeout-method=signal tests/test_trigonometry_cl_gr_batch.py -k test_direct_degree_native_http --junitxml=../degree-evidence/junit.xml
+      - name: Reconstruct per-ID observations
+        run: |
+          python scripts/certification/batch_v2.py --matrix TR324 --product plus --xml degree-evidence/junit.xml --output degree-evidence/observations.json --sha 555d591a6d0f7f68ee80eed7e8399f59d08967e4 --run "$GITHUB_RUN_ID" --attempt "$GITHUB_RUN_ATTEMPT" --exit-code 0
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          d=json.loads(Path("degree-evidence/observations.json").read_text())
+          ids={r["id"] for r in d["rows"] if r["observation"]=="REVIEW_TEST_OK"}
+          assert ids=={"GR-01","GR-02","GR-03","GR-04"} and d["certification_pass_count"]==0
+          print("SCI_DIRECT_DEGREE "+json.dumps({"ids":sorted(ids),"native_positive":len(ids),"certification_pass_count":0,"checkout":d["sha"]}))
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: sci-tr324-direct-degree-native
+          path: degree-evidence/
+          if-no-files-found: error
