@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": 736,
+  "revision": 737,
   "repository": "c2melendez/precision-lab-plus",
   "canonical_branch": "qa/syntax-audit-in625-a1",
   "technical_baseline_sha": "fe90cd2729a09fabfe7a2d5a22223902b20cd496",
@@ -40,9 +40,14 @@
     }
   },
   "next_action": {
-    "id": "STEM-03-REDUNDANCY",
+    "id": "STEM-08-PACE-SAC",
     "status": "IN_PROGRESS",
-    "action": "STEM-03 medidor de redundancia de solo lectura integrado (PR #113, merge 309b6589; par Lite PR #188, merge affc055b): identidad material por checkout/entorno/comandos/entradas frente a resultados/efectos/obligacion, duplicados materiales, evidencia compartida, conflictos reproducibles, solapamiento por dimension y ejecucion estrecha subsumida; 10 pruebas OK en ambos miembros. SP-03/SL-03 NO_VERIFICADO: la senal no adjudica y ningun flujo de certificacion la consume aun; siguiente en orden STEM-08. S25 BLOCKED; S19/SG28-DIST/EV-D-01/global OPEN; PASS neto 0."
+    "action": "STEM-08 instrumento pace/SAC y preflight SAC integrados en Certification Runner (Plus PR #114 merge 7fd75f59 + PR #115 merge 68d9421a; Lite PR #189 merge 4e96ccb6 + PR #190 merge 118e8679): work_queues/record_runner_execution miden PASS neto, tiempo, cobertura macro, cola/runner, ahorro y reprocesos, rechazan duplicados, ventanas incompatibles, proyecciones obsoletas, tiempo ausente como cero y doble conteo entre productos; la senal de pacing cambia la accion (SAC_HOLD fuera de CONTINUE/MEASURE_AND_CONTINUE) y una campana equivalente activa decide WAIT sin duplicar. E1 final Plus runner 51220634679 gate s25 51220688873 failure npm audit high y Lite runner 51220630373 gate security 51220680479 success; log y registro confirman STEM-08 action=MEASURE_AND_CONTINUE applicable=yes. SP-08/SL-08 NO_VERIFICADO: sin ventanas autenticas comparables (stem08_latest MEASURE windows=0; sin stem08_sci_observations ni linea base medida); PASS neto 0 y sin ahorro declarado. s25 Plus falla npm audit high y SECURITY-S25 sigue BLOCKED; CI Lite frontend rojo externo por GHSA-67xj-gfww-g738 moderate reproducido en base e41acfc2 (run 51217501630). Siguiente en orden STEM-01; S19/SG28-DIST/EV-D-01/global OPEN.",
+    "superseded": {
+      "id": "STEM-03-REDUNDANCY",
+      "status": "IN_PROGRESS",
+      "action": "STEM-03 medidor de redundancia de solo lectura integrado (PR #113, merge 309b6589; par Lite PR #188, merge affc055b): identidad material por checkout/entorno/comandos/entradas frente a resultados/efectos/obligacion, duplicados materiales, evidencia compartida, conflictos reproducibles, solapamiento por dimension y ejecucion estrecha subsumida; 10 pruebas OK en ambos miembros. SP-03/SL-03 NO_VERIFICADO: la senal no adjudica y ningun flujo de certificacion la consume aun; siguiente en orden STEM-08. S25 BLOCKED; S19/SG28-DIST/EV-D-01/global OPEN; PASS neto 0."
+    }
   },
   "blockers": [
     {
@@ -85,7 +90,7 @@
     "qa/certification/GLOBAL_CERTIFICATION_DASHBOARD.md",
     "qa/certification/BATCH_80_01.md"
   ],
-  "updated_utc": "2026-12-21T07:41:18Z",
+  "updated_utc": "2026-12-23T01:45:00Z",
   "evidence": {
     "cumulative": {
       "gate": "cumulative",
@@ -1016,6 +1021,103 @@
     "plus_http_80_xfail": 10
   },
   "v2_reconciliation": {
+    "stem08_pace_consumer_20261223": {
+      "cell": "SP-08",
+      "status": "NO_VERIFICADO",
+      "evidence_level": "E1_CONSUMER_PREFLIGHT_PACE_SAC",
+      "mechanism": "STEM-08 pace.py y SAC en work_queues/preflight/record_runner_execution: mide PASS neto, tiempo activo/calendario, cobertura macro, cola/runner, ahorro observado y reprocesos; rechaza duplicados, ventanas incompatibles, proyecciones obsoletas, tiempo ausente como cero y doble conteo entre productos; la senal de pacing modifica la accion (SAC_HOLD fuera de CONTINUE/MEASURE_AND_CONTINUE) y una campana equivalente activa decide WAIT sin duplicar; sin autoridad de PASS ni REUSE",
+      "prs": {
+        "pace_sac": {
+          "pr": 114,
+          "head_sha": "c2c03428901a337590d3c7863b317fee99ad7fad",
+          "base_sha": "1b095118fbeb0561d0c21a53a79fce9ff0a6805f",
+          "merge_sha": "7fd75f59ee8459cc1163a0f8170c2ee4a13e900d",
+          "merged_utc": "2026-12-23T01:11:58Z"
+        },
+        "preflight_parse_fix": {
+          "pr": 115,
+          "head_sha": "7485c05e6c714c66940a8b17cba5631585f06c7e",
+          "base_sha": "a156491fc8e7916c81f76433d2ed7515aff84597",
+          "merge_sha": "68d9421a9752784384632f38336b72c75ba1513a",
+          "merged_utc": "2026-12-23T01:39:17Z"
+        }
+      },
+      "files": [
+        ".github/workflows/certification-runner.yml",
+        "qa/certification/CONTINUITY.md",
+        "scripts/certification/pace.py",
+        "scripts/certification/record_runner_execution.py",
+        "scripts/certification/test_pace.py",
+        "scripts/certification/test_record_runner_execution.py",
+        "scripts/certification/test_runner_contract.py",
+        "scripts/certification/test_work_queues.py",
+        "scripts/certification/work_queues.py"
+      ],
+      "defect_found_by_e1": {
+        "detail": "bash read con IFS por defecto colapsa campos vacios consecutivos y desplaza columnas; el workflow registraba STEM-08 action=none applicable=unknown pese a PRODUCE con MEASURE_AND_CONTINUE applicable=true",
+        "initial_runner_run_id": 51216101647,
+        "initial_gate": "s25",
+        "initial_gate_run_id": 51216184324,
+        "initial_gate_conclusion": "failure",
+        "initial_record": "stem08_pacing_action='' y stem08_pacing_applicable=''"
+      },
+      "fix": "placeholders '-' no vacios en la salida del preflight y normalizacion a cadena vacia; prueba de regresion test_stem06_preflight_fields_survive_bash_read_when_optional_values_are_absent; invariante documentada en CONTINUITY.md",
+      "local_tests": {
+        "command": "python -B -m unittest scripts.certification.test_pace scripts.certification.test_work_queues scripts.certification.test_record_runner_execution scripts.certification.test_runner_contract",
+        "lite": "Ran 107 tests; OK",
+        "plus": "Ran 109 tests; OK",
+        "earlier_targeted": "73 OK Lite / 75 OK Plus (runner_contract + work_queues + record_runner_execution)"
+      },
+      "consumer_e1": {
+        "runner_run_id": 51220634679,
+        "runner_run_attempt": 1,
+        "runner_job_id": 158209516432,
+        "runner_artifact_id": 17614988912,
+        "runner_artifact_name": "certification-runner-observation-51220634679-1",
+        "runner_artifact_digest": "sha256:5cb1ca4ceb20d45795fe19bcaec190da832d61ba91a519c57e972f8edab20d9e",
+        "preflight": "STEM-06 preflight: PRODUCE run=none correlation=none STEM-08 action=MEASURE_AND_CONTINUE applicable=yes",
+        "gate": "s25",
+        "gate_workflow": ".github/workflows/s25-security.yml",
+        "gate_run_id": 51220688873,
+        "gate_run_attempt": 1,
+        "gate_head_sha": "68d9421a9752784384632f38336b72c75ba1513a",
+        "gate_jobs": [
+          158209698664,
+          158209793145,
+          158209793167
+        ],
+        "gate_conclusion": "failure",
+        "gate_artifact_id": 17615881234,
+        "gate_artifact_name": "s25-plus-npm-audit",
+        "record_file": "qa/certification/runner/51220634679.json",
+        "record_fields": {
+          "stem08_pacing_action": "MEASURE_AND_CONTINUE",
+          "stem08_pacing_applicable": "yes"
+        },
+        "record_commit": "89dd1310d6315aee4b1e248fab41638049b627bf",
+        "classification": "GATE_RUN_FAILED_DIAGNOSIS_REQUIRED",
+        "certification_pass": false
+      },
+      "external_failures": {
+        "s25_frontend_audit": "gate s25 51220688873 falla de forma real en frontend-audit job 158209793145 paso Block high/critical npm vulnerabilities (npm audit --audit-level=high); backend-security y validate-request success; SECURITY-S25 sigue BLOCKED; no es PASS ni modifica el blocker; ahora el runner lo registra como GATE_RUN_FAILED_DIAGNOSIS_REQUIRED"
+      },
+      "stem08": {
+        "decision": "MEASURE",
+        "windows": 0,
+        "sac": "MEASURE_AND_CONTINUE",
+        "contractual_denominator": null,
+        "net_new_scientific_pass": 0,
+        "stem08_sci_observations": "ausente; el workflow usa fallback windows=[]",
+        "note": "stem08_latest conserva pace_blob 8b478bec y no se actualiza sin ventanas autenticas; no se declara ahorro"
+      },
+      "pending": [
+        "ventanas de aceptacion autenticas y comparables (al menos cinco para cambios definitivos de filtros o concurrencia)",
+        "medir PASS neto, tiempo activo/calendario, cobertura macro, cola/runner, ahorro observado y reprocesos sin doble conteo entre productos",
+        "demostrar eficacia comparada; sin linea base aplica MEASURE_AND_CONTINUE"
+      ],
+      "grants_pass": false,
+      "recorded_utc": "2026-12-23T01:45:00Z"
+    },
     "stem03_redundancy_signal_20261221": {
       "cell": "SP-03",
       "status": "NO_VERIFICADO",
