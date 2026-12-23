@@ -1,5 +1,11 @@
 # Política operativa vigente v2.0
 
+
+> **Autoridad rectora vigente:** STEM v2.2 y SCI v2.2 son definitivos por decisión expresa del propietario. Esta documentación local está subordinada a [STEM v2.2](https://github.com/c2melendez/Academia_Play/blob/main/sistema-maestro/stem/v2.2/PROMPT_MAESTRO.md) y [SCI v2.2](https://github.com/c2melendez/Academia_Play/blob/main/sistema-maestro/stem/v2.2/PROMPT_SCI.md); las antiguas menciones de candidatura/activación no suspenden su vigencia. La migración de lectores, esquemas e instrumentos debe probarse sin modificar criterios científicos, tolerancias, oráculos, seguridad ni gates.
+>
+> Antes de ejecutar, reconciliar la rama canónica bilateral, HEAD, árbol y `continuity.json` de ambos miembros. Si `reconciled_head_sha` no coincide con HEAD, marcar el estado para reconciliación y no heredar `next_action` hasta resolverlo. No modificar el índice para simular sincronía ni crear continuidad paralela.
+
+
 Leer [SYSTEM_V2.md](SYSTEM_V2.md) y EXECUTION_PROTOCOL.md antes de continuar. La política P0–P3 de familias, lotes adaptativos y cola elegible prevalece sobre cuotas de 80 y selección serial históricas. Conservar contratos, gates y bloqueos. El piloto `certification-batch-v2` genera observaciones por ID, no certificación automática. Verificar corridas y evidencias antes de aceptar; mantener el runner histórico para gates.
 
 # Precision Lab — Certification System
@@ -69,7 +75,7 @@ El método primario para ejecutar gates es `.github/workflows/certification-runn
 Estado vigente: [BRIDGE_CERT_COMPASS_V1_1_STATUS_2026-10-28.md](BRIDGE_CERT_COMPASS_V1_1_STATUS_2026-10-28.md). El informe de sesión anterior es histórico. No ejecutar POST/dispatch sin autorización explícita; esta suite sigue NO CERTIFICADA hasta cerrar sus pendientes documentados.
 
 ## Corte STEM-CORTE-20261214-01 — decisión del propietario 2026-12-14
-Leer [mandato SCI v2.2](PROMPT_SCI_v2.2.md), autoridad candidata [SCI v2.2](https://github.com/c2melendez/Academia_Play/blob/ba4666a5089d04dafd6d1309e2ecab790452e775/sistema-maestro/stem/v2.2/PROMPT_SCI.md) y [STEM v2.2](https://github.com/c2melendez/Academia_Play/blob/ba4666a5089d04dafd6d1309e2ecab790452e775/sistema-maestro/stem/v2.2/PROMPT_MAESTRO.md), y [corte local](CORTE_STEM_2026-12-14.md). Las decisiones de despliegue y vigencia son vinculantes en su materia; perfiles completos y enums requieren migración §10. El pin histórico PROMPT_SCI.md v2.1 y contratos nativos se preservan mientras lectores no se adapten.
+Leer [mandato SCI v2.2](PROMPT_SCI_v2.2.md), mandato rector definitivo [SCI v2.2](https://github.com/c2melendez/Academia_Play/blob/main/sistema-maestro/stem/v2.2/PROMPT_SCI.md) y [STEM v2.2](https://github.com/c2melendez/Academia_Play/blob/main/sistema-maestro/stem/v2.2/PROMPT_MAESTRO.md), y [corte local](CORTE_STEM_2026-12-14.md). Las decisiones de despliegue y vigencia son vinculantes en su materia; perfiles completos y enums requieren migración §10. El pin histórico PROMPT_SCI.md v2.1 y contratos nativos se preservan mientras lectores no se adapten.
 
 **Render SCI:** únicamente servicios/repositorios temporales de certificación ya autorizados (no son producción final), solo cuando se cumpla una etapa de certificación que requiera publicación o sea estrictamente necesario para una obligación sin evidencia CI/local/recibo compatible. No auto-deploy por commit, PR, documentación o cierre STEM; verificar cuenta/workspace/servicio/repo/rama/SHA, cuota, alternativa y necesidad, recuperar despliegue idéntico y registrar deploy ID y smoke. Si proveedor no verificable, REVIEW y continuar frente independiente; no recrear, migrar ni usar el nuevo servicio UNI. Sin pagos ni cambio de producción. Certification Runner primario; no cambiar gates, umbral, SHA/attempt ni criterios científicos.
 
