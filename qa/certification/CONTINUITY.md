@@ -292,3 +292,14 @@ AS-PAR-02: `(a-1)x=a+1`, solución genérica `x=(a+1)/(a-1)` para `a!=1`, y sin 
 No cerrar AS-PAR-02 ni avanzar a AS-PAR-03 hasta H1d/nativo Lite exact-SHA SUCCESS y revisión de logs. Certificación global OPEN; S19 y los demás bloqueos globales no se consideran cerrados.
 
 Reentrada exacta: no reutilizar el acumulativo Lite fallido 39224718326 (SHA supersedido e4846f49; timeout 5 s). El SHA actual 661d0d6 pasa el acumulativo; revisar H1d 39225719782 y nativo 39225719780 antes de cerrar AS-PAR-02. Plus AS-PAR-02 está verde en SHA 15ca40e. Campaña mutmut 39224085023 completada con artefacto revisado, pero sin puntuación inferida.
+
+## Fichas STEM
+
+[SP-01](../stem/STEM-01.md) · [SP-02](../stem/STEM-02.md) · [SP-03](../stem/STEM-03.md) · [SP-04](../stem/STEM-04.md) · [SP-05](../stem/STEM-05.md) · [SP-06](../stem/STEM-06.md) · [SP-07](../stem/STEM-07.md) · [SP-08](../stem/STEM-08.md) · [SP-09](../stem/STEM-09.md) · [SP-10](../stem/STEM-10.md) · [SP-11](../stem/STEM-11.md) · [SP-12](../stem/STEM-12.md) · [SP-13](../stem/STEM-13.md) · [SP-14](../stem/STEM-14.md) · [SP-15](../stem/STEM-15.md)
+
+En SCI Plus las fichas son vistas documentales de las celdas SP. El índice es [continuity.json](continuity.json). La clave `v2_reconciliation.stem_sci_fichas_20261226.files` resuelve cada ruta. Conserva la instantánea del 18 de diciembre y los recibos posteriores. El registro es manual y no modifica las reglas de certificación.
+
+1. Confirma rama, HEAD, revisión, escritor y alcance. Revisa el índice, fuentes, dependencias, planificador 7.11 y auditorías anteriores.
+2. Añade el corte al mecanismo nativo de reconciliación con una clave única y la celda local. Conserva ID de hallazgo, fecha, autoridad, producto, SHA, huellas, prueba positiva y negativa, ubicación, recibo y enlaces verificables. Incluye limitaciones y discrepancias del auditor. Registra recurrencias con el mismo ID y nueva fecha.
+3. Actualiza la ficha correspondiente, [estado actual](CURRENT_STATE.md) e [historial](EXECUTION_LOG.md). Separa implementación, vigencia y aceptación. Indica recomendación, estado, bloqueo, revalidación, evidencia de resolución y próxima acción. No cambies la línea base, las colas ni la aceptación por un trámite documental.
+4. Verifica el diff, la revisión y los enlaces. Sincroniza solo el alcance autorizado en [el consolidado transversal](https://github.com/c2melendez/desafio-gramatical/blob/main/qa/stem/Auditoria-STEM-UNI-ADM-SCI.html) o deja constancia de la sincronización pendiente. Preserva las demás celdas y su historia.

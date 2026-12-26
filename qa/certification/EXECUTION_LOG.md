@@ -4389,3 +4389,7 @@ SHA técnico `ac143bfb6d748517ae29160059a42307dd427a1c`; acumulativo [4520164912
 - E1 final Lite: runner `51220630373` intento 1 job `158209499071` success, artefacto `17615956593`, mismo preflight, gate security `51220680479` intento 1 success, registro `51220630373.json` con `MEASURE_AND_CONTINUE`/`yes`, commit `0a0e7211`.
 - Fallo real Plus s25: `SECURITY-S25` continua BLOCKED; el registro automatico es `GATE_RUN_FAILED_DIAGNOSIS_REQUIRED`, no PASS. Fallo externo Lite: CI falla en `QA dependency audit (hard gate)` por 3 vulnerabilidades moderate `GHSA-67xj-gfww-g738` (publicado `2026-12-22T18:42:51Z`), reproducido en base `e41acfc2` con dispatch CI `51217501630`; no se tocan dependencias ni umbrales.
 - SP-08/SL-08 NO_VERIFICADO: sin ventanas autenticas comparables (`stem08_latest` MEASURE windows=0; sin `stem08_sci_observations`), sin linea base medida ni ahorro declarado; PASS neto 0. Registro `v2_reconciliation.stem08_pace_consumer_20261223`; siguiente en orden STEM-01.
+
+## SCI Plus · Fichas STEM · 2026-12-26
+
+Se enlazaron las 15 celdas SP en [continuity.json](continuity.json), `v2_reconciliation.stem_sci_fichas_20261226`. Base inspeccionada `7d77de8d7dca4c18333cefc826fda21d8c8226a1`. [Procedimiento de registro](CONTINUITY.md#fichas-stem). Solo documentación. Se conservan las decisiones, los bloqueos y `next_action`. Sin campaña, PASS ni REUSE asociados a este cambio.
