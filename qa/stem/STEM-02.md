@@ -24,3 +24,16 @@ La creación de la ficha deja sin adjudicar la implementación actual, la vigenc
 ## Cortes de auditoría
 
 Añadir aquí cada observación fechada con su ID estable y enlace al recibo nativo, según el procedimiento. Conservar las recurrencias y la evidencia de resolución.
+
+<!-- stem-sync:v1 -->
+## Sincronización documental · SP-02
+
+- [Informe transversal](https://github.com/c2melendez/Academia_Play/actions/runs/51479359723) · 2026-12-24T01:10:18.672433+00:00 · artefacto 17724688023
+- Implementación en ese corte · PENDIENTE · vigencia · PENDIENTE
+- SHA observado · `7d77de8d7dca4c18333cefc826fda21d8c8226a1`
+- [Fuente nativa](https://github.com/c2melendez/precision-lab-plus/blob/qa/syntax-audit-in625-a1/qa/certification/continuity.json) · Base SCI · NO_VERIFICADO · stem02_oracle_reference_20261221 · NO_VERIFICADO
+- Huella de la entrada local · `c29a19fd573a37df5d2eb55e87ee613e17c26c1b8261beadf6e06c91342ea54c`
+- Acción del informe · Integrar piloto tras gates S19; conservar candidato histórico
+
+Lectura documental. Contrastar con la revisión actual. No otorga aceptación, PASS ni REUSE. Registrar los hallazgos fuera de este bloque.
+<!-- /stem-sync:v1 -->
