@@ -1,4 +1,4 @@
-name: SCI v2.1 authority precedence
+name: SCI v2.2 authority precedence
 
 on:
   workflow_dispatch:
@@ -25,25 +25,28 @@ jobs:
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
-      - name: Verify base red, candidate green and fail-closed negatives
+      - name: Verify definitive authority, exact references and fail-closed negatives
         shell: python
         run: |
           from pathlib import Path
+          import subprocess
           import re
           from urllib.parse import urlsplit
-
-          PIN = "372cce2ff1d16cc8c06756ad954c654c74bf1dcf"
-          PACE_PIN = "d25f3aeff480bdd9ba7a04f3f39a27c964cfaf62"
+          
+          MASTER = "https://github.com/c2melendez/Academia_Play/blob/main/sistema-maestro/stem/v2.2/PROMPT_MAESTRO.md"
+          SCI = "https://github.com/c2melendez/Academia_Play/blob/main/sistema-maestro/stem/v2.2/PROMPT_SCI.md"
+          PATHS = {
+              "sistema-maestro/stem/v2.2/PROMPT_MAESTRO.md": MASTER,
+              "sistema-maestro/stem/v2.2/PROMPT_SCI.md": SCI,
+          }
+          LOCAL_BLOB = "7a0ff02d29014e598019f6728aca5c9e3d664529"
           continuation = Path("qa/certification/CONTINUATION_PROMPT.md").read_text()
-          mandate = Path("qa/certification/PROMPT_SCI.md").read_text()
-          expected_refs = {
-              "sistema-maestro/stem/v2/PROMPT_MAESTRO.md": PIN,
-              "sistema-maestro/stem/v2/PROMPT_SCI.md": PIN,
-              "sistema-maestro/stem/pace.py": PACE_PIN,
-          }
-
-          def pinned_references(source):
-              refs = []
+          local = Path("qa/certification/PROMPT_SCI_v2.2.md").read_text()
+          legacy = Path("qa/certification/PROMPT_SCI.md").read_text()
+          local_blob_sha = subprocess.check_output(["git", "rev-parse", "HEAD:qa/certification/PROMPT_SCI_v2.2.md"], text=True).strip()
+          
+          def references(source):
+              found = []
               for link, bare in re.findall(
                   r"\]\((https?://[^\s<>()]+)\)|(?<![^\s<])(https?://[^\s<>()]+)",
                   source,
@@ -53,264 +56,84 @@ jobs:
                       url = urlsplit(reference)
                   except ValueError:
                       continue
-                  scope = re.search(
-                      r"/(sistema-maestro/stem/(?:v2/PROMPT_(?:MAESTRO|SCI)\.md|pace\.py))$",
-                      url.path,
-                  )
-                  if not scope:
-                      continue
-                  path = scope[1]
-                  match = re.fullmatch(r"/c2melendez/Academia_Play/blob/([0-9a-f]{40})/" + re.escape(path), url.path)
-                  exact = match is not None and reference == "https://github.com" + url.path
-                  refs.append((match[1] if exact else "", path))
-              return refs
-
-          def state(
-              cont,
-              sci,
-              reject_duplicates=True,
-              exact_origin=True,
-              strict_local_ref=True,
-              whole_url=True,
-              strict_receipt=True,
-          ):
-              origin = (
-                  r"github\.com/c2melendez/Academia_Play/blob/"
-                  if exact_origin
-                  else r"Academia_Play/blob/"
-              )
-              refs = re.findall(
-                  origin + r"([0-9a-f]{40})/"
-                  r"(sistema-maestro/stem/(?:v2/PROMPT_(?:MAESTRO|SCI)\.md|pace\.py))",
-                  cont,
-              )
-              if whole_url and exact_origin:
-                  refs = pinned_references(cont)
-              observed = {path: pin for pin, path in refs}
-              unambiguous_refs = (
-                  len(refs) == len(expected_refs)
-                  and len(observed) == len(expected_refs)
-              )
-              pins = all(observed.get(path) == pin for path, pin in expected_refs.items())
-              if reject_duplicates:
-                  pins = pins and unambiguous_refs
-              candidate = cont.startswith("**CANDIDATO DE MIGRACIÓN")
-              non_activation = "Esta rama prepara la sustitución, no activa mandatos." in cont
-              local_authority = (
-                  "la entrada integrada en la rama operativa "
-                  "qa/syntax-audit-in625-a1 conserva autoridad." in cont
-              )
-              cont_receipt = "casos positivos/negativos y autorización conforme §10,"
-              sci_receipt = (
-                  "adoptar junto con STEM v2.1 solo después de §10 de ese mandato."
-              )
-              receipt = cont_receipt in cont and sci_receipt in sci
-              if not strict_receipt:
-                  receipt = (
-                      "autorización conforme §10" in cont
-                      and "después de §10" in sci
-                  )
-              local_refs = re.findall(
-                  r"github\.com/c2melendez/Academia_Play/blob/([0-9a-f]{40})/"
-                  r"sistema-maestro/stem/v2/PROMPT_SCI\.md",
-                  sci,
-              )
-              local_pin = local_refs == [PIN]
-              if whole_url and strict_local_ref:
-                  local_pin = pinned_references(sci) == [(PIN, "sistema-maestro/stem/v2/PROMPT_SCI.md")]
-              if not strict_local_ref:
-                  local_pin = (
-                      f"Academia_Play/blob/{PIN}/"
-                      "sistema-maestro/stem/v2/PROMPT_SCI.md"
-                      in sci
-                  )
-              eligible = (
-                  candidate and non_activation and local_authority and receipt
-                  and pins and local_pin
-              )
-              return {
-                  "candidate": candidate,
-                  "non_activation": non_activation,
-                  "local_authority": local_authority,
-                  "receipt": receipt,
-                  "pins": pins and local_pin,
-                  "eligible": eligible,
-                  "active": False,
-              }
-
-          base_cont = (
-              "> **Mandato rector SCI v1.3, vigente por decisión del responsable.**\n"
-              "# Política operativa subordinada al mandato SCI v1.3\n"
-          )
-          base_sci = "# SCI — Mandato rector de ejecución y certificación v1.3\n"
-          assert state(base_cont, base_sci)["eligible"] is False
-
-          expected = {
-              "candidate": True,
-              "non_activation": True,
-              "local_authority": True,
-              "receipt": True,
-              "pins": True,
-              "eligible": True,
-              "active": False,
-          }
-          assert state(continuation, mandate) == expected
-
-          negated_continuation = continuation.replace(
-              "casos positivos/negativos y autorización conforme §10,",
-              "casos positivos/negativos y sin autorización conforme §10,",
-              1,
-          )
-          assert state(
-              negated_continuation,
-              mandate,
-              strict_receipt=False,
-          )["eligible"] is True
-          assert state(negated_continuation, mandate)["eligible"] is False
-
-          negated_mandate = mandate.replace(
-              "adoptar junto con STEM v2.1 solo después de §10 de ese mandato.",
-              "adoptar junto con STEM v2.1 nunca después de §10 de ese mandato.",
-              1,
-          )
-          assert state(
-              continuation,
-              negated_mandate,
-              strict_receipt=False,
-          )["eligible"] is True
-          assert state(continuation, negated_mandate)["eligible"] is False
-
-          local_ref = (
-              f"github.com/c2melendez/Academia_Play/blob/{PIN}/"
-              "sistema-maestro/stem/v2/PROMPT_SCI.md"
-          )
-          assert mandate.count(local_ref) == 1
-          spoofed_mandate = mandate.replace(
-              local_ref,
-              local_ref.replace(
-                  "github.com/c2melendez/Academia_Play/",
-                  "github.com/c2melendez/evilAcademia_Play/",
-                  1,
-              ),
-              1,
-          )
-          assert state(
-              continuation,
-              spoofed_mandate,
-              strict_local_ref=False,
-          )["eligible"] is True
-          assert state(continuation, spoofed_mandate)["eligible"] is False
-
-          sci_ref = (
-              f"github.com/c2melendez/Academia_Play/blob/{PIN}/"
-              "sistema-maestro/stem/v2/PROMPT_SCI.md"
-          )
-          assert sci_ref in continuation
-          altered_sci_ref = sci_ref.replace(PIN, "0" * 40, 1)
-          first_line, remainder = continuation.split("\n", 1)
-          ambiguous = first_line + f"\n[Otro pin](https://{altered_sci_ref})\n" + remainder
-          assert state(ambiguous, mandate, reject_duplicates=False)["eligible"] is True
-          assert state(ambiguous, mandate)["eligible"] is False
-
-          spoofed_origin = continuation
-          for path, pin in expected_refs.items():
-              exact = f"github.com/c2melendez/Academia_Play/blob/{pin}/{path}"
-              spoofed = f"github.com/c2melendez/evilAcademia_Play/blob/{pin}/{path}"
-              assert spoofed_origin.count(exact) == 1
-              spoofed_origin = spoofed_origin.replace(exact, spoofed, 1)
-          assert state(spoofed_origin, mandate, exact_origin=False)["eligible"] is True
-          assert state(spoofed_origin, mandate)["eligible"] is False
-
-          url_sci = "https://" + local_ref
-          for altered in (
-              url_sci.replace("https://github.com/", "https://mirror.invalid/github.com/"),
-              url_sci + ".bak",
-              url_sci + "?raw=1",
-              url_sci + "?",
-              url_sci + "#",
-          ):
-              malformed_local = mandate.replace(url_sci, altered, 1)
-              malformed_entry = continuation.replace(url_sci, altered, 1)
-              assert state(continuation, malformed_local, whole_url=False)["eligible"] is True
-              assert state(malformed_entry, mandate, whole_url=False)["eligible"] is True
-              assert state(continuation, malformed_local)["eligible"] is False
-              assert state(malformed_entry, mandate)["eligible"] is False
-
-          variants = [
-              (continuation.replace(PIN, "0" * 40, 1), mandate),
-              (continuation.replace(PACE_PIN, "0" * 40, 1), mandate),
-              (continuation.replace("**CANDIDATO DE MIGRACIÓN", "**MIGRACIÓN", 1), mandate),
-              (continuation.replace("autorización conforme §10", "autorización", 1), mandate),
-              (
-                  continuation.replace(
-                      "qa/syntax-audit-in625-a1 conserva autoridad.",
-                      "la rama candidata conserva autoridad.",
-                      1,
-                  ),
-                  mandate,
-              ),
-              (continuation, mandate.replace("después de §10", "después de revisión", 1)),
-          ]
-          for cont, sci in variants:
-              result = state(cont, sci)
-              assert result["eligible"] is False
-              assert result["active"] is False
-          print("Exact HTTPS references verified. Candidate remains inactive. Negative controls passed.")
-
-          # 2026-12-14: preserve the v2.1 guard above, and independently
-          # verify the additional v2.2 candidate without granting activation.
-          from hashlib import sha1
-          V22_PIN = "ba4666a5089d04dafd6d1309e2ecab790452e775"
-          V22_LOCAL_BLOB = "68bdbf3bc52edbd765676639d010a3cd940ee9a5"
-          v22_bytes = Path("qa/certification/PROMPT_SCI_v2.2.md").read_bytes()
-          V22_PATHS = (
-              "sistema-maestro/stem/v2.2/PROMPT_MAESTRO.md",
-              "sistema-maestro/stem/v2.2/PROMPT_SCI.md",
-          )
-          def v22_refs(source):
-              refs = []
-              for link, bare in re.findall(
-                  r"\]\((https?://[^\s<>()]+)\)|(?<![^\s<])(https?://[^\s<>()]+)",
-                  source,
-              ):
-                  reference = link or bare.rstrip(".,;")
-                  try:
-                      url = urlsplit(reference)
-                  except ValueError:
-                      continue
-                  for path in V22_PATHS:
+                  for path in PATHS:
                       if url.path.endswith("/" + path):
-                          exact = f"https://github.com/c2melendez/Academia_Play/blob/{V22_PIN}/{path}"
-                          refs.append((path, reference == exact))
-              return refs
-
-          def v22_ok(source, local_bytes):
-              local_text = local_bytes.decode("utf-8")
-              expected_refs_v22 = sorted((p, True) for p in V22_PATHS)
-              blob = sha1(b"blob " + str(len(local_bytes)).encode() + b"\0" + local_bytes).hexdigest()
+                          found.append((path, reference))
+              return found
+          
+          def exact_authority_links(source):
+              found = references(source)
               return (
-                  source.startswith("**CANDIDATO DE MIGRACIÓN")
-                  and "STEM-CORTE-20261214-01" in source
-                  and "migración §10" in source
-                  and sorted(v22_refs(source)) == expected_refs_v22
-                  and sorted(v22_refs(local_text)) == expected_refs_v22
-                  and blob == V22_LOCAL_BLOB
-                  and "VIGENCIA-STEM-001" in source
-                  and "Render SCI" in source
-                  and "no son producción final" in source
+                  all(path in PATHS and reference == PATHS[path] for path, reference in found)
+                  and all(any(path == item and reference == expected for item, reference in found)
+                          for path, expected in PATHS.items())
               )
-
-          assert v22_ok(continuation, v22_bytes)
-          v22_exact = f"https://github.com/c2melendez/Academia_Play/blob/{V22_PIN}/{V22_PATHS[0]}"
-          for altered in (
-              v22_exact.replace(V22_PIN, "0" * 40),
-              v22_exact.replace("https://github.com/", "https://mirror.invalid/github.com/"),
-              v22_exact + "?raw=1",
-              v22_exact + "#",
-              v22_exact + ".bak",
-          ):
-              assert not v22_ok(continuation.replace(v22_exact, altered, 1), v22_bytes)
-          assert not v22_ok(continuation + "\n[duplicado](" + v22_exact + ")\n", v22_bytes)
-          assert not v22_ok(continuation, v22_bytes + b"\n")
-          assert state(continuation, mandate)["active"] is False
-          print("SCI v2.2 exact candidate references and local blob verified; no migration activation.")
+          
+          def state(cont, mandate, mandate_blob_sha):
+              definitive_entry = cont.startswith(
+                  "**MANDATO RECTOR DEFINITIVO — STEM v2.2 / SCI v2.2"
+              )
+              definitive_local = mandate.startswith(
+                  "# SCI — Mandato rector v2.2 (definitivo y vigente)\n"
+              )
+              no_activation_gate = (
+                  "no existe una condición pendiente de activación normativa" in cont
+                  and "no condiciona su vigencia" in mandate
+              )
+              local_blob = mandate_blob_sha == LOCAL_BLOB
+              exact_links = exact_authority_links(cont) and exact_authority_links(mandate)
+              no_candidate_header = (
+                  not cont.startswith("**CANDIDATO DE MIGRACIÓN")
+                  and not mandate.startswith("# SCI — Mandato rector v2.2 (candidato")
+              )
+              active = all((
+                  definitive_entry, definitive_local, no_activation_gate,
+                  local_blob, exact_links, no_candidate_header,
+              ))
+              return {
+                  "definitive_entry": definitive_entry,
+                  "definitive_local": definitive_local,
+                  "no_activation_gate": no_activation_gate,
+                  "local_blob": local_blob,
+                  "exact_links": exact_links,
+                  "no_candidate_header": no_candidate_header,
+                  "active": active,
+              }
+          
+          result = state(continuation, local, local_blob_sha)
+          assert legacy.splitlines()[0] == "# SCI — Mandato rector v2.1 (histórico; sustituido por SCI v2.2)"
+          assert "NO ES AUTORIDAD ACTIVA NI PUNTO DE ARRANQUE" in legacy[:500]
+          assert not legacy.startswith("# SCI — Mandato rector v2.2")
+          
+          assert result == {
+              "definitive_entry": True,
+              "definitive_local": True,
+              "no_activation_gate": True,
+              "local_blob": True,
+              "exact_links": True,
+              "no_candidate_header": True,
+              "active": True,
+          }, result
+          
+          # Legacy v1.3/candidate input must never be accepted as current authority.
+          assert state(
+              "**CANDIDATO DE MIGRACIÓN — SCI v1.3\n",
+              "# SCI — Mandato rector de ejecución y certificación v1.3\n",
+              "0" * 40,
+          )["active"] is False
+          
+          # Fail closed on a downgraded entry, wrong owner, stale pin, malformed URL,
+          # duplicated conflicting reference, or reintroduced activation prerequisite.
+          negatives = [
+              (continuation.replace("MANDATO RECTOR DEFINITIVO", "CANDIDATO DE MIGRACIÓN", 1), local, local_blob_sha),
+              (continuation.replace(MASTER, MASTER.replace("/main/", "/ba4666a5089d04dafd6d1309e2ecab790452e775/"), 1), local, local_blob_sha),
+              (continuation.replace(MASTER, MASTER.replace("c2melendez", "evilAcademia_Play"), 1), local, local_blob_sha),
+              (continuation + "\n[conflicting](https://github.com/c2melendez/Academia_Play/blob/" + "0"*40 + "/sistema-maestro/stem/v2.2/PROMPT_MAESTRO.md)\n", local, local_blob_sha),
+              (continuation.replace("no existe una condición pendiente de activación normativa", "requiere activación conforme §10", 1), local, local_blob_sha),
+              (continuation, local.replace("definitivo y vigente", "candidato de migración", 1), local_blob_sha),
+              (continuation, local, "0" * 40),
+          ]
+          for cont, mandate, raw in negatives:
+              assert state(cont, mandate, raw)["active"] is False
+          
+          print("SCI v2.2 definitive authority, exact main references and negative controls passed.")

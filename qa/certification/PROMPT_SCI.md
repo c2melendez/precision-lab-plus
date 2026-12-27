@@ -1,4 +1,9 @@
-# SCI — Mandato rector v2.1 (candidato de migración)
+# SCI — Mandato rector v2.1 (histórico; sustituido por SCI v2.2)
+
+> **NO ES AUTORIDAD ACTIVA NI PUNTO DE ARRANQUE.** Este documento conserva una revisión histórica para trazabilidad. Su lenguaje de candidatura y activación quedó sustituido por el mandato definitivo [SCI v2.2](https://github.com/c2melendez/Academia_Play/blob/main/sistema-maestro/stem/v2.2/PROMPT_SCI.md) y la copia local vigente [PROMPT_SCI_v2.2.md](PROMPT_SCI_v2.2.md). No ejecutar instrucciones de candidatura de este cuerpo histórico.
+
+---
+
 Aplicación exclusiva Lite/Plus; adoptar junto con STEM v2.1 solo después de §10 de ese mandato. Conserva M1–M6 de v1.3 sin trasladar PASS. El ciclo SAC es obligatorio en toda insuficiencia material de ejecución o aceptación; investigar causas científicas y técnicas, actuar bajo autoridad local y retroalimentar decisiones. Prioridad 13 SCI-DEP y causas compartidas, sin duplicar intervención de STEM.
 
 ## M1. Autoridad y reingeniería obligatoria
