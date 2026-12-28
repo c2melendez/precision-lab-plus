@@ -202,13 +202,14 @@ jobs:
     # The 2026-12-16 focused run (#101 job 152796433138) reached 4614/7769
     # mutants in 339 minutes (13.6/min), projecting ~571 minutes for the full
     # focused scope, beyond the 360-minute platform ceiling. Partition the same
-    # scope by the last digit of the mutant index into ten shards; keep scope,
+    # scope by numeric suffix modulo 25. Keep at most ten concurrent jobs,
     # pins, tests, mutation set and all acceptance thresholds unchanged.
     timeout-minutes: 340
     strategy:
       fail-fast: false
+      max-parallel: 10
       matrix:
-        digit: ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9']
+        digit: ['00', '01', '02', '03', '04', '05', '06', '07', '08', '09', '10', '11', '12', '13', '14', '15', '16', '17', '18', '19', '20', '21', '22', '23', '24']
     defaults:
       run:
         working-directory: backend
@@ -261,7 +262,13 @@ jobs:
           key = {"focused": "FOCUSED_MUTATION_SELECTORS", "full": "FULL_MUTATION_SELECTORS"}[scope]
           base = [line for line in os.environ[key].splitlines() if line]
           assert base and len(base) == len(set(base))
-          shard = [pattern + digit for pattern in base]
+          part = int(digit)
+          assert 0 <= part < 25 and f"{part:02}" == digit
+          expected = [pattern + f"{suffix:02}" for pattern in base for suffix in range(part, 100, 25)]
+          # One-digit indices have no tens place. Match their exact mutation suffix.
+          if 1 <= part <= 9:
+              expected.extend((p[:-1] if p.endswith("__mutmut_*") else p + "__mutmut_") + str(part) for p in base)
+          shard = expected
           assert len(shard) == len(set(shard))
           with Path(os.environ["GITHUB_ENV"]).open("a", encoding="utf-8") as stream:
               stream.write("BASE_SELECTORS<<__SCI_EOF__\n" + "\n".join(base) + "\n__SCI_EOF__\n")
@@ -287,7 +294,13 @@ jobs:
           base = env["BASE_SELECTORS"].splitlines()
           selectors = env["SHARD_SELECTORS"].splitlines()
           assert base and len(base) == len(set(base))
-          assert selectors == [pattern + env["SHARD"] for pattern in base]
+          part = int(env["SHARD"])
+          assert 0 <= part < 25 and f"{part:02}" == env["SHARD"]
+          expected = [pattern + f"{suffix:02}" for pattern in base for suffix in range(part, 100, 25)]
+          # One-digit indices have no tens place. Match their exact mutation suffix.
+          if 1 <= part <= 9:
+              expected.extend((p[:-1] if p.endswith("__mutmut_*") else p + "__mutmut_") + str(part) for p in base)
+          assert selectors == expected
           record = {
               "schema": "s19-backend-execution-start-v1",
               "authority": "DIAGNOSTIC_START_ONLY",
@@ -424,7 +437,7 @@ jobs:
           from pathlib import Path
           SCHEMA = "s19-backend-mutation-observation-v1"
           STATUS_RE = re.compile(r"\s*(\S+): ([a-z]+(?: [a-z]+)*)\s*")
-          DIGITS = "0123456789"
+          PARTS = {f"{i:02}" for i in range(25)}
           def read_results(path: Path) -> dict[str, str]:
               rows: dict[str, str] = {}
               for line in path.read_text(encoding="utf-8").splitlines():
@@ -439,11 +452,11 @@ jobs:
                   p for p in shards_root.iterdir()
                   if p.is_dir() and p.name.startswith("s19-plus-backend-mutmut-shard-")
               )
-              assert len(dirs) == 10, f"Expected 10 shard directories, found {len(dirs)}: {[d.name for d in dirs]}"
+              assert {p.name for p in dirs} == {"s19-plus-backend-mutmut-shard-" + d for d in PARTS}, "Missing or extra shard"
               shards = []
               for directory in dirs:
                   digit = directory.name.rsplit("-", 1)[1]
-                  assert len(digit) == 1 and digit in DIGITS, f"Invalid shard digit: {directory.name}"
+                  assert digit in PARTS, f"Invalid shard digit: {directory.name}"
                   observation = json.loads((directory / "mutation-observation.json").read_text(encoding="utf-8"))
                   assert observation["schema"] == SCHEMA, observation["schema"]
                   assert observation["authority"] == "DIAGNOSTIC_JOB_RESULT_ONLY", observation["authority"]
@@ -451,7 +464,13 @@ jobs:
                   assert str(start["shard"]) == digit, (start["shard"], digit)
                   base = list(start["base_selectors"])
                   assert base and len(base) == len(set(base)), base
-                  expected = [pattern + digit for pattern in base]
+                  part = int(digit)
+                  assert 0 <= part < 25 and f"{part:02}" == digit
+                  expected = [pattern + f"{suffix:02}" for pattern in base for suffix in range(part, 100, 25)]
+                  # One-digit indices have no tens place. Match their exact mutation suffix.
+                  if 1 <= part <= 9:
+                      expected.extend((p[:-1] if p.endswith("__mutmut_*") else p + "__mutmut_") + str(part) for p in base)
+                  assert len(set(expected)) == len(expected)
                   assert list(start["mutation_selectors"]) == expected, (start["mutation_selectors"], expected)
                   raw = (directory / "mutmut-results-all.txt").read_bytes()
                   assert observation["results_sha256"] == sha256(raw).hexdigest(), digit
