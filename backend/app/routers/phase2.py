@@ -80,6 +80,18 @@ async def limit(payload: LimitRequest, request: Request) -> MathResponse:
         return _error(request, OperationType.LIMIT, ErrorCode.COMPLEXITY_LIMIT, str(exc))
 
     if result.dne:
+        if result.oscillatory:
+            return MathResponse(
+                success=True,
+                operation=OperationType.LIMIT,
+                request_id=request.state.request_id,
+                result_type=ResultType.SCALAR,
+                input_text=payload.expression,
+                result_text="DNE",
+                result_latex=r"\text{No existe (oscilación)}",
+                has_detailed_steps=False,
+                duration_ms=_duration_ms(request),
+            )
         return MathResponse(
             success=True,
             operation=OperationType.LIMIT,
